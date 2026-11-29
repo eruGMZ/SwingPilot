@@ -41,6 +41,37 @@ def ms_to_iso(ms: int) -> str:
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
+CLOSE_TIME_MISMATCH = "CLOSE_TIME_MISMATCH"   # base de C3_EARLY_CLOSE (CR-026): close_time ≠ open_time + intervalo − 1
+
+
+def candle_violations(interval: str, open_time, close_time, o, h, l, c, v) -> list[tuple[str, str]]:
+    """Predicados de validación de `Candle` como lista ordenada de (código, mensaje); vacía = válida.
+
+    Única fuente de los predicados: `Candle.__post_init__` lanza el primer mensaje (comportamiento
+    estricto por defecto, idéntico al anterior) y la exclusión controlada de CR-026 (research/c3_policy.py)
+    comprueba que el ÚNICO fallo sea CLOSE_TIME_MISMATCH. `interval_ms` lanza CandleError si el
+    intervalo no está autorizado."""
+    iv = interval_ms(interval)
+    out: list[tuple[str, str]] = []
+    # D4-FINITE-FIX (D4-CANDLE-01/02): OHLCV finito antes de cualquier otra comprobación de valores.
+    try:
+        finite = all(math.isfinite(x) for x in (o, h, l, c, v))
+    except TypeError as exc:
+        raise CandleError(f"OHLCV no numérico en open_time {open_time}") from exc
+    if not finite:
+        out.append(("NON_FINITE", f"OHLCV no finito en open_time {open_time}"))
+        return out                      # sin valores finitos las demás comprobaciones no son significativas
+    if open_time % iv:
+        out.append(("MISALIGNED", f"open_time {open_time} no alineado a {interval}"))
+    if close_time != open_time + iv - 1:
+        out.append((CLOSE_TIME_MISMATCH, f"close_time {close_time} inconsistente con {interval}"))
+    if not (l <= min(o, c) and h >= max(o, c) and l <= h):
+        out.append(("OHLC", f"OHLC inconsistente en open_time {open_time}"))
+    if v < 0 or l <= 0:
+        out.append(("VALUE", f"precio o volumen inválido en open_time {open_time}"))
+    return out
+
+
 @dataclass(frozen=True)
 class Candle:
     interval: str
@@ -53,23 +84,10 @@ class Candle:
     volume: float
 
     def __post_init__(self):
-        iv = interval_ms(self.interval)
-        # D4-FINITE-FIX (D4-CANDLE-01/02): OHLCV finito antes de cualquier otra comprobación de valores.
-        try:
-            finite = all(math.isfinite(v) for v in (self.open, self.high, self.low, self.close, self.volume))
-        except TypeError as exc:
-            raise CandleError(f"OHLCV no numérico en open_time {self.open_time}") from exc
-        if not finite:
-            raise CandleError(f"OHLCV no finito en open_time {self.open_time}")
-        if self.open_time % iv:
-            raise CandleError(f"open_time {self.open_time} no alineado a {self.interval}")
-        if self.close_time != self.open_time + iv - 1:
-            raise CandleError(f"close_time {self.close_time} inconsistente con {self.interval}")
-        if not (self.low <= min(self.open, self.close) and self.high >= max(self.open, self.close)
-                and self.low <= self.high):
-            raise CandleError(f"OHLC inconsistente en open_time {self.open_time}")
-        if self.volume < 0 or self.low <= 0:
-            raise CandleError(f"precio o volumen inválido en open_time {self.open_time}")
+        violations = candle_violations(self.interval, self.open_time, self.close_time,
+                                       self.open, self.high, self.low, self.close, self.volume)
+        if violations:
+            raise CandleError(violations[0][1])
 
     def is_closed(self, server_time_ms: int) -> bool:
         """REQ-G-070: cerrada si su cierre es anterior a la hora del servidor de Binance."""

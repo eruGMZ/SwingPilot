@@ -75,7 +75,7 @@ from . import independence as I
 from .independence import consumption_error
 from .prereg_store import PreregStoreError
 from .snapshot import (KIND_DEVELOPMENT, KIND_EVALUATION, MODE_SEALED, SEALED, SEALED_FILES, SealingError,
-                       canonical_content_digest, check_row_integrity, enforce_sealing, load_manifest, open_regular_file,
+                       canonical_content_digest, check_row_integrity, enforce_sealing, load_manifest, load_manifest_with_sha, open_regular_file,
                        open_sealed_regular_file, sealing_lock, sha256_file)
 
 
@@ -182,13 +182,14 @@ def _now() -> str:
 
 
 class PartitionLoader:
+    manifest_sha256 = None     # CR-026: SHA-256 de los bytes del manifiesto (None = no verificado → acceso confirmatorio denegado)
     prereg_store = None        # CR-023 §C.3.3: sin almacén, el cargador de desarrollo deniega (Fail-Closed)
 
     def __init__(self, manifest_path: Path, data_root: Path, access_log: Path, *, registry=None,
                  owner: str = "propietario", prereg_store=None):
         self.prereg_store = prereg_store
         self.manifest_dir = Path(manifest_path).parent
-        self.manifest = load_manifest(manifest_path)
+        self.manifest, self.manifest_sha256 = load_manifest_with_sha(manifest_path)
         self.data_dir = Path(data_root) / self.manifest["snapshot_id"]
         self.access_log = Path(access_log)
         self.registry = registry
@@ -325,7 +326,7 @@ class PartitionLoader:
         if content.get("experiment_id") != experiment_id or B.boundary_class(content.get("independence_boundary")) != cls:
             return "el contenido almacenado no corresponde a la clase de independencia congelada", None
         if cls == B.CONFIRMATORY:      # FIX-A (QA-C1-03): snapshot_id, train_val_sha256 y d_dev congelados
-            why = _manifest_binding_error(content, self.manifest)
+            why = _manifest_binding_error(content, self.manifest, self.manifest_sha256)
             if why:
                 return f"snapshot de acceso distinta de la preregistrada: {why}", None
         return None, cls

@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from swingpilot.research import boundary as B  # noqa: E402
 from swingpilot.research import preregistration as PR  # noqa: E402
+from swingpilot.research import snapshot as SN  # noqa: E402
 from swingpilot.research.experiments import (_FREEZE_CHECK_KEY, ExperimentError, ExperimentRegistry,  # noqa: E402
                                           FreezeCheck)
 from swingpilot.research.partitions import PartitionAccessError, PartitionLoader  # noqa: E402
@@ -60,9 +61,12 @@ def confirmatory_boundary(b=B_DEFAULT, l_oos=12, l_lb=12, k=1, deviation_ids=())
 
 def cr023_fields(planned=("A",), *, pilot=False, pilot_id=PILOT_ID, snapshot_id="SNAP-0001", tv_sha=SHA_A,
                  d_dev="2021-06-17", b=B_DEFAULT, rate=3.0, k=1, l_oos=12, l_lb=12, available=100.0,
-                 deviation_ids=()):
+                 deviation_ids=(), manifest_sha=SHA_B, exclusion=None):
     """Campos nuevos de CR-023 (C.5) para un preregistro sintético válido, confirmatorio o piloto."""
-    snap = {"snapshot_id": snapshot_id, "train_val_sha256": tv_sha, "d_dev": d_dev}
+    none = {"policy_id": "NONE", "allowlist_sha256": None, "exclusions_digest": hashlib.sha256(b"").hexdigest(),
+            "counts": {iv: {"original_gaps": 0, "excluded_early_close": 0, "nan_slots": 0} for iv in ("1d", "4h", "1h")}}
+    snap = {"snapshot_id": snapshot_id, "train_val_sha256": tv_sha, "d_dev": d_dev, "manifest_sha256": manifest_sha,
+            "exclusion_policy": exclusion or none}                  # CR-026 (REQ-G-103)
     if pilot:
         return {"independence_boundary": dict(B.PILOT_BOUNDARY), "conditioning_components": {"declaration": "NONE"},
                 "snapshot": snap, "observed_trade_rate_per_month": B.PILOT_RATE, "trade_rate_source": "train_only",
@@ -115,11 +119,27 @@ def freeze_in_registry(reg, fz, *, store=None):
                                     "trials_accounting": fz.content["trials_count"]})
 
 
-def register_confirmatory(reg, eid, planned=("A",), *, rule=None, store=None, manifest=None):
+def bind_synthetic_loader(loader):
+    """Fixture de la sola puerta del cargador (sin snapshot real): completa el manifiesto sintético con los campos
+    de CR-026 que `cr023_fields` preregistra por defecto (`manifest_sha=SHA_B`, política NONE con ceros)."""
+    m = dict(loader.manifest)
+    tv = dict((m.get("files") or {}).get("train_val") or {})
+    tv["per_interval"] = {iv: {"original_gaps": 0, "excluded_early_close": 0, "nan_slots": 0} for iv in ("1d", "4h", "1h")}
+    m["files"] = {**(m.get("files") or {}), "train_val": tv}
+    m["exclusion_policy"] = {"policy_id": "NONE", "allowlist_sha256": None, "exclusions_digest": hashlib.sha256(b"").hexdigest(),
+                             "exclusions": []}
+    loader.manifest, loader.manifest_sha256 = m, SHA_B
+    return loader
+
+
+def register_confirmatory(reg, eid, planned=("A",), *, rule=None, store=None, manifest=None, manifest_path=None):
     """Experimento en DESIGN → PREREGISTERED con un preregistro confirmatorio sintético almacenado.
-    `manifest`: liga el preregistro a la snapshot que usará el cargador (FIX-A)."""
+    `manifest`/`manifest_path`: ligan el preregistro a la snapshot que usará el cargador (FIX-A; CR-026: bytes reales)."""
     kw = {} if manifest is None else dict(snapshot_id=manifest["snapshot_id"],
-                                           tv_sha=manifest["files"]["train_val"]["sha256"], d_dev=manifest["d_dev"])
+                                           tv_sha=manifest["files"]["train_val"]["sha256"], d_dev=manifest["d_dev"],
+                                           exclusion=SN.exclusion_binding(manifest))
+    if manifest_path is not None:
+        kw["manifest_sha"] = hashlib.sha256(Path(manifest_path).read_bytes()).hexdigest()
     fz = freeze(base_content(eid, reg.trials_accounting(eid, list(planned)), planned, rule=rule, **kw))
     freeze_in_registry(reg, fz, store=store)
     return fz
@@ -187,6 +207,8 @@ class Env:
         kw.setdefault("snapshot_id", m["snapshot_id"])
         kw.setdefault("tv_sha", m["files"]["train_val"]["sha256"])
         kw.setdefault("d_dev", m["d_dev"])
+        kw.setdefault("manifest_sha", hashlib.sha256(self.res.manifest_path.read_bytes()).hexdigest())
+        kw.setdefault("exclusion", SN.exclusion_binding(m))
         kw.setdefault("available", round(B.available_months(m["d_dev_ms"], m["range"]["start_ms"]), 2))
         return kw
 

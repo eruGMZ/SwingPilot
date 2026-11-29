@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.25.0",
+    "version": "1.26.0",
     "phase": "FASE 2",
     "status": "IMPL-3_EN_CURSO",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 BLOCKED.",
-    "last_updated": "2026-11-26",
-    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1."
+    "last_updated": "2026-11-28",
+    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual."
   },
   "features": [
     {
@@ -1198,7 +1198,8 @@
         "REQ-G-101",
         "REQ-G-102",
         "REQ-G-001",
-        "REQ-G-002"
+        "REQ-G-002",
+        "REQ-G-103"
       ],
       "contract_sections": [
         "requirements.md REQ-G-109",
@@ -1206,18 +1207,22 @@
         "DEC-013",
         "DEC-005 P10",
         "CR-023",
-        "DEC-025"
+        "DEC-025",
+        "CR-026",
+        "DEC-027",
+        "api_contracts.md §B.9"
       ],
       "acceptance_criteria": [
         "AC-015-1 Descarga por Binance REST público GET /api/v3/klines, BTC/USDT, 1d, 4h y 1h, desde 2017-08-17, con limit=1000 iterando con startTime y sin credenciales; snapshot de desarrollo hasta el corte D_dev y snapshots de evaluación descargadas una sola vez tras el cierre de su ventana (REQ-G-109, DEC-017 Q41/Q46; CR-023, DEC-025)",
         "AC-015-2 Solo velas cerradas a la hora de corte según la hora del servidor de Binance; la vela en formación se excluye (REQ-G-070)",
         "AC-015-3 Snapshot de desarrollo con un único Parquet train_val (columna interval) y corte Train:Validation 5:2 por fecha; cada snapshot de evaluación con context y su partición (oos o lockbox), sin train_val; cortes y límites fijados una sola vez por fecha e idénticos para 1d, 4h y 1h (REQ-G-109, REQ-G-P10; CR-023, DEC-025; TC-ML-015)",
-        "AC-015-4 Huecos como NaN sin interpolar; conteo de huecos por intervalo y partición en el manifiesto (TC-ML-017)",
+        "AC-015-4 Huecos como NaN sin interpolar; conteo por intervalo y partición en el manifiesto 2.1.0 con `original_gaps`, `excluded_early_close` y `nan_slots` separados (`nan_slots = original_gaps + excluded_early_close`; `gaps == nan_slots`, semántica de total de ranuras NaN conservada); las ranuras excluidas por la política controlada son NaN explícitas en la rejilla esperada, sin eliminar ranuras ni reparar `close_time` (TC-ML-017, TC-ML-031; CR-026, contrato v1.14)",
         "AC-015-5 Parquet fuera de Git (var/snapshots/<snapshot_id>/); en el repositorio, manifiesto JSON con snapshot_id, timestamp de descarga, parámetros de descarga, fechas de corte, filas por archivo, SHA-256 por archivo y versiones de las librerías escritoras (DEC-017 Q46)",
         "AC-015-6 Comando de verificación que recalcula los SHA-256 y falla si un archivo difiere del manifiesto; los archivos hasheados no se reescriben (TC-ML-015)",
         "AC-015-7 El cargador rechaza abrir lockbox.parquet salvo en una evaluación final única registrada y autorizada por el propietario; oos.parquet solo en la evaluación final única; context.parquet se rige por las mismas reglas que su partición y solo se lee junto con ella, bajo la misma autorización y el mismo consumo; los cargadores de desarrollo rechazan las snapshots de evaluación; la autorización del LOCKBOX exige la OOS del mismo experimento consumida y con resultado favorable autoritativo (CR-024, contrato v1.12); todo intento queda registrado (TC-ML-001, TC-ML-016; CR-023, DEC-025)",
         "AC-015-8 Pruebas locales sin red (respuestas REST simuladas) para paginación, huecos, cortes y hashes; la descarga real es un paso manual opt-in, sin costo de API",
-        "AC-015-9 Una snapshot de evaluación por ventana, construida solo tras el cierre de la ventana, con el preregistro congelado, recuperable y coincidente, la confirmación del propietario, sellado 0o000 de context y partición, contigüidad del context con D_dev y manifiesto con kind, window_id, límites, referencia a la snapshot de desarrollo y digest canónico de contenido por archivo e intervalo; la del LOCKBOX exige la OOS consumida con resultado favorable autoritativo (CR-024) y que su contexto reproduzca los digests, filas y huecos del manifiesto de la OOS sin abrir oos.parquet (discrepancia ⇒ construcción abortada sin archivos sellados); ninguna snapshot de desarrollo contiene datos de una ventana reservada no consumida ni liberada (REQ-G-109; CR-023 §C.6, DEC-025; TC-ML-027)"
+        "AC-015-9 Una snapshot de evaluación por ventana, construida solo tras el cierre de la ventana, con el preregistro congelado, recuperable y coincidente, la confirmación del propietario, sellado 0o000 de context y partición, contigüidad del context con D_dev y manifiesto con kind, window_id, límites, referencia a la snapshot de desarrollo y digest canónico de contenido por archivo e intervalo; la del LOCKBOX exige la OOS consumida con resultado favorable autoritativo (CR-024) y que su contexto reproduzca los digests, filas y huecos del manifiesto de la OOS sin abrir oos.parquet (discrepancia ⇒ construcción abortada sin archivos sellados); ninguna snapshot de desarrollo contiene datos de una ventana reservada no consumida ni liberada (REQ-G-109; CR-023 §C.6, DEC-025; TC-ML-027)",
+        "AC-015-10 Exclusión controlada C3_EARLY_CLOSE solo en la construcción de snapshot de desarrollo D4 autorizada: coincidencia exacta de los 36 registros de la lista permitida (SHA-256 0f251a400f1535ed483032d098865f4c937a5f0fa1d31d513482203de973c3dd; 1d 1, 4h 21, 1h 14) y fallo cerrado ante anomalía nueva, ausente, cambiada, duplicada, no C3, no finita o de borde; manifiesto 2.1.0 con `exclusion_policy` (`policy_id`, `allowlist_sha256`, `exclusions_digest`, evidencia determinista), versión exacta sin compatibilidad 2.0.0, ligado a la identidad de la snapshot y al preregistro; política `NONE` en evaluación; sin exclusiones en context/OOS/LOCKBOX/PAPER/LIVE (TC-ML-031; CR-026, contrato v1.14)"
       ],
       "test_cases": [
         "TC-ML-001",
@@ -1227,7 +1232,8 @@
         "TC-ML-016",
         "TC-ML-017",
         "TC-ML-019",
-        "TC-ML-027"
+        "TC-ML-027",
+        "TC-ML-031"
       ],
       "implementation_paths": [
         "src/swingpilot/research/snapshot.py",
@@ -1240,7 +1246,7 @@
         "tests/security/test_impl3_isolation.py",
         "tests/unit/test_snapshot.py"
       ],
-      "status": "DONE",
+      "status": "IN_PROGRESS",
       "evidence": {
         "command": ".venv/bin/pytest -q tests/unit/test_snapshot.py; RUN_BINANCE_PUBLIC_LIVE=1 .venv/bin/pytest -q tests/integration/test_binance_public_live.py",
         "executed_at": "2026-11-20T02:39Z",
@@ -1414,7 +1420,7 @@
       "depends_on_later_phases": [],
       "notes": "DEC-013/CR-013; DEC-017 Q46. CERRADA como DONE por el propietario (2026-11-24) con AC-015-1..8 definitivos; QA3R2-02/03/04/08 resueltos; riesgos residuales y controles de despliegue diferidos aceptados; condiciones de reapertura en reopening_conditions; SNAP-0001 y la validación metodológica de las particiones fuera del cierre técnico. REABIERTA de forma focalizada (DONE → IN_PROGRESS) el 2026-11-25 por CR-023/DEC-025 (contrato v1.11): AC-015-1, AC-015-3, AC-015-7 y el nuevo AC-015-9; la disposición DONE bajo v1.10 se conserva como histórica (ver reopening). CERRADA de nuevo como DONE el 2026-11-27 (D3-CLOSE; ver owner_approval_d3_close y closure_disposition) tras QA-FINAL-R1; D3 CERRADA; D4 sigue bloqueada.",
       "blocked_by": [],
-      "acceptance_criteria_status": "AC-015-2, AC-015-4, AC-015-5, AC-015-6 y AC-015-8: DEFINITIVOS — aprobados formalmente por el propietario (2026-11-24), sin cambios. AC-015-1, AC-015-3 y AC-015-7 enmendados y AC-015-9 añadido por CR-023 (DEC-025, 2026-11-25; contrato v1.11): pendientes de implementación, verificación independiente y aprobación del propietario CR-024 (contrato v1.12): AC-015-7 y AC-015-9 enmendados (OOS favorable autoritativo para el LOCKBOX); implementación y verificación independiente PENDIENTES.",
+      "acceptance_criteria_status": "AC-015-2, AC-015-4, AC-015-5, AC-015-6 y AC-015-8: DEFINITIVOS — aprobados formalmente por el propietario (2026-11-24), sin cambios. AC-015-1, AC-015-3 y AC-015-7 enmendados y AC-015-9 añadido por CR-023 (DEC-025, 2026-11-25; contrato v1.11): pendientes de implementación, verificación independiente y aprobación del propietario CR-024 (contrato v1.12): AC-015-7 y AC-015-9 enmendados (OOS favorable autoritativo para el LOCKBOX); implementación y verificación independiente PENDIENTES. CR-026 (DEC-027, contrato v1.14, 2026-11-28): AC-015-4 enmendado y AC-015-10 nuevo, solo contractuales; implementación (CR026-IMPL-A/B), certificación independiente de la lista (CR026-QA) y aprobación del propietario PENDIENTES; AC-015-1..3, AC-015-5..9 conservan su evidencia y requieren regresión.",
       "authorization": {
         "authorized_by": "DEC-018 (2026-11-20)",
         "scope": "completa"
@@ -1571,6 +1577,38 @@
           "subsequent_focused": "tests/unit/test_cr023_b4_independence.py → 51 passed (incluye D.3.3); la suite completa no se reejecutó tras añadirla"
         },
         "not_authorized": "D4, SNAP-0001, FEAT-017 ni otros cierres; sin commit ni push"
+      },
+      "reopening_cr026": {
+        "date": "2026-11-28",
+        "authority": "DEC-027 (aprobación de CR-026, resolución P8=B y F); contrato v1.14",
+        "trigger": "reopening_conditions.conditions[0]: una CR futura aprobada que modifica REQ-G-109 y criterios AC-015-*",
+        "status_change": "DONE → IN_PROGRESS (reapertura focalizada)",
+        "historical_disposition": "DONE vigente tras D3-CLOSE (2026-11-27, contrato v1.13) conservado como registro junto con su evidencia, qa_reviews, owner_approval_d3_close y riesgos aceptados",
+        "reopened_criteria": [
+          "AC-015-4",
+          "AC-015-10"
+        ],
+        "unaffected_criteria_regression": {
+          "criteria": [
+            "AC-015-1",
+            "AC-015-2",
+            "AC-015-3",
+            "AC-015-5",
+            "AC-015-6",
+            "AC-015-7",
+            "AC-015-8",
+            "AC-015-9"
+          ],
+          "obligation": "Conservan su evidencia anterior; requieren regresión tras CR026-IMPL-A/B (sin nueva redacción)"
+        },
+        "evidence_note": "evidence.covered acredita AC-015-4 solo en su redacción v1.13; no acredita su redacción CR-026 ni AC-015-10",
+        "test_cases_affected": [
+          "TC-ML-017",
+          "TC-ML-031"
+        ],
+        "feat_016": "FEAT-016 conserva DONE y su revalidación independiente aceptada; regresión focalizada adicional (REQ-G-070/REQ-G-097) sin reabrirla",
+        "restore_done_condition": "Implementación de CR026-IMPL-A/B, certificación independiente de la lista permitida y verificación independiente (CR026-QA), regresión, y aprobación expresa del propietario",
+        "source": "harness/change_requests/CR-026_exclusion-controlada-c3-snapshot-desarrollo.md §J"
       }
     },
     {

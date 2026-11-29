@@ -13,6 +13,7 @@ No se lee ningún dato sellado.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import platform
@@ -79,7 +80,9 @@ def _download(client, iv, d_dev_ms, end_ms, server_ms) -> pd.DataFrame:
 
 
 def _stats(df) -> dict:
-    return {iv: {"rows": int(len(g)), "gaps": int(g["close"].isna().sum()),
+    # CR-026 (2.1.0, dependencia compartida con IMPL-B): sin exclusiones en evaluación → original_gaps = gaps
+    return {iv: {"rows": int(len(g)), "gaps": int(g["close"].isna().sum()), "original_gaps": int(g["close"].isna().sum()),
+                 "excluded_early_close": 0, "nan_slots": int(g["close"].isna().sum()),
                  "first_open_time_utc": ms_to_iso(int(g["open_time"].min())),
                  "last_open_time_utc": ms_to_iso(int(g["open_time"].max()))}
             for iv, g in df.groupby("interval", sort=True)}
@@ -110,13 +113,17 @@ def _preflight(registry, store, eid, window_id, manifest_dir, data_root, decisio
     snap = ctx["content"]["snapshot"]
     dev_path = Path(manifest_dir) / f"{snap['snapshot_id']}.json"
     try:
-        dev = S.load_manifest(dev_path)
+        dev, dev_sha = S.load_manifest_with_sha(dev_path)
         S.verify_snapshot(dev_path, data_root)
     except Exception as exc:
         raise SnapshotError(f"snapshot de desarrollo no verificable: {exc}") from exc
     if dev["kind"] != S.KIND_DEVELOPMENT or dev["files"]["train_val"]["sha256"] != snap["train_val_sha256"] \
             or dev["d_dev"] != snap["d_dev"]:
         raise SnapshotError("la snapshot de desarrollo no es la del preregistro (hash, kind o D_dev)")
+    from .preregistration import _manifest_binding_error      # CR-026: ligadura de identidad y política tras el preregistro
+    why = _manifest_binding_error(ctx["content"], dev, dev_sha)
+    if why:
+        raise SnapshotError(f"snapshot de desarrollo distinta de la preregistrada: {why}")
     return ctx, wins, dev
 
 
@@ -266,6 +273,8 @@ def build_evaluation_snapshot(client: BinancePublicClient, snapshot_id: str, dat
             "range": {"start_ms": d_dev_ms, "last_open_time_ms": int(window_df["open_time"].max())},
             "development_snapshot": {"snapshot_id": dev["snapshot_id"],
                                      "train_val_sha256": dev["files"]["train_val"]["sha256"]},
+            "exclusion_policy": {"policy_id": "NONE", "allowlist_sha256": None,      # CR-026: evaluación = NONE
+                                 "exclusions_digest": hashlib.sha256(b"").hexdigest(), "exclusions": []},
             "files": files, "canonical_digest_algorithm": S.CANONICAL_DIGEST_ALGORITHM,
             "file_modes": {"context": "0o000", part: "0o000"},
             "lockbox_continuity": ({"oos_snapshot_id": oos["snapshot_id"], "verified": True} if oos else None),

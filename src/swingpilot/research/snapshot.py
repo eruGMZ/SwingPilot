@@ -82,13 +82,16 @@ from swingpilot.market_data import BinancePublicClient, Candle, interval_ms, las
 from swingpilot.market_data.binance_public import KLINES_LIMIT, SyntheticTransport
 from swingpilot.market_data.candles import SYMBOL, closed_only, ms_to_iso
 
+from . import c3_policy as C3
+from .c3_policy import C3Authorization
+
 START_DATE = "2017-08-17"                 # DEC-013: primer dato de BTC/USDT en Binance
 TRAIN_VAL_RATIO = (5, 2)                  # CR-023 §C.1 (P1): Train = primeros 5/7, Validation = últimos 2/7
 SEALED = ("oos", "lockbox")               # particiones de evaluación final consumibles (registro de experimentos)
 SEALED_FILES = ("context", "oos", "lockbox")   # archivos sellados 0o000 (snapshots de evaluación)
 SNAPSHOT_INTERVALS = ("1d", "4h", "1h")
 KIND_DEVELOPMENT, KIND_EVALUATION = "development", "evaluation"
-MANIFEST_SCHEMA_VERSION = "2.0.0"           # 2.0.0: `kind`, D_dev, digests canónicos (CR-023)
+MANIFEST_SCHEMA_VERSION = "2.1.0"           # 2.1.0 (CR-026): contadores de huecos/exclusiones y `exclusion_policy`; 2.0.0 se rechaza
 COLUMNS = ["interval", "open_time", "close_time", "open", "high", "low", "close", "volume"]
 DAY_MS = 86_400_000
 SNAPSHOT_ID = re.compile(r"^SNAP-[0-9]{4}$|^SNAP-TEST[A-Z0-9-]*$")   # usar con fullmatch (QA3R2-08)
@@ -452,10 +455,12 @@ def _pack_number(x, what: str) -> bytes:
     return CANONICAL_NAN if math.isnan(f) else struct.pack(">d", f)
 
 
-def canonical_content_digest(df: pd.DataFrame) -> dict[str, dict]:
+def canonical_content_digest(df: pd.DataFrame, excluded: dict[str, int] | None = None) -> dict[str, dict]:
     """Digest canónico de contenido (CR-023 §C.6.5), función pura y determinista.
 
-    Por intervalo: {"sha256", "rows", "gaps"} (huecos = filas con `close` NaN). Las filas se
+    Por intervalo: {"sha256", "rows", "gaps", "original_gaps", "excluded_early_close", "nan_slots"} (CR-026
+    §B.9.2; `gaps` = `nan_slots` = filas con `close` NaN = originales + excluidas). `excluded` da, por intervalo, las
+    ranuras NaN excluidas por la política (por defecto 0: ninguna). Las filas se
     ordenan por (`interval`, `open_time`) —el orden de entrada no influye—; por fila se serializa
     el intervalo (1 byte de longitud + ASCII) y open_time, close_time, open, high, low, close,
     volume como IEEE-754 binary64 big-endian. Las marcas de tiempo deben ser enteros con
@@ -490,8 +495,15 @@ def canonical_content_digest(df: pd.DataFrame) -> dict[str, dict]:
         h.update(buf)
         c[0] += 1
         c[1] += int(bool(pd.isna(tup[6])))                     # hueco: `close` NaN
-    return {iv: {"sha256": hashers[iv].hexdigest(), "rows": counts[iv][0], "gaps": counts[iv][1]}
-            for iv in sorted(hashers)}
+    excluded = excluded or {}
+    out = {}
+    for iv in sorted(hashers):
+        ex = excluded.get(iv, 0)
+        if not (_is_int(ex) and 0 <= ex <= counts[iv][1]):
+            raise SnapshotError(f"digest canónico: exclusiones de {iv} ({ex!r}) exceden las ranuras NaN")
+        out[iv] = {"sha256": hashers[iv].hexdigest(), "rows": counts[iv][0], "gaps": counts[iv][1],
+                   "original_gaps": counts[iv][1] - ex, "excluded_early_close": ex, "nan_slots": counts[iv][1]}
+    return out
 
 
 @dataclass
@@ -517,12 +529,15 @@ def check_reserved_windows(last_open_by_interval: dict[str, int], reserved_windo
 def build_snapshot(client: BinancePublicClient, snapshot_id: str, data_root: Path, manifest_dir: Path, *,
                    d_dev: str, reserved_windows: Sequence[ReservedWindow], start_date: str = START_DATE,
                    reserved_windows_source=None, injected_only: bool = False,
+                   c3_authorization: C3Authorization | None = None,
                    now=lambda: datetime.now(timezone.utc)) -> SnapshotResult:
     """Construye la snapshot de DESARROLLO [range_start, d_dev) (CR-023 §C.1). `reserved_windows`
     son las ventanas ACTIVAS entregadas por quien llama; `reserved_windows_source` (B5,
     `evaluation_snapshot.reserved_windows_source`) añade las derivadas del registro y del almacén. No construye snapshots de evaluación."""
     if not valid_snapshot_id(snapshot_id):
         raise SnapshotError(f"identificador de snapshot no válido: {snapshot_id!r}")
+    if c3_authorization is not None and type(c3_authorization) is not C3Authorization:     # E1 (CR-026)
+        raise SnapshotError("c3_authorization no válida: la exclusión controlada exige una autorización D4 de desarrollo")
     d_dev_ms = parse_d_dev(d_dev)
     windows = list(reserved_windows)
     if injected_only and type(getattr(client, "_transport", None)) is not SyntheticTransport:
@@ -552,7 +567,7 @@ def build_snapshot(client: BinancePublicClient, snapshot_id: str, data_root: Pat
     data_root.mkdir(parents=True, exist_ok=True)
     try:
         check_sealing_supported(data_root)
-        prepared = _download_and_prepare(client, start_date, d_dev_ms, windows, now)
+        prepared = _download_and_prepare(client, start_date, d_dev_ms, windows, now, c3_authorization)
     except BaseException:
         if created_root:
             try:
@@ -560,7 +575,7 @@ def build_snapshot(client: BinancePublicClient, snapshot_id: str, data_root: Pat
             except OSError:
                 pass
         raise
-    (downloaded_at, server_ms, range_start, first_open, frames, train_end, digests) = prepared
+    (downloaded_at, server_ms, range_start, first_open, frames, train_end, digests, exclusions) = prepared
 
     data_root.mkdir(parents=True, exist_ok=True)
     manifest_dir.mkdir(parents=True, exist_ok=True)
@@ -576,7 +591,10 @@ def build_snapshot(client: BinancePublicClient, snapshot_id: str, data_root: Pat
         stats = {}
         for iv in SNAPSHOT_INTERVALS:
             sel = frames[iv]
-            stats[iv] = {"rows": int(len(sel)), "gaps": int(sel["close"].isna().sum()),
+            nan_slots = int(sel["close"].isna().sum())
+            n_ex = sum(1 for r in exclusions if r["interval"] == iv)
+            stats[iv] = {"rows": int(len(sel)), "gaps": nan_slots, "original_gaps": nan_slots - n_ex,
+                         "excluded_early_close": n_ex, "nan_slots": nan_slots,
                          "first_open_time_utc": ms_to_iso(int(sel["open_time"].min())),
                          "last_open_time_utc": ms_to_iso(int(sel["open_time"].max()))}
         path = tmp_dir / "train_val.parquet"
@@ -587,7 +605,9 @@ def build_snapshot(client: BinancePublicClient, snapshot_id: str, data_root: Pat
         sealing_notes = enforce_sealing(tmp_dir, files)       # QA3R2-08: antes de confirmar
         manifest = _manifest(client, snapshot_id, downloaded_at, server_ms, start_date, range_start, d_dev, d_dev_ms,
                              first_open, train_end, files, quarantined, windows,
-                             max(int(frames[iv]["open_time"].max()) for iv in SNAPSHOT_INTERVALS))
+                             max(int(frames[iv]["open_time"].max()) for iv in SNAPSHOT_INTERVALS), exclusions,
+                             c3_authorization is not None)
+        validate_manifest(manifest)                           # CR-026: consistencia interna antes de confirmar (revierte si falla)
         with open(tmp_manifest, "w") as fh:
             fh.write(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
             fh.flush()
@@ -602,7 +622,14 @@ def build_snapshot(client: BinancePublicClient, snapshot_id: str, data_root: Pat
     return SnapshotResult(manifest, manifest_path, data_dir, sealing_notes)
 
 
-def _download_and_prepare(client, start_date, d_dev_ms, windows, now):
+def _load_allowlist() -> list[dict]:
+    try:
+        return C3.load_allowlist()
+    except C3.C3PolicyError as exc:
+        raise SnapshotError(f"exclusión controlada: lista permitida no válida: {exc}") from exc
+
+
+def _download_and_prepare(client, start_date, d_dev_ms, windows, now, c3=None):
     """Descarga, rejillas, corte 5:2, digests y comprobación de ventanas reservadas; no escribe nada."""
     downloaded_at = now().strftime("%Y-%m-%dT%H:%M:%SZ")
     server_ms = client.server_time_ms()
@@ -613,10 +640,18 @@ def _download_and_prepare(client, start_date, d_dev_ms, windows, now):
     if d_dev_ms <= start_ms:
         raise SnapshotError(f"d_dev ({ms_to_iso(d_dev_ms)}) no es posterior al inicio del rango")
     candles: dict[str, list[Candle]] = {}
+    allowlist = _load_allowlist() if c3 is not None else None      # E8: verificada antes de usar registros
+    allow_by_key = {(r["interval"], r["open_time"]): r for r in allowlist or []}
+    exclusions: list[dict] = []
     for iv in SNAPSHOT_INTERVALS:
         end = last_closed_open_time(iv, d_dev_ms)             # última vela cerrada antes de D_dev
         try:
-            cs = closed_only(client.klines_range(iv, start_ms, end, require_end=True), server_ms)
+            if c3 is None:
+                cs = closed_only(client.klines_range(iv, start_ms, end, require_end=True), server_ms)
+            else:                                             # ruta D4 de desarrollo con exclusión controlada (E1–E8)
+                cs, ex = C3.partition_rows(iv, client.klines_range_raw(iv, start_ms, end), server_ms=server_ms,
+                                           end_open=end, allow_by_key=allow_by_key)
+                exclusions += ex
         except Exception as exc:
             raise SnapshotError(f"descarga de {iv} fallida o incompleta: {exc}") from exc
         if not cs:
@@ -636,8 +671,14 @@ def _download_and_prepare(client, start_date, d_dev_ms, windows, now):
         frames[iv] = to_grid_frame(iv, [c for c in candles[iv] if c.open_time < d_dev_ms], first, d_dev_ms)
     train_end = compute_train_end(range_start, d_dev_ms)
     check_reserved_windows({iv: int(frames[iv]["open_time"].max()) for iv in SNAPSHOT_INTERVALS}, windows)
-    digests = canonical_content_digest(pd.concat([frames[iv] for iv in SNAPSHOT_INTERVALS], ignore_index=True))
-    return downloaded_at, server_ms, range_start, first_open, frames, train_end, digests
+    if c3 is not None:                                        # conjunto completo antes de publicar nada como válido
+        try:
+            exclusions = C3.verify_exact_set(exclusions, allowlist)
+        except C3.C3PolicyError as exc:
+            raise SnapshotError(f"exclusión controlada: {exc}") from exc
+    digests = canonical_content_digest(pd.concat([frames[iv] for iv in SNAPSHOT_INTERVALS], ignore_index=True),
+                                       {iv: sum(1 for r in exclusions if r["interval"] == iv) for iv in SNAPSHOT_INTERVALS})
+    return downloaded_at, server_ms, range_start, first_open, frames, train_end, digests, exclusions
 
 
 def _remove_tree(directory: Path) -> None:
@@ -650,7 +691,7 @@ def _remove_tree(directory: Path) -> None:
 
 
 def _manifest(client, snapshot_id, downloaded_at, server_ms, start_date, range_start, d_dev, d_dev_ms,
-              first_open, train_end, files, quarantined, windows, last_open_ms) -> dict:
+              first_open, train_end, files, quarantined, windows, last_open_ms, exclusions=(), c3_enabled=False) -> dict:
     per = files["train_val"]["per_interval"]
     return {
         "schema_version": MANIFEST_SCHEMA_VERSION,
@@ -674,7 +715,12 @@ def _manifest(client, snapshot_id, downloaded_at, server_ms, start_date, range_s
                   "method": "cronológico por fecha, aritmética entera; corte idéntico para 1d, 4h y 1h"},
         "cuts_utc": {"train_end_exclusive": ms_to_iso(train_end)},
         "cuts_ms": {"train_end": train_end},
-        "gaps_total": {iv: per[iv]["gaps"] for iv in SNAPSHOT_INTERVALS},
+        "gaps_total": {iv: per[iv]["nan_slots"] for iv in SNAPSHOT_INTERVALS},
+        "exclusion_policy": ({"policy_id": C3.POLICY_C3, "allowlist_sha256": C3.ALLOWLIST_SHA256,
+                              "exclusions_digest": C3.exclusions_digest(list(exclusions)), "exclusions": list(exclusions)}
+                             if c3_enabled else
+                             {"policy_id": C3.POLICY_NONE, "allowlist_sha256": None,
+                              "exclusions_digest": C3.EMPTY_EXCLUSIONS_DIGEST, "exclusions": []}),
         "files": files,
         "canonical_digest_algorithm": CANONICAL_DIGEST_ALGORITHM,
         "file_modes": {"train_val": "0o444"},
@@ -692,14 +738,26 @@ def _fail(msg: str):
     raise SnapshotError(f"manifiesto no válido: {msg}")
 
 
+_COUNTERS = ("gaps", "original_gaps", "excluded_early_close", "nan_slots")
+
+
+def _check_counters(where: str, iv: str, e) -> None:
+    """Contadores 2.1.0 (§B.9.2): enteros ≥ 0, nan_slots = original_gaps + excluded_early_close, gaps == nan_slots ≤ rows."""
+    if not (isinstance(e, dict) and all(_is_int(e.get(k)) and e[k] >= 0 for k in _COUNTERS)
+            and _is_int(e.get("rows")) and e["rows"] > 0):
+        _fail(f"{where}: contadores mal formados para {iv}")
+    if e["nan_slots"] != e["original_gaps"] + e["excluded_early_close"] or e["gaps"] != e["nan_slots"] or e["gaps"] > e["rows"]:
+        _fail(f"{where}: contadores incoherentes para {iv} (nan_slots = original_gaps + excluded_early_close; gaps == nan_slots ≤ rows)")
+
+
 def _check_digest(where: str, d) -> None:
     if not isinstance(d, dict) or set(d) != set(SNAPSHOT_INTERVALS):
         _fail(f"{where}: canonical_digest debe cubrir exactamente {list(SNAPSHOT_INTERVALS)}")
     for iv, e in d.items():
-        if not (isinstance(e, dict) and set(e) == {"sha256", "rows", "gaps"} and isinstance(e["sha256"], str)
-                and SHA256_HEX.fullmatch(e["sha256"]) and _is_int(e["rows"]) and e["rows"] > 0
-                and _is_int(e["gaps"]) and 0 <= e["gaps"] <= e["rows"]):
+        if not (isinstance(e, dict) and set(e) == {"sha256", "rows", *_COUNTERS} and isinstance(e["sha256"], str)
+                and SHA256_HEX.fullmatch(e["sha256"])):
             _fail(f"{where}: digest canónico mal formado para {iv}")
+        _check_counters(f"{where}.canonical_digest", iv, e)
 
 
 def _check_file(name: str, info) -> None:
@@ -712,10 +770,40 @@ def _check_file(name: str, info) -> None:
     if not (_is_int(info.get("rows")) and info["rows"] > 0):
         _fail(f"files.{name}.rows no válido")
     _check_digest(f"files.{name}", info.get("canonical_digest"))
+    per = info.get("per_interval")
+    if not (isinstance(per, dict) and set(per) == set(SNAPSHOT_INTERVALS)):
+        _fail(f"files.{name}.per_interval debe cubrir exactamente {list(SNAPSHOT_INTERVALS)}")
+    for iv, e in per.items():
+        _check_counters(f"files.{name}.per_interval", iv, e)
+        if any(e[k] != info["canonical_digest"][iv][k] for k in ("rows", *_COUNTERS)):
+            _fail(f"files.{name}: per_interval y canonical_digest discrepan para {iv}")
+
+
+def _check_policy(m: dict, kind: str) -> None:
+    """`exclusion_policy` (obligatorio, §B.9.3) y su coherencia con los contadores por intervalo."""
+    files = m["files"]
+    excluded = {iv: files[name]["per_interval"][iv]["excluded_early_close"]
+                for name in files for iv in SNAPSHOT_INTERVALS}
+    for name in files:
+        for iv in SNAPSHOT_INTERVALS:
+            if files[name]["per_interval"][iv]["excluded_early_close"] != files[name]["canonical_digest"][iv]["excluded_early_close"]:
+                _fail(f"files.{name}: excluded_early_close discrepa para {iv}")
+    if kind == KIND_EVALUATION and any(excluded.values()):
+        _fail("una snapshot de evaluación no admite exclusiones")
+    if kind == KIND_EVALUATION and (not isinstance(m.get("exclusion_policy"), dict)
+                                    or m["exclusion_policy"].get("policy_id") != C3.POLICY_NONE):
+        _fail("una snapshot de evaluación declara la política NONE")
+    try:
+        C3.validate_policy_object(m.get("exclusion_policy"), kind, excluded)
+    except C3.C3PolicyError as exc:
+        _fail(f"exclusion_policy: {exc}")
+    gt = m.get("gaps_total")
+    if kind == KIND_DEVELOPMENT and gt != {iv: files["train_val"]["per_interval"][iv]["nan_slots"] for iv in SNAPSHOT_INTERVALS}:
+        _fail("gaps_total debe ser nan_slots por intervalo")
 
 
 def validate_manifest(m) -> dict:
-    """Valida el esquema 2.0.0 por `kind` (CR-023 §C.1, §C.6.2). Un manifiesto sin `kind`, con
+    """Valida el esquema 2.1.0 EXACTO por `kind` (sin migración ni compatibilidad con 2.0.0; CR-026 §B.9.4) (CR-023 §C.1, §C.6.2). Un manifiesto sin `kind`, con
     `kind` desconocido, heredado o mal formado se rechaza (Fail-Closed). Solo valida estructura:
     no lee archivos. Para `evaluation` no hay constructor todavía (B6)."""
     if not isinstance(m, dict):
@@ -748,6 +836,7 @@ def validate_manifest(m) -> dict:
         if m.get("window_id") is not None:
             _fail("window_id debe ser null en una snapshot de desarrollo")
         _check_file("train_val", files["train_val"])
+        _check_policy(m, kind)
         cuts = m.get("cuts_ms")
         if not (isinstance(cuts, dict) and _is_int(cuts.get("train_end")) and cuts["train_end"] < d_dev_ms
                 and _is_int(rng.get("start_ms")) and rng["start_ms"] < cuts["train_end"]):
@@ -763,6 +852,7 @@ def validate_manifest(m) -> dict:
         _fail(f"una snapshot de evaluación {wid} contiene exactamente context y {part}, no {sorted(files)}")
     for name in ("context", part):
         _check_file(name, files[name])
+    _check_policy(m, kind)
     win = m.get("window")
     if not (isinstance(win, dict) and _is_int(win.get("start_ms")) and _is_int(win.get("end_exclusive_ms"))
             and d_dev_ms <= win["start_ms"] < win["end_exclusive_ms"]):
@@ -780,6 +870,44 @@ def validate_manifest(m) -> dict:
 
 def load_manifest(manifest_path: Path) -> dict:
     return validate_manifest(json.loads(Path(manifest_path).read_text()))
+
+
+def load_manifest_with_sha(manifest_path: Path) -> tuple[dict, str]:
+    """Manifiesto validado y SHA-256 de los MISMOS bytes (una sola lectura por descriptor). Es el `manifest_sha256`
+    que liga el preregistro (REQ-G-103, CR-026 §B.9.5): cubre el manifiesto completo, política y evidencia incluidas."""
+    raw = Path(manifest_path).read_bytes()                  # una sola lectura; mismo comportamiento de errores que `load_manifest`
+    try:
+        return validate_manifest(json.loads(raw)), hashlib.sha256(raw).hexdigest()
+    except ValueError as exc:
+        raise SnapshotError(f"manifiesto no legible: {exc}") from exc
+
+
+def exclusion_binding(manifest: dict) -> dict:
+    """Campos de la política que registra y liga el preregistro (REQ-G-103): `policy_id`, `allowlist_sha256`,
+    `exclusions_digest` y, por intervalo, `original_gaps`, `excluded_early_close` y `nan_slots` de `train_val`."""
+    try:
+        pol, per = manifest["exclusion_policy"], manifest["files"]["train_val"]["per_interval"]
+        return {"policy_id": pol["policy_id"], "allowlist_sha256": pol["allowlist_sha256"],
+                "exclusions_digest": pol["exclusions_digest"],
+                "counts": {iv: {k: per[iv][k] for k in ("original_gaps", "excluded_early_close", "nan_slots")}
+                           for iv in SNAPSHOT_INTERVALS}}
+    except (KeyError, TypeError) as exc:
+        raise SnapshotError(f"el manifiesto no contiene la política de exclusión o sus contadores: {exc!r}") from exc
+
+
+def _check_exclusion_slots(m: dict, frame: pd.DataFrame) -> None:
+    """§B.9.4: cada exclusión es una ranura NaN (cinco campos) de `train_val` con su `close_time` esperado, y el
+    número de ranuras NaN de cada intervalo coincide con `nan_slots` del manifiesto."""
+    per = m["files"]["train_val"]["per_interval"]
+    for iv in SNAPSHOT_INTERVALS:
+        sel = frame[frame["interval"] == iv]
+        if int(sel["close"].isna().sum()) != per[iv]["nan_slots"] or len(sel) != per[iv]["rows"]:
+            raise SnapshotError(f"train_val: filas o ranuras NaN de {iv} no coinciden con el manifiesto")
+    by_key = {(r.interval, int(r.open_time)): r for r in frame.itertuples(index=False)}
+    for e in m["exclusion_policy"]["exclusions"]:
+        r = by_key.get((e["interval"], e["open_time"]))
+        if r is None or int(r.close_time) != e["expected_close_time"] or not all(pd.isna(getattr(r, c)) for c in _OHLCV):
+            raise SnapshotError(f"train_val: la exclusión {e['interval']} {e['open_time']} no es una ranura NaN verificada")
 
 
 def verify_snapshot(manifest_path: Path, data_root: Path) -> dict[str, str]:
@@ -810,4 +938,5 @@ def verify_snapshot(manifest_path: Path, data_root: Path) -> dict[str, str]:
     except Exception as exc:
         raise SnapshotError(f"train_val: no se pudo leer para la verificación de filas: {exc}") from exc
     check_row_integrity(frame, "train_val")
+    _check_exclusion_slots(m, frame)
     return {"train_val": actual}

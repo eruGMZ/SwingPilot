@@ -37,7 +37,8 @@ from . import boundary as B
 from .experiments import (_FREEZE_CHECK_KEY, REGISTRY_ORIGIN, ExperimentError, ExperimentRegistry, FreezeCheck,
                           PersistenceUncertainError, accounting_shape_error, valid_config_id, valid_experiment_id)
 from .prereg_store import PreregistrationStore, PreregStoreError
-from .snapshot import KIND_DEVELOPMENT, SEALED, SnapshotError, load_manifest, verify_snapshot
+from .snapshot import (KIND_DEVELOPMENT, SEALED, SnapshotError, exclusion_binding, load_manifest_with_sha,
+                       verify_snapshot)
 
 # Campos obligatorios (REQ-G-103 + CR-011 + REQ-G-109)
 REQUIRED_FIELDS = (
@@ -401,9 +402,11 @@ class FrozenPreregistration:
         return rec
 
 
-def _manifest_binding_error(content: dict, manifest: dict) -> str | None:
-    """La snapshot declarada en el preregistro debe ser la verificada (I2): id, SHA-256 de `train_val`
-    y `d_dev`. None = coincide."""
+def _manifest_binding_error(content: dict, manifest: dict, manifest_sha256) -> str | None:
+    """La snapshot declarada en el preregistro debe ser la verificada (I2): id, SHA-256 de `train_val`,
+    `d_dev`, `manifest_sha256` (bytes REALES del manifiesto; `None` = no verificado → rechazo) y la política de
+    exclusión (`policy_id`, `allowlist_sha256`, `exclusions_digest`, conteos; CR-026, REQ-G-103). Un digest
+    recomputable por quien altera el manifiesto no basta: se compara con lo REGISTRADO ANTES. None = coincide."""
     snap = content["snapshot"]
     if manifest.get("kind") != KIND_DEVELOPMENT:
         return f"la snapshot citada no es de desarrollo (kind={manifest.get('kind')!r})"
@@ -413,6 +416,14 @@ def _manifest_binding_error(content: dict, manifest: dict) -> str | None:
         return "train_val_sha256 del preregistro distinto del de la snapshot verificada"
     if snap["d_dev"] != manifest.get("d_dev"):
         return "d_dev del preregistro distinto del de la snapshot verificada"
+    if not (isinstance(manifest_sha256, str) and snap["manifest_sha256"] == manifest_sha256):
+        return "manifest_sha256 del preregistro distinto del de los bytes del manifiesto verificado"
+    try:
+        actual = exclusion_binding(manifest)
+    except SnapshotError as exc:
+        return str(exc)
+    if snap["exclusion_policy"] != actual:
+        return "la política de exclusión del preregistro (policy_id, allowlist_sha256, exclusions_digest o conteos) difiere del manifiesto"
     return None
 
 
@@ -435,10 +446,12 @@ def _development_snapshot_error(content: dict, dev_manifest_path, data_root) -> 
     al declarado y suficiente, y `D_dev < B`. None = conforme; si no, el motivo."""
     try:
         verify_snapshot(dev_manifest_path, data_root)
-        manifest = load_manifest(dev_manifest_path)
+        manifest, manifest_sha = load_manifest_with_sha(dev_manifest_path)
+        if load_manifest_with_sha(dev_manifest_path)[1] != manifest_sha:      # el manifiesto no cambia durante la verificación
+            return "snapshot de desarrollo no verificable (I2): el manifiesto cambió durante la verificación"
     except (SnapshotError, OSError, ValueError, TypeError) as exc:
         return f"snapshot de desarrollo no verificable (I2): {exc}"
-    why = _manifest_binding_error(content, manifest)
+    why = _manifest_binding_error(content, manifest, manifest_sha)
     if why:
         return f"snapshot de desarrollo: {why}"
     if B.boundary_class(content.get("independence_boundary")) == B.CONFIRMATORY:

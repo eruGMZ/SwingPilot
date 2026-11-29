@@ -116,3 +116,41 @@ class BinancePublicClient:
             last = out[-1].open_time if out else None
             raise PublicApiError(f"{interval}: descarga incompleta (última vela {last}, esperada {end_time_ms})")
         return out
+
+    def klines_range_raw(self, interval: str, start_time_ms: int, end_time_ms: int) -> list[list]:
+        """Filas crudas de /klines con open_time en [start, end] (CR-026): SIN construir `Candle`, para que la
+        construcción de desarrollo D4 autorizada evalúe cada fila con `research/c3_policy`. Misma paginación,
+        topes y exigencia de llegar a `end` que `klines_range(require_end=True)`. Estructura mínima: lista de ≥ 7
+        elementos con `open_time` entero; cualquier otra forma aborta."""
+        iv = interval_ms(interval)
+        out: list[list] = []
+        cursor = start_time_ms
+        while cursor <= end_time_ms:
+            params = {"symbol": SYMBOL, "interval": interval, "startTime": cursor, "limit": KLINES_LIMIT,
+                      "endTime": end_time_ms}
+            page = self._get("/api/v3/klines", params)
+            if not isinstance(page, list):
+                raise PublicApiError(f"respuesta de /klines inesperada: {page!r}")
+            if not page:
+                break
+            for r in page:
+                if not isinstance(r, (list, tuple)) or len(r) < 7:
+                    raise PublicApiError(f"fila de kline con formato inesperado: {r!r}")
+                try:
+                    t = int(r[0])
+                except (TypeError, ValueError) as exc:
+                    raise PublicApiError(f"open_time no entero: {r[0]!r}") from exc
+                if t < cursor:
+                    raise PublicApiError("la API devolvió velas anteriores al startTime solicitado")
+            out.extend(list(r) for r in page)
+            nxt = int(page[-1][0]) + iv
+            if nxt <= cursor:
+                raise PublicApiError("la paginación no avanza")
+            cursor = nxt
+            if len(page) < KLINES_LIMIT:
+                break
+        out = [r for r in out if int(r[0]) <= end_time_ms]
+        if not out or int(out[-1][0]) != end_time_ms:
+            last = int(out[-1][0]) if out else None
+            raise PublicApiError(f"{interval}: descarga incompleta (última vela {last}, esperada {end_time_ms})")
+        return out

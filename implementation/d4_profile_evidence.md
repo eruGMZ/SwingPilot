@@ -4,7 +4,7 @@
 Este documento es evidencia de desarrollo. No modifica el contrato, no registra CR-026 ni crea DEC-027, y no autoriza implementación, descarga, snapshots, OOS, LOCKBOX ni D5–D7. D4-EXEC-R2 permanece BLOQUEADA.
 
 ## 1. Procedencia
-- Fuente: salida capturada del perfilado de solo lectura (D4-DATA-PROFILE) en la transcripción de la sesión `21eed4f3-6cd5-41cf-ac64-3bedf1d8d90c` (`~/.claude/projects/-home-erick-Documentos-Projects-SwingPilot/21eed4f3-….jsonl`, resultado de herramienta en la línea 264), sobre la API pública de Binance (`data-api.binance.vision`), rango 2017-08-17 → 2026-10-31 (`D_dev` = 2026-11-01T00:00:00Z exclusivo), 106 peticiones públicas completadas (presupuesto 120), código de salida 0.
+- Fuente: salida capturada del perfilado de solo lectura (D4-DATA-PROFILE) en la transcripción de la sesión `21eed4f3-6cd5-41cf-ac64-3bedf1d8d90c` (`~/.claude/projects/-home-erick-Documentos-Projects-SwingPilot/21eed4f3-….jsonl`, resultado de herramienta en la línea 264 [corregido a 265; ver §6]), sobre la API pública de Binance (`data-api.binance.vision`), rango 2017-08-17 → 2026-10-31 (`D_dev` = 2026-11-01T00:00:00Z exclusivo), 106 peticiones públicas completadas (presupuesto 120), código de salida 0.
 - Los scripts de esa sesión (`profile.py`, `candle_probe.py`) **no** se ejecutaron de nuevo; no hubo red ni nueva descarga. No se conservan valores OHLCV (el perfilado solo imprimió marcas de tiempo y desviaciones).
 - «C3» = predicado estricto de consistencia de `close_time`: `deviation_ms = close_time_reportado − (open_time + intervalo − 1)`; C3 si ≠ 0 (`profile.py` líneas 27-28). Coincide con la comprobación de `Candle.__post_init__`.
 
@@ -45,3 +45,9 @@ Verificación: `sha256sum implementation/d4_profile_c3_allowlist_candidate.jsonl
 | P8 = B | Reabrir FEAT-015 y revalidar FEAT-016 cuando se autorice. |
 
 Estado: diseño aprobado únicamente. CR-026 no registrada, DEC-027 no creada, contrato v1.13 y esquema 2.0.0 vigentes, sin cambios de código, pruebas, FEAT ni gates.
+
+## 5. Actualización de estado (CR026-CONTRACT, 2026-11-28)
+CR-026 y DEC-027 quedan **registradas** y el contrato v1.14 / esquema de manifiesto 2.1.0 **especificados** (solo contractual; sin implementación). Las resoluciones P1–P8 constan en `harness/change_requests/CR-026_exclusion-controlada-c3-snapshot-desarrollo.md`. Este documento y la lista candidata no se modifican en su contenido original (SHA-256 de la lista sin cambios); las afirmaciones «CR-026 no registrada», «DEC-027 no creada» y «contrato v1.13 vigente» de las secciones anteriores quedan **superadas** (texto conservado). D4-EXEC-R2 sigue BLOQUEADA.
+
+## 6. Corrección documental del localizador (CR026-CLOSE, 2026-11-28)
+El localizador de procedencia de §1 indicaba la línea **264** de la transcripción de la sesión `21eed4f3-…`; el valor correcto es la línea **265**. Corrección puramente documental por autorización del propietario; el texto original se conserva marcado en §1. No se accedió a la transcripción ni se modificó. La lista candidata y sus SHA-256 (§3) no cambian.

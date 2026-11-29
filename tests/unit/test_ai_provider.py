@@ -227,9 +227,17 @@ def test_no_api_keys_referenced_in_src():
     names = [p for p in (ROOT / "src").rglob("*.py") if p != allowed
              and re.search(r"BINANCE_API_KEY|ANTHROPIC_API_KEY|BINANCE_API_SECRET|TELEGRAM_BOT_TOKEN",
                            p.read_text(encoding="utf-8"))]
+    # CR026-IMPL-A-FIX (DEV-A03): UNICA exencion, por valor exacto: el SHA-256 PUBLICO de la lista permitida C3
+    # (constante del contrato v1.14, api_contracts.md §B.9.3), solo en c3_policy.py. Cualquier otro literal de 64
+    # caracteres (o este valor en otro archivo) sigue incumpliendo el control.
+    public_digest = ("'0f251a400f1535ed483032d098865f4c937a5f0fa1d31d513482203de973c3dd'", "\"0f251a400f1535ed483032d098865f4c937a5f0fa1d31d513482203de973c3dd\"")
+    c3 = ROOT / "src" / "swingpilot" / "research" / "c3_policy.py"
+
+    def _text(p):
+        t = p.read_text(encoding="utf-8")
+        return t.replace(public_digest[0], "").replace(public_digest[1], "") if p == c3 else t
     literals = [p for p in (ROOT / "src").rglob("*.py")
-                if re.search(r"sk-ant-[A-Za-z0-9]|\d{8,10}:[A-Za-z0-9_-]{30,}|['\"][A-Za-z0-9]{64}['\"]",
-                             p.read_text(encoding="utf-8"))]
+                if re.search(r"sk-ant-[A-Za-z0-9]|\d{8,10}:[A-Za-z0-9_-]{30,}|['\"][A-Za-z0-9]{64}['\"]", _text(p))]
     assert names == [] and literals == []
 
 

@@ -1,8 +1,8 @@
-# SwingPilot — API Contracts v1.13
+# SwingPilot — API Contracts v1.14
 
 **Producido por:** MERGER — FASE 1  
 **Fecha:** 2026-11-13  
-**Estado:** v1.13 (CR-025, aprobada por el propietario el 2026-11-26: integridad autoritativa continua; V9 en ET-9 y ET-10 con la ligadura `approval_binding` persistida en la evidencia de APPROVED; REQ-G-104 y REQ-G-P23 modificados; ET-10 en el Strategy Engine diferido a B9) — v1.12 (CR-024, aprobada por el propietario el 2026-11-26: persistencia autoritativa de resultados OOS y LOCKBOX y `evaluation_hash`; sin cambios de contratos de API; la persistencia de resultados es interna del módulo de investigación) — v1.11 (CR-023, DEC-025, 2026-11-25: elegibilidad confirmatoria en el uso operativo; §B.0.4 código `ELIGIBILITY_UNDETERMINED` y §B.7 `NO_APPROVED_STRATEGY` con `reason_detail`) — v1.10 (CR-022, DEC-024, 2026-11-24: la influencia de una prueba posterior se acredita solo con la cita del par exacto; sin cambios en este documento) — v1.9 (CR-021, DEC-023, 2026-11-24: durabilidad confirmada como condición de acceso a datos; sin cambios en este documento) — v1.8 (CR-020, DEC-021, 2026-11-24: contabilidad de pruebas de REQ-G-P17; sin cambios en este documento) — v1.7 (CR-019, DEC-020, 2026-11-20: evento PROPOSAL_NORMALIZATION_REJECTED) — v1.6 (CR-018, DEC-019, 2026-11-20) — v1.5 — v1.0 APROBADO por el propietario (G3, 2026-11-18: "APRUEBO EL CONTRATO TÉCNICO v1.0"); v1.1 aplicó CR-011 (DEC-011); v1.2 aplicó CR-012 (DEC-012); v1.3 aplicó CR-013 (DEC-013); v1.4 aplicó CR-015 (DEC-014) y v1.5 aplica CR-016 (DEC-015), todas aprobadas el 2026-11-19; incorpora CR-001..CR-013, CR-015 y CR-016. Cambios posteriores solo mediante solicitud de cambio aprobada y versionado
+**Estado:** v1.14 (CR-026, DEC-027, aprobada por el propietario el 2026-11-28; **solo contractual, sin soporte en ejecución**: exclusión controlada C3_EARLY_CLOSE en la snapshot de desarrollo D4 con lista permitida exacta de 36 registros; esquema de manifiesto 2.1.0; REQ-G-103 y REQ-G-109 modificados; AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-017 ampliado y TC-ML-031 nuevo; REQ-G-070 y REQ-G-097 sin cambios; FEAT-015 reabierta, FEAT-016 DONE) — v1.13 (CR-025, aprobada por el propietario el 2026-11-26: integridad autoritativa continua; V9 en ET-9 y ET-10 con la ligadura `approval_binding` persistida en la evidencia de APPROVED; REQ-G-104 y REQ-G-P23 modificados; ET-10 en el Strategy Engine diferido a B9) — v1.12 (CR-024, aprobada por el propietario el 2026-11-26: persistencia autoritativa de resultados OOS y LOCKBOX y `evaluation_hash`; sin cambios de contratos de API; la persistencia de resultados es interna del módulo de investigación) — v1.11 (CR-023, DEC-025, 2026-11-25: elegibilidad confirmatoria en el uso operativo; §B.0.4 código `ELIGIBILITY_UNDETERMINED` y §B.7 `NO_APPROVED_STRATEGY` con `reason_detail`) — v1.10 (CR-022, DEC-024, 2026-11-24: la influencia de una prueba posterior se acredita solo con la cita del par exacto; sin cambios en este documento) — v1.9 (CR-021, DEC-023, 2026-11-24: durabilidad confirmada como condición de acceso a datos; sin cambios en este documento) — v1.8 (CR-020, DEC-021, 2026-11-24: contabilidad de pruebas de REQ-G-P17; sin cambios en este documento) — v1.7 (CR-019, DEC-020, 2026-11-20: evento PROPOSAL_NORMALIZATION_REJECTED) — v1.6 (CR-018, DEC-019, 2026-11-20) — v1.5 — v1.0 APROBADO por el propietario (G3, 2026-11-18: "APRUEBO EL CONTRATO TÉCNICO v1.0"); v1.1 aplicó CR-011 (DEC-011); v1.2 aplicó CR-012 (DEC-012); v1.3 aplicó CR-013 (DEC-013); v1.4 aplicó CR-015 (DEC-014) y v1.5 aplica CR-016 (DEC-015), todas aprobadas el 2026-11-19; incorpora CR-001..CR-013, CR-015 y CR-016. Cambios posteriores solo mediante solicitud de cambio aprobada y versionado
 
 ---
 
@@ -570,6 +570,40 @@ La conversión la hace un componente determinista (la capa de validación del AI
 
 - **Prohibido:** cualquier campo operativo de §4.1 (`proposal_id`, `entry_price_target`, `stop_loss_price`, `exit_mechanism`, etc.). El evento no puede confundirse con una propuesta ni usarse como tal.
 - **Determinismo:** mismo E4 y mismo E8 → mismo payload (TC-AC-07).
+
+---
+
+### B.9 Manifiesto de snapshot de investigación — esquema 2.1.0 (CR-026, DEC-027; contrato v1.14)
+
+**Estado:** especificación **contractual**; el código vigente solo implementa 2.0.0 (`MANIFEST_SCHEMA_VERSION = "2.0.0"`). La implementación requiere CR026-IMPL-A/B con autorización separada. Esta sección extiende el manifiesto 2.0.0 (CR-023) sin sustituirlo.
+
+**B.9.1 Conservado de 2.0.0:** disposición Parquet, algoritmo `canonical-content-v1`, `sha256` y `rows` por intervalo, y `gaps` = **total** de ranuras NaN (filas con cinco campos NaN).
+
+**B.9.2 Campos por intervalo** (en `files.<archivo>.per_interval[iv]` y en `canonical_digest[iv]`; conjunto de claves **exacto**, `iv ∈ {1d, 4h, 1h}`):
+
+| Campo | Tipo | Regla |
+|---|---|---|
+| `sha256`, `rows`, `gaps` | como 2.0.0 | `gaps` = `nan_slots` |
+| `original_gaps` | entero ≥ 0 | ranuras esperadas sin fila recibida |
+| `excluded_early_close` | entero ≥ 0 | filas excluidas por la política (§B.9.3) |
+| `nan_slots` | entero ≥ 0 | **invariante:** `nan_slots = original_gaps + excluded_early_close` y `gaps == nan_slots ≤ rows` |
+
+Con política `NONE`: `excluded_early_close = 0` y `original_gaps = gaps`. `gaps_total[iv]` = `nan_slots`.
+
+**B.9.3 Objeto `exclusion_policy` (nivel superior; obligatorio):**
+`{ "policy_id", "allowlist_sha256", "exclusions_digest", "exclusions": [ … ] }`.
+- `policy_id ∈ {"NONE", "C3_EARLY_CLOSE_DEV_ALLOWLIST_V1"}` (cadena exacta; otro valor rechaza).
+- `NONE`: `allowlist_sha256 = null`, `exclusions = []`, `exclusions_digest` = SHA-256 de la serialización canónica de la lista vacía (`""` → `e3b0c442…b855`), y `excluded_early_close = 0` en todo intervalo. Obligatorio en `kind: evaluation` (`context`, `oos`, `lockbox`).
+- `C3_EARLY_CLOSE_DEV_ALLOWLIST_V1`: solo `kind: development` con autorización D4 de desarrollo; `allowlist_sha256` = `0f251a400f1535ed483032d098865f4c937a5f0fa1d31d513482203de973c3dd` (constante del contrato; no tomada del manifiesto) y `exclusions` = exactamente los registros observados.
+- **Registro de exclusión:** `interval`, `open_time`, `reported_close_time`, `expected_close_time`, `deviation_ms`, `reason_code` (= `C3_EARLY_CLOSE`) y `raw_row_sha256`.
+- **`raw_row_sha256` (evidencia de construcción, nunca precalculada):** SHA-256 de la codificación `canonical-content-v1` de la fila **cruda observada** (longitud del intervalo + intervalo ASCII + `open_time`, `close_time` reportado, `open`, `high`, `low`, `close`, `volume` como binary64 big-endian), tras exigir OHLCV finito; se genera solo de las filas reales durante una construcción autorizada. La lista recuperada no contiene filas crudas: no se fabrican estos hashes ni se afirma certificación independiente (requisito de CR026-QA).
+- **Orden y serialización:** orden (milisegundos del intervalo ascendente, `open_time` ascendente); JSON con claves ordenadas, separadores `(",", ":")`, solo ASCII, enteros decimales, `\n` por línea, UTF-8. `exclusions_digest` = SHA-256 de esa serialización (incluye `raw_row_sha256`); es distinto de `allowlist_sha256` (seis campos, sin hash de fila).
+
+**B.9.4 Validación (fail-closed, sin migración ni alias):** `schema_version == "2.1.0"` exacto (2.0.0 y cualquier otro valor se rechazan); claves exactas; sin duplicados por (`interval`, `open_time`); `len(exclusions por iv) == excluded_early_close[iv]`; coincidencia exacta del conjunto con la lista aprobada, topes por intervalo (1d 1, 4h 21, 1h 14) y reglas E1–E8 de CR-026 §C; `exclusions_digest` recalculado; cada exclusión corresponde a una ranura NaN de `train_val` verificada contra el archivo. Cualquier discrepancia o manipulación → `SnapshotError` y construcción abortada.
+
+**B.9.5 Ligadura (el digest no es solo autorrecomputable):** (1) `allowlist_sha256` se compara con la constante del contrato, no con el manifiesto; (2) el preregistro (REQ-G-103) guarda `policy_id`, `allowlist_sha256`, `exclusions_digest` y los tres conteos, y la verificación los compara con el manifiesto cargado; (3) el `manifest_sha256` ya registrado en el preregistro cubre el manifiesto completo (política y evidencia incluidas), de modo que alterar la política o la evidencia rompe la identidad de la snapshot referenciada; (4) el contenido NaN queda ligado por los digests `canonical-content-v1` por intervalo. Una discrepancia en cualquiera → fallo cerrado.
+
+**B.9.6 Fronteras:** la política solo se aplica a la construcción de la snapshot de desarrollo; nunca a `context`, `oos`, `lockbox`, PAPER ni LIVE; la validación de `Candle` y los controles de sellado, consumo y autorización no cambian.
 
 ---
 

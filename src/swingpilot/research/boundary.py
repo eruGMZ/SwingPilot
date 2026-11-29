@@ -316,14 +316,40 @@ def conditioning_error(cc) -> str | None:
             "sha256}, …]} no vacío")
 
 
-def snapshot_error(snap) -> str | None:
-    """`snapshot`: `{snapshot_id, train_val_sha256, d_dev}` de la snapshot de desarrollo."""
-    if not isinstance(snap, dict) or set(snap) != {"snapshot_id", "train_val_sha256", "d_dev"}:
-        return "snapshot debe tener exactamente snapshot_id, train_val_sha256 y d_dev"
-    if not _valid_snapshot_id(snap["snapshot_id"]) or not _hex64(snap["train_val_sha256"]) \
-            or parse_date(snap["d_dev"]) is None:
-        return "snapshot con snapshot_id, train_val_sha256 o d_dev no válidos"
+def exclusion_binding_error(pol) -> str | None:
+    """`snapshot.exclusion_policy` (CR-026, REQ-G-103): `{policy_id, allowlist_sha256, exclusions_digest, counts}`;
+    `counts[iv] = {original_gaps, excluded_early_close, nan_slots}` con nan_slots = original_gaps + excluded_early_close."""
+    from . import c3_policy as C3
+    if not isinstance(pol, dict) or set(pol) != {"policy_id", "allowlist_sha256", "exclusions_digest", "counts"}:
+        return "snapshot.exclusion_policy debe tener exactamente policy_id, allowlist_sha256, exclusions_digest y counts"
+    pid, counts = pol["policy_id"], pol["counts"]
+    if pid not in C3.POLICY_IDS or not isinstance(pid, str) or not _hex64(pol["exclusions_digest"]):
+        return "snapshot.exclusion_policy con policy_id o exclusions_digest no válidos"
+    if not (isinstance(counts, dict) and set(counts) == set(C3.CAPS) and all(
+            isinstance(c, dict) and set(c) == {"original_gaps", "excluded_early_close", "nan_slots"}
+            and all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in c.values())
+            and c["nan_slots"] == c["original_gaps"] + c["excluded_early_close"] for c in counts.values())):
+        return "snapshot.exclusion_policy.counts mal formados (nan_slots = original_gaps + excluded_early_close)"
+    if pid == C3.POLICY_NONE:
+        if pol["allowlist_sha256"] is not None or pol["exclusions_digest"] != C3.EMPTY_EXCLUSIONS_DIGEST \
+                or any(c["excluded_early_close"] for c in counts.values()):
+            return "snapshot.exclusion_policy NONE debe tener allowlist null, digest vacío y cero exclusiones"
+    elif pol["allowlist_sha256"] != C3.ALLOWLIST_SHA256:                     # constante del contrato
+        return "snapshot.exclusion_policy.allowlist_sha256 distinto de la constante del contrato"
     return None
+
+
+def snapshot_error(snap) -> str | None:
+    """`snapshot`: `{snapshot_id, train_val_sha256, d_dev, manifest_sha256, exclusion_policy}` de la snapshot de
+    desarrollo (CR-026: el preregistro registra el `manifest_sha256` y la política de exclusión)."""
+    if not isinstance(snap, dict) or set(snap) != {"snapshot_id", "train_val_sha256", "d_dev", "manifest_sha256",
+                                                   "exclusion_policy"}:
+        return ("snapshot debe tener exactamente snapshot_id, train_val_sha256, d_dev, manifest_sha256 y "
+                "exclusion_policy")
+    if not _valid_snapshot_id(snap["snapshot_id"]) or not _hex64(snap["train_val_sha256"]) \
+            or not _hex64(snap["manifest_sha256"]) or parse_date(snap["d_dev"]) is None:
+        return "snapshot con snapshot_id, train_val_sha256, manifest_sha256 o d_dev no válidos"
+    return exclusion_binding_error(snap["exclusion_policy"])
 
 
 def independence_error(content: dict, planned: list[str]) -> str | None:

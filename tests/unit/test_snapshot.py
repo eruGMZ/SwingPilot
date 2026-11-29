@@ -108,6 +108,8 @@ def _eval_manifest(sid, eid, part, files):
         "canonical_digest_algorithm": SN.CANONICAL_DIGEST_ALGORITHM,
         "range": {"last_open_time_ms": EVAL_LAST_OPEN}, "files": files,
         "file_modes": {"context": "0o000", part: "0o000"},
+        "exclusion_policy": {"policy_id": "NONE", "allowlist_sha256": None,           # CR-026: evaluación = NONE
+                             "exclusions_digest": hashlib.sha256(b"").hexdigest(), "exclusions": []},
         "writer": {"python": "x", "pandas": pd.__version__, "pyarrow": SN.pyarrow.__version__},
     }
 
@@ -123,6 +125,7 @@ def make_eval(tmp, part="lockbox", sid="SNAP-TEST", eid="EXP-0900"):
         path = data_dir / f"{name}.parquet"
         SN.pq.write_table(SN.pyarrow.Table.from_pandas(df, preserve_index=False), path)
         files[name] = {"file": f"{name}.parquet", "sha256": SN.sha256_file(path), "rows": int(len(df)),
+                       "per_interval": {iv: dict(d) for iv, d in canonical_content_digest(df).items()},   # CR-026 (2.1.0)
                        "canonical_digest": canonical_content_digest(df)}
         os.chmod(path, 0)
     m = _eval_manifest(sid, eid, part, files)
@@ -218,7 +221,7 @@ def _loader(res, tmp, reg=None):
 def test_tc_ml_015_development_snapshot_single_train_val_and_5_2_cut(snap):
     res, tmp = snap
     m = res.manifest
-    assert m["kind"] == "development" and m["schema_version"] == "2.0.0" and m["window_id"] is None
+    assert m["kind"] == "development" and m["schema_version"] == "2.1.0" and m["window_id"] is None
     assert sorted(m["files"]) == ["train_val"] and len(m["files"]["train_val"]["sha256"]) == 64
     assert not {"oos.parquet", "lockbox.parquet", "context.parquet"} & {p.name for p in res.data_dir.iterdir()}
     assert set(m["writer"]) == {"python", "pandas", "pyarrow"}
@@ -1104,7 +1107,7 @@ def test_tc_ml_023_loader_delivers_train_val_only_for_registered_pair(snap):
     reg = ExperimentRegistry(tmp / "registry.jsonl", _decisions(tmp))
     reg.create("EXP-0900", "prueba", actor="orquestador")
     reg.transition("EXP-0900", "DESIGN", actor="orquestador")
-    register_confirmatory(reg, "EXP-0900", ("A",), manifest=res.manifest)        # CR-023: contenido en el almacén + clase CONFIRMATORY
+    register_confirmatory(reg, "EXP-0900", ("A",), manifest=res.manifest, manifest_path=res.manifest_path)        # CR-023: contenido en el almacén + clase CONFIRMATORY
     reg.transition("EXP-0900", "DATA_VALIDATION", actor="orquestador")
     reg.transition("EXP-0900", "DEVELOPMENT", actor="orquestador", evidence={"snapshot_verified": True})
     loader = _loader(res, tmp, reg)
@@ -1164,7 +1167,7 @@ def _dev_registry(tmp, eids=("EXP-0900",), manifest=None):
     for eid in eids:
         reg.create(eid, "prueba", actor="orquestador")
         reg.transition(eid, "DESIGN", actor="orquestador")
-        register_confirmatory(reg, eid, ("A", "B"), manifest=manifest)       # CR-023: contenido en el almacén + clase CONFIRMATORY
+        register_confirmatory(reg, eid, ("A", "B"), manifest=manifest, manifest_path=(None if manifest is None else tmp / "research" / "snapshots" / f"{manifest['snapshot_id']}.json"))       # CR-023: contenido en el almacén + clase CONFIRMATORY
         reg.transition(eid, "DATA_VALIDATION", actor="orquestador")
         reg.transition(eid, "DEVELOPMENT", actor="orquestador", evidence={"snapshot_verified": True})
     return reg

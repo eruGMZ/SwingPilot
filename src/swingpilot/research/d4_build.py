@@ -34,6 +34,7 @@ from typing import Callable, Sequence
 from swingpilot.market_data.binance_public import (DEFAULT_BASE_URL, BinancePublicClient, PublicApiError,
                                                    _urllib_transport)
 
+from .c3_policy import C3Authorization
 from .snapshot import SNAPSHOT_INTERVALS, SnapshotError, build_snapshot, valid_snapshot_id
 
 D_DEV = "2026-11-01"                 # 2026-11-01T00:00:00Z exclusivo (DEC-026)
@@ -305,7 +306,8 @@ def run_d4_build(*, snapshot_id: str, data_root: Path, manifest_dir: Path, diagn
                  inner_transport: Callable, reserved_windows_source: Callable, d_dev: str = D_DEV,
                  base_url: str = DEFAULT_BASE_URL, forbidden_roots: Sequence[Path] | None = None,
                  sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic,
-                 run_id: str | None = None, now=lambda: datetime.now(timezone.utc)) -> int:
+                 run_id: str | None = None, now=lambda: datetime.now(timezone.utc),
+                 c3_authorization: C3Authorization | None = None) -> int:
     """Construye la snapshot de desarrollo con reintentos D4 y diagnóstico. Devuelve el código de salida."""
     run_id = run_id or f"D4-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}"
     forbidden = [data_root, manifest_dir] if forbidden_roots is None else list(forbidden_roots)
@@ -314,7 +316,8 @@ def run_d4_build(*, snapshot_id: str, data_root: Path, manifest_dir: Path, diagn
     rec.record("BUILD_START", stage="build")
     try:
         build_snapshot(client, snapshot_id, data_root, manifest_dir, d_dev=d_dev, reserved_windows=[],
-                       reserved_windows_source=reserved_windows_source, now=now)
+                       reserved_windows_source=reserved_windows_source, now=now,
+                       c3_authorization=c3_authorization)
     except KeyboardInterrupt:
         rec.record("BUILD_FAILED", stage="build", classification=INTERRUPTED, exit_code=EXIT_INTERRUPTED)
         raise
@@ -358,7 +361,8 @@ def main(argv=None) -> int:
     forbidden = [cli.DATA_ROOT, cli.MANIFEST_DIR, cli.REPO / "research"]
     return run_d4_build(snapshot_id=a.id, data_root=cli.DATA_ROOT, manifest_dir=cli.MANIFEST_DIR, diagnostics_dir=diag,
                         inner_transport=_urllib_transport, reserved_windows_source=lambda: windows,
-                        forbidden_roots=forbidden)
+                        forbidden_roots=forbidden,
+                        c3_authorization=C3Authorization(a.auth_ref))   # E1: solo tras --confirm y referencia (CR-026)
 
 
 if __name__ == "__main__":

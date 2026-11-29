@@ -292,7 +292,10 @@ def _mf(env, mdir, sid, win="OOS", *, stem=None, eid=EID, **over):
     snap = ctx["content"]["snapshot"]
     m = {"snapshot_id": sid, "kind": SN.KIND_EVALUATION, "window_id": f"{eid}/{win}", "d_dev": snap["d_dev"],
          "window": {"start_ms": BD.to_ms(start), "end_exclusive_ms": BD.to_ms(end)},
-         "development_snapshot": {"snapshot_id": snap["snapshot_id"], "train_val_sha256": snap["train_val_sha256"]}}
+         "development_snapshot": {"snapshot_id": snap["snapshot_id"], "train_val_sha256": snap["train_val_sha256"]},
+         "exclusion_policy": {"policy_id": "NONE", "allowlist_sha256": None,           # CR-026: evaluación = NONE
+                              "exclusions_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                              "exclusions": []}}
     m.update(over)
     (mdir / f"{stem or sid}.json").write_text(json.dumps(m))
     return m

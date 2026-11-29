@@ -22,7 +22,7 @@ from swingpilot.research.experiments import (EvaluationRequestRejected, Experime
                                              ExperimentRegistry)
 from swingpilot.research.partitions import PartitionAccessError, PartitionLoader  # noqa: E402
 from swingpilot.research.preregistration import EvaluationPersistenceUncertain, freeze  # noqa: E402
-from test_cr023_b3_preregistration import cr023_fields, freeze_in_registry, store_for  # noqa: E402  (CR-023)
+from test_cr023_b3_preregistration import bind_synthetic_loader, cr023_fields, freeze_in_registry, store_for  # noqa: E402  (CR-023)
 
 WF = {"train_months": 24, "embargo_months": 2, "test_months": 6, "step_months": 6,
       "roll_frequency": "6M", "n_windows": 2}
@@ -65,6 +65,7 @@ def loader_for(reg, tmp_path):
     snap = cr023_fields()["snapshot"]
     loader.manifest = {"snapshot_id": snap["snapshot_id"], "kind": "development", "d_dev": snap["d_dev"],
                        "files": {"train_val": {"sha256": snap["train_val_sha256"]}}}
+    bind_synthetic_loader(loader)                                  # CR-026: manifest_sha256 y política NONE sintéticos
     loader.reads = []
     loader._read = lambda part: loader.reads.append(part) or pd.DataFrame({"interval": ["1d"]})
     return loader

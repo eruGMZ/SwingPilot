@@ -35,7 +35,7 @@ from swingpilot.research import partitions as P  # noqa: E402
 from swingpilot.research.experiments import ExperimentRegistry  # noqa: E402
 from swingpilot.research.partitions import FinalEvaluationGrant, PartitionAccessError, PartitionLoader  # noqa: E402
 from swingpilot.research.preregistration import confirmatory_status, freeze  # noqa: E402
-from test_cr023_b3_preregistration import cr023_fields, freeze_in_registry, store_for  # noqa: E402  (CR-023)
+from test_cr023_b3_preregistration import bind_synthetic_loader, cr023_fields, freeze_in_registry, store_for  # noqa: E402  (CR-023)
 from swingpilot.research.trials import reconcile  # noqa: E402
 
 WF = {"train_months": 24, "embargo_months": 2, "test_months": 6, "step_months": 6,
@@ -115,6 +115,7 @@ def gate(reg, tmp, eid=X1, cfg="A"):
     loader.prereg_store = store_for(reg)                           # CR-023 §C.3.3
     loader.manifest = {"snapshot_id": "SNAP-0001", "kind": "development", "d_dev": "2021-06-17",
                        "files": {"train_val": {"sha256": "a" * 64}}}
+    bind_synthetic_loader(loader)                                  # CR-026: manifest_sha256 y política NONE sintéticos
     reads = []
     loader._read = lambda part: reads.append(part) or pd.DataFrame({"interval": ["1d"]})
     try:
@@ -133,7 +134,7 @@ def proc_gate(reg, eid=X1, cfg="A"):
             "from swingpilot.research.prereg_store import PreregistrationStore as S;"
             f"r=R(Path({str(reg.path)!r}),Path({str(reg.decisions_dir)!r}));l=L.__new__(L);l.registry=r;"
             f"l.prereg_store=S(Path({str(reg.path.parent / 'preregistrations')!r}));"
-            f"l.access_log=Path({str(reg.path.parent / 'proc-access.jsonl')!r});l.manifest={{'snapshot_id':'SNAP-0001','kind':'development','d_dev':'2021-06-17','files':{{'train_val':{{'sha256':'a'*64}}}}}};"
+            f"l.access_log=Path({str(reg.path.parent / 'proc-access.jsonl')!r});l.manifest={{'snapshot_id':'SNAP-0001','kind':'development','d_dev':'2021-06-17','files':{{'train_val':{{'sha256':'a'*64,'per_interval':{{i:{{'original_gaps':0,'excluded_early_close':0,'nan_slots':0}} for i in ('1d','4h','1h')}}}}}},'exclusion_policy':{{'policy_id':'NONE','allowlist_sha256':None,'exclusions_digest':'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855','exclusions':[]}}}};l.manifest_sha256='b'*64;"
             "l._read=lambda p: pd.DataFrame({'interval':['1d']})\n"
             f"try:\n l.load_train_val_for_configuration({eid!r},{cfg!r});print('DELIVERED')\n"
             "except Exception:\n print('DENIED')")

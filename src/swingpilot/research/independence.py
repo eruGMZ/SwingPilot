@@ -107,6 +107,8 @@ def _check_manifest(ctx, eid, manifest, window_id=None) -> None:
         S.validate_manifest(manifest)
     except Exception as exc:
         _tech(f"V5: manifiesto no válido: {exc}")
+    if (manifest.get("exclusion_policy") or {}).get("policy_id") != "NONE":      # CR-026: evaluación = NONE, nunca C3
+        _tech("V5: una snapshot de evaluación debe declarar la política de exclusión NONE")
     wins, wid = B.windows(ctx["ib"], eid), manifest.get("window_id")
     snap = ctx["content"]["snapshot"]
     if manifest.get("kind") != S.KIND_EVALUATION or wid not in wins or (window_id and wid != window_id):
