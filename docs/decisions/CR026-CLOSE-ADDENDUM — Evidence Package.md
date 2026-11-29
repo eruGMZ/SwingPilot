@@ -446,6 +446,8 @@ Path: var/diagnostics/d4/D4-20261128T072921Z-26823e2c.jsonl
 SHA-256:
 a19aae54c0bd1598e2a1c908002350d9bd82270de012bc9203fc3384dcf0bc7d
 
+> **Correction (CR026-R1-LOCATOR-CORRECTION, 2026-11-29):** the path above is retained as the historical locator at the time of this package. Following the Owner-authorized relocation, the authoritative archived path is `var/incident_evidence/D4-EXEC-02/D4-20261128T072921Z-26823e2c.jsonl`. SHA-256 unchanged and re-verified: `a19aae54c0bd1598e2a1c908002350d9bd82270de012bc9203fc3384dcf0bc7d`. The file is ignored by Git (`.gitignore:46`, `var/`).
+
 First execution incident:
 
 Path: var/incident_evidence/D4-EXEC-01/D4-20261128T071515Z-16d792d0.jsonl
