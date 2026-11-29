@@ -10,6 +10,7 @@ import urllib.parse
 from datetime import datetime, timezone
 
 from consumption_helpers import ok_consumption_check  # noqa: E402
+import pyarrow
 import pytest
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -151,7 +152,14 @@ def test_lockbox_requires_consumed_oos_and_continuity(ready, monkeypatch):
     _consume_oos(ready, "SNAP-TESTO1", oos.manifest["range"]["last_open_time_ms"])
     _favorable_oos(ready)
     import pyarrow.parquet as pq
-    monkeypatch.setattr(pq, "read_table", lambda *a, **k: pytest.fail("oos.parquet no se abre"))
+    real_rt = pq.read_table             # D4-HARDENING L1: solo se admite parsear bytes ya verificados en memoria
+
+    def guarded(src, *a, **k):
+        if not isinstance(src, pyarrow.BufferReader):
+            pytest.fail("oos.parquet no se abre")
+        return real_rt(src, *a, **k)
+    monkeypatch.setattr(pq, "read_table", guarded)
+    monkeypatch.setattr(pq, "ParquetFile", lambda *a, **k: pytest.fail("oos.parquet no se abre"))
     bad, _ = _client(LB_END + 10**9, tweak=(_ms(2027, 6), _ms(2027, 6, 3)))   # discrepancia en [B, B+L_oos)
     with pytest.raises(SnapshotError, match="continuidad C.6.5.*oos"):
         _build(ready, "SNAP-TESTL1", f"{EID}/LOCKBOX", bad)
@@ -339,3 +347,137 @@ def test_injected_only_is_test_only(ready, monkeypatch):
     with pytest.raises(SnapshotError, match="solo es válido en pruebas"):
         S.build_snapshot(cl, "SNAP-TESTD5", ready.data_root, ready.res.manifest_path.parent, d_dev="2018-01-01",
                          reserved_windows=[], injected_only=True)
+
+
+# --- D4-INTEGRITY-HARDENING L2: aislamiento de Parquet en todas las vías de acceso ---------------------
+
+_SEALED_NAMES = {"context.parquet", "oos.parquet", "lockbox.parquet"}
+
+
+def _is_sealed_ref(x):
+    try:
+        p = os.fspath(x)
+    except TypeError:
+        return False
+    if isinstance(p, bytes):
+        p = os.fsdecode(p)
+    return os.path.basename(p) in _SEALED_NAMES or os.path.basename(os.path.realpath(p)) in _SEALED_NAMES
+
+
+def _install_access_spy(monkeypatch, extra=()):
+    """Registra cualquier intento de abrir un archivo sellado por cualquier mecanismo de lectura."""
+    import builtins
+    import io
+    import pathlib
+    import pyarrow
+    import pyarrow.dataset as ds
+    import pyarrow.parquet as pq
+    hits = []
+
+    path_fds = set()          # descriptores O_PATH sobre nombres sellados: identifican el objeto, no leen contenido
+
+    def wrap(owner, name):
+        real = getattr(owner, name)
+
+        def spy(*a, **k):
+            if owner is os and name == "open" and a and isinstance(a[0], (str, bytes, os.PathLike)):
+                p = os.fsdecode(a[0])
+                flags = a[1] if len(a) > 1 else k.get("flags", 0)
+                if _is_sealed_ref(p) and flags & getattr(os, "O_PATH", 0):
+                    fd = real(*a, **k)
+                    path_fds.add(fd)
+                    return fd
+                if p.startswith("/proc/self/fd/") and int(p.rsplit("/", 1)[1]) in path_fds:
+                    hits.append("os.open(proc-fd of sealed file)")
+                    return real(*a, **k)
+            if any(_is_sealed_ref(x) for x in (*a, *k.values())):
+                hits.append(f"{getattr(owner, '__name__', owner)}.{name}")
+            return real(*a, **k)
+        monkeypatch.setattr(owner, name, spy)
+
+    for owner, name in [(builtins, "open"), (io, "open"), (os, "open"), (pq, "read_table"), (pq, "read_pandas"),
+                        (pq, "read_metadata"), (pq, "read_schema"), (pq, "ParquetFile"), (pq, "ParquetDataset"),
+                        (ds, "dataset"), (pyarrow, "memory_map"), (pyarrow, "OSFile"), (pyarrow, "input_stream"),
+                        (pathlib.Path, "read_bytes"), (pathlib.Path, "open"), (S, "sha256_file"), *extra]:
+        wrap(owner, name)
+    return hits
+
+
+def _sealed_files(res):
+    return [res.data_dir / f"{n}.parquet" for n in ("context", "oos")]
+
+
+def test_d4_l2_unauthorized_paths_never_open_sealed_parquet(ready, monkeypatch):
+    from swingpilot.research.partitions import PartitionLoader
+    cl, _ = _client(OOS_END + 10**9)
+    res = _build(ready, "SNAP-TESTE1", f"{EID}/OOS", cl)
+    hits = _install_access_spy(monkeypatch)
+    assert S.verify_snapshot(res.manifest_path, ready.data_root) == {}
+    assert S.enforce_sealing(res.data_dir, res.manifest["files"]) == []
+    loader = PartitionLoader(res.manifest_path, ready.data_root, ready.tmp / "access_l2.jsonl")
+    for call in (lambda: loader._load_train_val_for_inspection(),
+                 lambda: loader.load_train_val_for_configuration(EID, "CFG-1")):
+        with pytest.raises(Exception):
+            call()
+    with pytest.raises(Exception):
+        loader.load_final(None, "oos")
+    assert hits == []                                       # ningún mecanismo tocó context/oos/lockbox
+    for p in _sealed_files(res):
+        assert stat.S_IMODE(os.stat(p).st_mode) == 0        # siguen sellados
+
+
+def test_d4_l2_spy_detects_every_mechanism_on_synthetic_sealed_names(tmp_path, monkeypatch):
+    """Validez del espía: sobre un archivo sintético con nombre sellado detecta cada vía de lectura."""
+    import pyarrow.dataset as ds
+    import pyarrow.parquet as pq
+    import pyarrow
+    f = tmp_path / "oos.parquet"
+    pq.write_table(pyarrow.table({"a": [1]}), f)
+    hits = _install_access_spy(monkeypatch)
+    pq.read_table(f); pq.ParquetFile(f); pq.read_metadata(f); pq.read_schema(f); pq.ParquetDataset(f)
+    ds.dataset(f); pyarrow.memory_map(str(f)); pyarrow.OSFile(str(f)); f.read_bytes(); open(f, "rb").close()
+    S.sha256_file(f)
+    assert {h.split(".")[-1] for h in hits} >= {"read_table", "ParquetFile", "read_metadata", "read_schema",
+                                                "ParquetDataset", "dataset", "memory_map", "OSFile", "read_bytes",
+                                                "open", "sha256_file"}
+
+
+def test_d4_l2_symlinked_sealed_file_is_not_read_by_verification(ready, monkeypatch, tmp_path):
+    cl, _ = _client(OOS_END + 10**9)
+    res = _build(ready, "SNAP-TESTE1", f"{EID}/OOS", cl)
+    decoy = tmp_path / "decoy_synthetic.bin"                 # archivo sintético, no datos reservados
+    decoy.write_bytes(b"synthetic decoy")
+    os.chmod(decoy, 0o600)
+    target = res.data_dir / "context.parquet"
+    os.chmod(res.data_dir, 0o700)
+    os.chmod(target, 0o600)
+    target.unlink()
+    target.symlink_to(decoy)
+    hits = _install_access_spy(monkeypatch)
+    try:
+        S.verify_snapshot(res.manifest_path, ready.data_root)
+    except Exception as exc:                                  # rechazar es válido; lo exigido es no leer
+        assert not isinstance(exc, AssertionError)
+    assert hits == []
+
+
+@pytest.mark.parametrize("link_kind", ["hardlink", "dangling"])
+def test_d4_sec01_unsafe_sealed_links_are_rejected_without_reading(ready, monkeypatch, tmp_path, link_kind):
+    cl, _ = _client(OOS_END + 10**9)
+    res = _build(ready, "SNAP-TESTE1", f"{EID}/OOS", cl)
+    decoy = tmp_path / f"{link_kind}-decoy.bin"
+    decoy.write_bytes(b"synthetic decoy")
+    os.chmod(decoy, 0o600)
+    target = res.data_dir / "context.parquet"
+    os.chmod(res.data_dir, 0o700)
+    os.chmod(target, 0o600)
+    target.unlink()
+    if link_kind == "hardlink":
+        os.link(decoy, target)
+    else:
+        target.symlink_to(tmp_path / "missing-decoy.bin")
+    hits = _install_access_spy(monkeypatch)
+    with pytest.raises(Exception) as exc:
+        S.verify_snapshot(res.manifest_path, ready.data_root)
+    assert not isinstance(exc.value, AssertionError)
+    assert hits == []

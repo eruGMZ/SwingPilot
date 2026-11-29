@@ -479,21 +479,42 @@ def test_qa3_06_sealed_files_cannot_be_read_directly(esnap):
 
 
 def test_qa3_06_verify_snapshot_never_reads_sealed_partitions(esnap, monkeypatch):
+    """M-01 (D4-SEC-FIX-R1): el espía de os.open/builtins.open/read_table/sha256_file permanece activo durante
+    TODO el test (desarrollo y evaluación); solo se autoriza abrir train_val.parquet, y una sola vez."""
     eres, etmp = esnap
     res, tmp = build(etmp, sid="SNAP-TEST2"), etmp
-    read = []
-    real = SN.sha256_file
-    monkeypatch.setattr(SN, "sha256_file", lambda p: (read.append(Path(p).name), real(p))[1])
+    import builtins
+    opened, parsed, path_fds = [], [], set()     # path_fds: O_PATH (identidad del objeto, sin lectura de contenido)
+    real_os_open = os.open
+
+    def spy_os_open(f, flags, *a, **k):
+        name = os.fsdecode(f)
+        fd = real_os_open(f, flags, *a, **k)
+        if flags & getattr(os, "O_PATH", 0):
+            path_fds.add(fd)
+        elif name.endswith(".parquet") or (name.startswith("/proc/self/fd/") and int(name.rsplit("/", 1)[1]) in path_fds):
+            opened.append(Path(os.readlink(f"/proc/self/fd/{fd}")).name)       # apertura con capacidad de lectura
+        return fd
+    real_bopen = builtins.open
+
+    def spy_bopen(f, *a, **k):
+        if isinstance(f, (str, os.PathLike)) and str(f).endswith(".parquet"):
+            opened.append(Path(f).name)
+        return real_bopen(f, *a, **k)
+    monkeypatch.setattr(os, "open", spy_os_open)
+    monkeypatch.setattr(builtins, "open", spy_bopen)
+    monkeypatch.setattr(SN, "sha256_file", lambda p: opened.append("sha256_file:" + Path(p).name))
+    real_rt = SN.pq.read_table
+    monkeypatch.setattr(SN.pq, "read_table", lambda src, *a, **k: (parsed.append(type(src).__name__), real_rt(src, *a, **k))[1])
     verify_snapshot(res.manifest_path, tmp / "var" / "snapshots")
-    assert read == ["train_val.parquet"]
+    assert set(opened) == {"train_val.parquet"} and len(opened) == 1   # una sola lectura; nunca otro .parquet
+    assert parsed == ["BufferReader"]                                    # se parsean los bytes ya verificados
     with pytest.raises(TypeError):
         verify_snapshot(res.manifest_path, tmp / "var" / "snapshots", partitions=("oos",))
-    # evaluation: solo sellado; ni hash ni lectura de ningún archivo
-    read.clear()
-    opened = []
-    monkeypatch.setattr(SN.pq, "read_table", lambda *a, **k: opened.append(a))
+    # evaluation: solo sellado; ni hash, ni apertura, ni lectura de ningún archivo (espías aún activos)
+    opened.clear(); parsed.clear()
     assert verify_snapshot(eres.manifest_path, etmp / "var" / "snapshots") == {}
-    assert read == [] and opened == []
+    assert opened == [] and parsed == []
 
 
 def test_tc_ml_016_lockbox_and_oos_denied_without_grant_and_logged(esnap, monkeypatch):
@@ -1593,7 +1614,8 @@ def _interleave(monkeypatch, loader, data_dir, files):
 
     def chmod(path, mode, *a, **k):
         real(path, mode, *a, **k)
-        if mode == stat.S_IRUSR and "t" not in box and str(path).endswith("lockbox.parquet"):
+        target = os.readlink(path) if str(path).startswith("/proc/self/fd/") else str(path)   # D4-SEC-FIX-R1: chmod ligado a descriptor
+        if mode == stat.S_IRUSR and "t" not in box and target.endswith("lockbox.parquet"):
             box["t"] = t = threading.Thread(target=lambda: box.setdefault("notes", SN.enforce_sealing(data_dir, files)))
             t.start()
             t.join(0.5)                       # sin la exclusión, el hilo re-sella aquí mismo

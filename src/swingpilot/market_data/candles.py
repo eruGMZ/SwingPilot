@@ -6,6 +6,7 @@ Reglas:
   Binance (no del reloj local) — REQ-G-070.
 - Las temporalidades del contrato son D1, H4 y H1 (REQ-G-001/002), alineadas a UTC.
 """
+import math
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
@@ -53,6 +54,13 @@ class Candle:
 
     def __post_init__(self):
         iv = interval_ms(self.interval)
+        # D4-FINITE-FIX (D4-CANDLE-01/02): OHLCV finito antes de cualquier otra comprobación de valores.
+        try:
+            finite = all(math.isfinite(v) for v in (self.open, self.high, self.low, self.close, self.volume))
+        except TypeError as exc:
+            raise CandleError(f"OHLCV no numérico en open_time {self.open_time}") from exc
+        if not finite:
+            raise CandleError(f"OHLCV no finito en open_time {self.open_time}")
         if self.open_time % iv:
             raise CandleError(f"open_time {self.open_time} no alineado a {self.interval}")
         if self.close_time != self.open_time + iv - 1:

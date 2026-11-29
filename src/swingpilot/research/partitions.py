@@ -75,7 +75,8 @@ from . import independence as I
 from .independence import consumption_error
 from .prereg_store import PreregStoreError
 from .snapshot import (KIND_DEVELOPMENT, KIND_EVALUATION, MODE_SEALED, SEALED, SEALED_FILES, SealingError,
-                       canonical_content_digest, enforce_sealing, load_manifest, sealing_lock, sha256_file)
+                       canonical_content_digest, check_row_integrity, enforce_sealing, load_manifest, open_regular_file,
+                       open_sealed_regular_file, sealing_lock, sha256_file)
 
 
 def _classify(checks: dict) -> str | None:
@@ -224,19 +225,24 @@ class PartitionLoader:
             # QA3R2-08: se abre y se vuelve a sellar de inmediato; hash y parseo usan el
             # descriptor ya abierto, así un SIGKILL durante la lectura no deja el archivo en 0o400.
             with sealing_lock(self.data_dir):       # FIX-C: enforce_sealing no puede re-sellar entre chmod y open
-                os.chmod(path, stat.S_IRUSR)
                 try:
-                    fh = open(path, "rb")
-                finally:
-                    os.chmod(path, MODE_SEALED)
-            with fh:
-                data = fh.read()
+                    data = open_sealed_regular_file(path, PartitionAccessError)
+                except PartitionAccessError as exc:
+                    raise PartitionAccessError(f"{partition}: lectura segura denegada: {exc}") from exc
             if hashlib.sha256(data).hexdigest() != info["sha256"]:
                 raise PartitionAccessError(f"{partition}: SHA-256 no coincide con el manifiesto")
             return pq.read_table(pyarrow.BufferReader(data)).to_pandas()
-        if sha256_file(path) != info["sha256"]:
+        # D4-HARDENING L1/L3: lectura única; hash y parseo sobre los mismos bytes; integridad de filas.
+        try:
+            data = open_regular_file(path, PartitionAccessError)
+        except PartitionAccessError as exc:
+            raise PartitionAccessError(f"{partition}: lectura segura denegada: {exc}") from exc
+        if hashlib.sha256(data).hexdigest() != info["sha256"]:
             raise PartitionAccessError(f"{partition}: SHA-256 no coincide con el manifiesto")
-        return pq.read_table(path).to_pandas()
+        frame = pq.read_table(pyarrow.BufferReader(data)).to_pandas()
+        if partition == "train_val":
+            check_row_integrity(frame, "train_val")
+        return frame
 
     def _require_development(self, experiment_id: str | None) -> None:
         """Los cargadores de desarrollo solo aceptan `kind: development` (CR-023 §C.6.5): una

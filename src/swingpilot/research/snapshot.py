@@ -167,6 +167,139 @@ def valid_snapshot_id(snapshot_id) -> bool:
     return isinstance(snapshot_id, str) and SNAPSHOT_ID.fullmatch(snapshot_id) is not None
 
 
+_DIR_FLAGS = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+_PATH_FLAGS = getattr(os, "O_PATH", 0) | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+
+
+def _proc_path(fd: int) -> str:
+    return f"/proc/self/fd/{fd}"
+
+
+def _require_fd_mechanism(error_cls) -> None:
+    """D4-SEC-FIX-R1: fchmod no funciona sobre O_PATH; el cambio de modo ligado al objeto validado usa
+    chmod sobre /proc/self/fd/N (sigue el enlace mágico al inodo, nunca al nombre). Sin ese mecanismo: Fail-Closed."""
+    if not getattr(os, "O_PATH", 0) or not os.path.isdir("/proc/self/fd"):
+        raise error_cls("mecanismo de permisos ligado a descriptor no disponible (O_PATH y /proc requeridos)")
+
+
+def _safe_file_name(file_name: str, error_cls=SnapshotError) -> str:
+    if not isinstance(file_name, str) or not file_name or file_name in (".", "..") or "/" in file_name or "\\" in file_name:
+        raise error_cls(f"nombre de archivo no autorizado: {file_name!r}")
+    return file_name
+
+
+def _open_directory_chain(directory, error_cls=SnapshotError) -> int:
+    """Abre `directory` componente a componente desde la raíz de confianza `/` con openat(O_NOFOLLOW|O_DIRECTORY):
+    ningún componente (intermedio ni final) puede ser un enlace simbólico y cada paso es relativo al descriptor
+    anterior, así sustituir un directorio ya recorrido no redirige el acceso. Devuelve el descriptor del directorio."""
+    absolute = Path(os.path.abspath(os.fspath(directory)))
+    if ".." in Path(os.fspath(directory)).parts:
+        raise error_cls(f"ruta con '..' no autorizada: {directory}")
+    cur = os.open("/", _DIR_FLAGS)
+    try:
+        for comp in absolute.parts[1:]:
+            try:
+                nxt = os.open(comp, _DIR_FLAGS, dir_fd=cur)
+            except FileNotFoundError as exc:
+                raise error_cls(f"ruta inexistente: {directory}") from exc
+            except OSError as exc:            # ELOOP (enlace simbólico) o ENOTDIR
+                raise error_cls(f"componente de ruta no autorizado (simbólico o no directorio): {comp}") from exc
+            os.close(cur)
+            cur = nxt
+        return cur
+    except BaseException:
+        os.close(cur)
+        raise
+
+
+def _open_object(dir_fd: int, name: str, what: str, error_cls) -> tuple[int, os.stat_result]:
+    """Abre el objeto `name` (sin seguir enlaces, sin requerir permisos de lectura) como descriptor O_PATH y valida
+    el objeto realmente abierto: archivo regular y exactamente un enlace. Devuelve (fd, fstat)."""
+    _require_fd_mechanism(error_cls)
+    try:
+        pfd = os.open(name, _PATH_FLAGS, dir_fd=dir_fd)
+    except OSError as exc:
+        raise error_cls(f"{what}: no se pudo abrir de forma segura ({exc.strerror})") from exc
+    try:
+        st = os.fstat(pfd)
+        if stat.S_ISLNK(st.st_mode):
+            raise error_cls(f"{what}: archivo simbólico no autorizado")
+        if not stat.S_ISREG(st.st_mode):
+            raise error_cls(f"{what}: archivo no regular no autorizado")
+        if st.st_nlink != 1:
+            raise error_cls(f"{what}: hardlinks no autorizados")
+        return pfd, st
+    except BaseException:
+        os.close(pfd)
+        raise
+
+
+def _read_all(path_or_fd_path: str, expected: os.stat_result, what: str, error_cls) -> bytes:
+    """Reabre el MISMO inodo validado (vía /proc/self/fd/N, no por nombre) y lo lee entero."""
+    fd = os.open(path_or_fd_path, os.O_RDONLY | getattr(os, "O_CLOEXEC", 0))
+    try:
+        opened = os.fstat(fd)
+        if (opened.st_dev, opened.st_ino) != (expected.st_dev, expected.st_ino) or opened.st_nlink != 1:
+            raise error_cls(f"{what}: objeto reemplazado o con enlaces no autorizados")
+        chunks = []
+        while True:
+            chunk = os.read(fd, 1 << 20)
+            if not chunk:
+                break
+            chunks.append(chunk)
+        return b"".join(chunks)
+    finally:
+        os.close(fd)
+
+
+def open_regular_file(path: Path, error_cls=SnapshotError) -> bytes:
+    """Lee un archivo regular sin seguir enlaces (ni en componentes intermedios); exige nlink=1 sobre el objeto abierto."""
+    path = Path(path)
+    name = _safe_file_name(path.name, error_cls)
+    dir_fd = pfd = None
+    try:
+        dir_fd = _open_directory_chain(path.parent, error_cls)
+        pfd, st = _open_object(dir_fd, name, str(path), error_cls)
+        return _read_all(_proc_path(pfd), st, str(path), error_cls)
+    except error_cls:
+        raise
+    except OSError as exc:
+        raise error_cls(f"no se pudo abrir el archivo regular seguro: {path}") from exc
+    finally:
+        for fd in (pfd, dir_fd):
+            if fd is not None:
+                os.close(fd)
+
+
+def open_sealed_regular_file(path: Path, error_cls=SnapshotError) -> bytes:
+    """Lee brevemente un archivo sellado (0o000): el objeto se valida una vez (O_PATH) y tanto el desbloqueo, la
+    lectura como el re-sellado actúan sobre ese mismo inodo mediante el descriptor; ningún chmod usa el nombre."""
+    path = Path(path)
+    name = _safe_file_name(path.name, error_cls)
+    dir_fd = pfd = None
+    unsealed = False
+    try:
+        dir_fd = _open_directory_chain(path.parent, error_cls)
+        pfd, st = _open_object(dir_fd, name, str(path), error_cls)
+        proc = _proc_path(pfd)
+        os.chmod(proc, stat.S_IRUSR)
+        unsealed = True
+        return _read_all(proc, st, str(path), error_cls)
+    except error_cls:
+        raise
+    except OSError as exc:
+        raise error_cls(f"no se pudo abrir el archivo sellado seguro: {path}") from exc
+    finally:
+        if unsealed:
+            try:
+                os.chmod(_proc_path(pfd), MODE_SEALED)
+            except OSError:
+                pass
+        for fd in (pfd, dir_fd):
+            if fd is not None:
+                os.close(fd)
+
+
 @contextlib.contextmanager
 def sealing_lock(data_dir: Path):
     """FIX-C (QA-C1-04): exclusión mutua (flock exclusivo sobre el directorio de datos, sin crear archivos)
@@ -188,21 +321,40 @@ def enforce_sealing(data_dir: Path, files: dict) -> list[str]:
     de re-sellado. No lee su contenido."""
     if os.geteuid() == 0:
         raise SealingError(f"el proceso se ejecuta como root: el sellado no es efectivo; {_SEALING_REQUIREMENT}")
+    data_dir = Path(data_dir)
     notes, readable = [], []
-    with (sealing_lock(Path(data_dir)) if Path(data_dir).is_dir() else contextlib.nullcontext()):
-        for part in SEALED_FILES:
-            if part not in files:
-                continue
-            path = Path(data_dir) / files[part]["file"]
-            if not path.exists():
-                continue
-            mode = stat.S_IMODE(os.stat(path).st_mode)
-            if mode != MODE_SEALED:
-                os.chmod(path, MODE_SEALED)
-                notes.append(f"{part}: modo {oct(mode)} en lugar de 0o000; se volvió a sellar "
-                             "(posible lectura interrumpida)")
-            if os.access(path, os.R_OK):
-                readable.append(part)
+    dir_fd = None
+    try:
+        dir_fd = _open_directory_chain(data_dir, SealingError)
+    except OSError as exc:
+        raise SealingError(f"no se pudo verificar el sellado seguro: {exc}") from exc
+    try:
+        fcntl.flock(dir_fd, fcntl.LOCK_EX)           # mismo directorio validado; se libera al cerrar
+        if True:
+            for part in SEALED_FILES:
+                if part not in files:
+                    continue
+                name = _safe_file_name(files[part]["file"], SealingError)
+                try:
+                    os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
+                except FileNotFoundError:
+                    continue
+                pfd, st = _open_object(dir_fd, name, part, SealingError)   # valida el objeto abierto
+                try:
+                    proc = _proc_path(pfd)
+                    mode = stat.S_IMODE(st.st_mode)
+                    if mode != MODE_SEALED:
+                        os.chmod(proc, MODE_SEALED)        # sobre el inodo validado, no sobre el nombre
+                        notes.append(f"{part}: modo {oct(mode)} en lugar de 0o000; se volvió a sellar "
+                                     "(posible lectura interrumpida)")
+                    if os.access(proc, os.R_OK):
+                        readable.append(part)
+                finally:
+                    os.close(pfd)
+    except OSError as exc:
+        raise SealingError(f"no se pudo verificar el sellado seguro: {exc}") from exc
+    finally:
+        os.close(dir_fd)
     for note in notes:
         warnings.warn(note, SealingWarning, stacklevel=2)
     if readable:
@@ -269,11 +421,34 @@ def _pack_timestamp(x, what: str) -> bytes:
     return struct.pack(">d", float(x))
 
 
+_OHLCV = ["open", "high", "low", "close", "volume"]
+
+
+def check_row_integrity(df: pd.DataFrame, where: str = "snapshot") -> None:
+    """D4-FINITE-FIX: cada fila es una vela con OHLCV finito o un hueco explícito (los cinco campos NaN).
+
+    Rechaza filas con NaN parcial y cualquier ±infinito. No altera el digest ni modifica datos."""
+    missing = [c for c in _OHLCV if c not in df.columns]
+    if missing:
+        raise SnapshotError(f"{where}: faltan columnas {missing}")
+    try:
+        vals = df[_OHLCV].to_numpy(dtype="float64")
+    except (TypeError, ValueError) as exc:
+        raise SnapshotError(f"{where}: OHLCV no numérico") from exc
+    nan = np.isnan(vals)
+    if np.isinf(vals).any():
+        raise SnapshotError(f"{where}: OHLCV con valor infinito")
+    if (nan.any(axis=1) & ~nan.all(axis=1)).any():
+        raise SnapshotError(f"{where}: fila con NaN parcial (solo se admite el hueco con los cinco campos NaN)")
+
+
 def _pack_number(x, what: str) -> bytes:
     try:
         f = float(x)
     except (TypeError, ValueError) as exc:
         raise SnapshotError(f"digest canónico: {what} no numérico: {x!r}") from exc
+    if math.isinf(f):
+        raise SnapshotError(f"digest canónico: {what} infinito")
     return CANONICAL_NAN if math.isnan(f) else struct.pack(">d", f)
 
 
@@ -289,6 +464,7 @@ def canonical_content_digest(df: pd.DataFrame) -> dict[str, dict]:
     missing = [c for c in COLUMNS if c not in df.columns]
     if missing:
         raise SnapshotError(f"digest canónico: faltan columnas {missing}")
+    check_row_integrity(df, "digest canónico")
     rows = []
     for tup in df[COLUMNS].itertuples(index=False, name=None):
         iv = tup[0]
@@ -466,7 +642,10 @@ def _download_and_prepare(client, start_date, d_dev_ms, windows, now):
 
 def _remove_tree(directory: Path) -> None:
     for p in directory.glob("*"):
-        os.chmod(p, stat.S_IWUSR | stat.S_IRUSR)
+        if p.is_symlink():
+            p.unlink(missing_ok=True)
+        else:
+            os.chmod(p, stat.S_IWUSR | stat.S_IRUSR)
     shutil.rmtree(directory, ignore_errors=True)
 
 
@@ -617,7 +796,18 @@ def verify_snapshot(manifest_path: Path, data_root: Path) -> dict[str, str]:
     if m["kind"] == KIND_EVALUATION:
         return {}
     info = m["files"]["train_val"]
-    actual = sha256_file(data_dir / info["file"])
+    # D4-HARDENING L1: una sola lectura de bytes; se verifica el SHA-256 y se parsean esos mismos bytes
+    # (sin segunda apertura del archivo: sin ventana TOCTOU). Un hash distinto falla antes de parsear.
+    try:
+        data = open_regular_file(data_dir / info["file"], SnapshotError)
+    except SnapshotError as exc:
+        raise SnapshotError(f"train_val: no se pudo leer: {exc}") from exc
+    actual = hashlib.sha256(data).hexdigest()
     if actual != info["sha256"]:
         raise SnapshotError(f"train_val: SHA-256 {actual} ≠ manifiesto {info['sha256']}")
+    try:                                                   # D4-FINITE-FIX: integridad de filas (solo desarrollo)
+        frame = pq.read_table(pyarrow.BufferReader(data)).to_pandas()
+    except Exception as exc:
+        raise SnapshotError(f"train_val: no se pudo leer para la verificación de filas: {exc}") from exc
+    check_row_integrity(frame, "train_val")
     return {"train_val": actual}
