@@ -1,5 +1,18 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-11-30) — FEAT-LIST-DESC-FIX: parche documental de `feature_list.json` (consolidado en el commit FEAT-LIST-DESC-FIX)
+
+**Base:** commit FEAT-LIST-DESC-FIX sobre `bcc2a63`; `feature_list.json` v1.27.1 (comprobar con `git log -1` y `git status -sb`).
+**Hecho:** commit 1, `bcc2a63` «docs(research): close D4 and mark FEAT-015 DONE with SNAP-0001 manifest», realizado y publicado por el propietario: D4 **CERRADA**, FEAT-015 **DONE**. Commit FEAT-LIST-DESC-FIX (el que contiene este punto de reanudación): `feature_list.json` 1.27.0 → 1.27.1 corrige el texto obsoleto «BLOCKED» de la línea 7 a IN_PROGRESS y `progress.md` recibe la entrada «2026-11-30 — FEAT-LIST-DESC-FIX». Ningún estado de funcionalidad cambió.
+**Estado:** contrato v1.14; FEAT-015 **DONE**; FEAT-016 **DONE**; D4 **CERRADA**; **D5/D6 BLOQUEADAS** (gates RR-01, RR-02, SEC-R1-04 y P6 vigentes); FEAT-017..022 IN_PROGRESS.
+**Pendiente:** CONF-010 OPEN (MEDIUM; O3/O4 antes de habilitar el pipeline de evaluación de investigación); CR-017 PROPUESTA.
+**Pendiente (no bloqueante, aceptado por el propietario):** origen del recuento histórico de 29 dependencias (D4-CLOSE; `progress.md`, entrada D4-CLOSE, EXEC-R2-O02 y «Huecos documentales»): PENDIENTE. Distinto de las «29 rutas pendientes» de una entrada anterior.
+**Siguiente acción:** el propietario decide la siguiente línea de trabajo; no hay trabajo autorizado pendiente. D5/D6, preregistro, OOS y LOCKBOX requieren autorización separada.
+
+---
+
+> **HISTÓRICO:** las cabeceras siguientes se conservan sin cambios para trazabilidad.
+
 ## PUNTO DE REANUDACIÓN (2026-11-29) — D4-CLOSE: FEAT-015 DONE y D4 CERRADA (sin commit)
 
 **Hecho:** SNAP-0001 (manifiesto 2.1.0, ejecución `D4-20261129T070344Z-ae14e71b`) creada y verificada; D4-EXEC-R2 PASS y D4-QA PASS final por disposición del propietario. Todos los criterios vinculantes (AC-015-1..10, I2, D1/D3, TC-ML-031, CR-026 §J) satisfechos. Detalle y matriz en `progress.md` (entrada D4-CLOSE) y `feature_list.json` v1.27.0 (`FEAT-015.d4_close`).
@@ -1134,3 +1147,8 @@ implementation/conflict_register.md — CONF-001, CONF-002 resueltos
 - Disposiciones del propietario consolidadas (D4-EXEC-R2 PASS; D4-QA PASS final con CONDITIONAL PASS histórico; Q01–Q12; D4QA-01 por `/status` EXEC `fba651a7-062a-4eca-8375-34083a82fa44` / QA `9526a62c-acfa-4f9d-9993-8a02ae165c3b`; D4QA-02/03 aceptados; D4QA-04 diferido a P6; D4QA-05/06/07 y CR026-QA-02 limitaciones; EXEC-R2-O02 32/32, recuento histórico de 29 sin explicar). Texto completo en `progress.md`.
 - **FEAT-015 IN_PROGRESS → DONE; D4 CERRADA.** FEAT-016 DONE; D5/D6 BLOQUEADAS; gates sin cambios. Nueve SHA-256 de artefactos e incidentes idénticos antes y después; tres validadores exit 0 tras la última edición.
 - Las indicaciones previas de «D4-EXEC-R2 BLOQUEADA» y «SNAP-0001 no creada» quedan **históricas, superadas**. Sin commit ni push.
+
+## 2026-11-30 — FEAT-LIST-DESC-FIX (documental)
+- Edición (e) autorizada por el propietario (2026-11-30): actualización de este punto de reanudación. Se une a las ediciones (c)+(d) en el commit FEAT-LIST-DESC-FIX: `feature_list.json` 1.27.0 → 1.27.1 (línea 7: «BLOCKED» obsoleto → IN_PROGRESS; sin cambios de `status` ni `blocked_by`) y entrada «2026-11-30 — FEAT-LIST-DESC-FIX» en `progress.md`.
+- Commit 1 `bcc2a63` (D4-CLOSE) realizado y publicado por el propietario. D4 **CERRADA**; FEAT-015 **DONE**; D5/D6 **BLOQUEADAS**; gates sin cambios. Pendientes: origen del recuento histórico de 29 dependencias (no bloqueante), CONF-010 OPEN, CR-017 PROPUESTA, FEAT-017..022 IN_PROGRESS.
+- Los indicadores previos de «sin commit» del punto 2026-11-29 y de la entrada D4-CLOSE quedan **históricos, superados** por `bcc2a63`.
