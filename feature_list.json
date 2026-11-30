@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.26.0",
+    "version": "1.27.0",
     "phase": "FASE 2",
     "status": "IMPL-3_EN_CURSO",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 BLOCKED.",
-    "last_updated": "2026-11-28",
-    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual."
+    "last_updated": "2026-11-29",
+    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS."
   },
   "features": [
     {
@@ -1246,7 +1246,7 @@
         "tests/security/test_impl3_isolation.py",
         "tests/unit/test_snapshot.py"
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "evidence": {
         "command": ".venv/bin/pytest -q tests/unit/test_snapshot.py; RUN_BINANCE_PUBLIC_LIVE=1 .venv/bin/pytest -q tests/integration/test_binance_public_live.py",
         "executed_at": "2026-11-20T02:39Z",
@@ -1609,6 +1609,33 @@
         "feat_016": "FEAT-016 conserva DONE y su revalidación independiente aceptada; regresión focalizada adicional (REQ-G-070/REQ-G-097) sin reabrirla",
         "restore_done_condition": "Implementación de CR026-IMPL-A/B, certificación independiente de la lista permitida y verificación independiente (CR026-QA), regresión, y aprobación expresa del propietario",
         "source": "harness/change_requests/CR-026_exclusion-controlada-c3-snapshot-desarrollo.md §J"
+      },
+      "d4_close": {
+        "date": "2026-11-29",
+        "baseline": "718d6799c2bacf13173cb19392aab5f2ae3f084b (árbol limpio salvo research/snapshots/ sin seguimiento)",
+        "status_change": "IN_PROGRESS → DONE (FEAT-015); D4 → CERRADA",
+        "authority": "Instrucción D4-CLOSE del propietario (2026-11-29), literal: «Set FEAT-015 DONE and D4 CLOSED only if every binding criterion is satisfied.» Disposiciones del propietario: D4-EXEC-R2 PASS (línea base ratificada; autorización de construcción consumida); D4-QA PASS final (CONDITIONAL PASS histórico conservado); Q01–Q12 aceptados dentro de su alcance; D4QA-01 resuelto por atestación /status del propietario (EXEC fba651a7-062a-4eca-8375-34083a82fa44; QA 9526a62c-acfa-4f9d-9993-8a02ae165c3b); D4QA-02/03 aceptados; D4QA-04 diferido a P6; D4QA-05/06/07 y CR026-QA-02 aceptados como limitaciones",
+        "restore_done_condition_check": "CR026-IMPL-A/B implementadas; lista permitida certificada y CR026-QA PASS — OWNER APPROVED; regresión (IMPL-B 1889/0/5 reportada por el implementador y aceptada; QA 659 + 11); aprobación expresa condicional del propietario (authority) con todos los criterios vinculantes satisfechos",
+        "snap_0001": {
+          "run_id": "D4-20261129T070344Z-ae14e71b",
+          "attempts": 1,
+          "construction_exit": 0,
+          "verification_exit": 0,
+          "manifest": "research/snapshots/SNAP-0001.json (esquema 2.1.0) SHA-256 a61d8a614270e18f7517aaff3c15492aa582f0f01b00557b2b2aef1300aeef78",
+          "parquet": "var/snapshots/SNAP-0001/train_val.parquet (0o444) SHA-256 f06edf647aa34e843803aeb37397d618ff883901c944883ab8b6b2c7c9392c86",
+          "diagnostic": "var/diagnostics/d4/D4-20261129T070344Z-ae14e71b.jsonl SHA-256 2e89661abe48d2d9638beec8f2fca9a342c4a47b5fe7404655e6e4f97697f799 (BUILD_START → BUILD_OK, exit 0)",
+          "counts": "ranuras solicitadas 104253; filas almacenadas 104248; filas válidas 104068; ranuras iniciales previas al listado 5; huecos originales 144; exclusiones C3 36 (1d 1, 4h 21, 1h 14; todas en Train); ranuras NaN 180",
+          "train_validation_cut": "2024-03-15T00:00:00Z",
+          "independent_qa": "reprodujo los tres digests canónicos y el exclusions_digest"
+        },
+        "acceptance_matrix": "AC-015-1..AC-015-10: PASS (detalle en progress.md, entrada D4-CLOSE). I2 de CR-023 §C.2 satisfecho (SHA-256, sellado, manifiesto, sin ventanas reservadas). D1 y D3 CERRADAS. TC-ML-031 acreditado (CR026-QA; instancia real D4-QA)",
+        "documentary_gaps_non_blocking": [
+          "La referencia literal de la autorización de D4-EXEC-R2 no consta en el Harness ni en el manifiesto/diagnóstico; consumo atestado por el propietario",
+          "Los informes completos de D4-EXEC-R2 y D4-QA no constan en el Harness; solo las disposiciones del propietario",
+          "EXEC-R2-O02: 32/32 dependencias aplicables verificadas; el recuento histórico de 29 sigue sin explicar"
+        ],
+        "preserved": "RR-01, RR-02 y SEC-R1-04 para G6; P6 para D5/D6; D5/D6 BLOQUEADAS; FEAT-016 DONE; gates sin cambios; sin preregistro, OOS ni LOCKBOX",
+        "git": "Manifiesto SNAP-0001 sin seguimiento: su versionado (AC-015-5) requiere commit autorizado por el propietario; sin commit ni push"
       }
     },
     {

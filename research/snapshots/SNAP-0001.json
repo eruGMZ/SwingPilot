@@ -1,0 +1,463 @@
+{
+  "schema_version": "2.1.0",
+  "kind": "development",
+  "snapshot_id": "SNAP-0001",
+  "window_id": null,
+  "d_dev": "2026-11-01",
+  "d_dev_ms": 1793491200000,
+  "downloaded_at_utc": "2026-11-29T07:03:44Z",
+  "binance_server_time_utc": "2026-11-29T07:03:45.297Z",
+  "source": {
+    "base_url": "https://data-api.binance.vision",
+    "endpoint": "GET /api/v3/klines",
+    "symbol": "BTCUSDT",
+    "intervals": [
+      "1d",
+      "4h",
+      "1h"
+    ],
+    "limit": 1000,
+    "start_date": "2017-08-17",
+    "only_closed_candles": true,
+    "require_complete_download": true
+  },
+  "range": {
+    "start_ms": 1502928000000,
+    "start_utc": "2017-08-17T00:00:00.000Z",
+    "end_exclusive_utc": "2026-11-01T00:00:00.000Z",
+    "last_open_time_ms": 1793487600000
+  },
+  "listing_start": {
+    "1d": {
+      "first_open_time_utc": "2017-08-17T00:00:00.000Z",
+      "rows_before_first_candle_excluded": 0
+    },
+    "4h": {
+      "first_open_time_utc": "2017-08-17T04:00:00.000Z",
+      "rows_before_first_candle_excluded": 1
+    },
+    "1h": {
+      "first_open_time_utc": "2017-08-17T04:00:00.000Z",
+      "rows_before_first_candle_excluded": 4
+    }
+  },
+  "split": {
+    "train_validation": "5:2",
+    "method": "cronológico por fecha, aritmética entera; corte idéntico para 1d, 4h y 1h"
+  },
+  "cuts_utc": {
+    "train_end_exclusive": "2024-03-15T00:00:00.000Z"
+  },
+  "cuts_ms": {
+    "train_end": 1710460800000
+  },
+  "gaps_total": {
+    "1d": 1,
+    "4h": 37,
+    "1h": 142
+  },
+  "exclusion_policy": {
+    "policy_id": "C3_EARLY_CLOSE_DEV_ALLOWLIST_V1",
+    "allowlist_sha256": "0f251a400f1535ed483032d098865f4c937a5f0fa1d31d513482203de973c3dd",
+    "exclusions_digest": "624642307bca3a918f82243c84e347f089c332e73d72dc1b729da52b629baf1c",
+    "exclusions": [
+      {
+        "interval": "1h",
+        "open_time": 1504713600000,
+        "reported_close_time": 1504713600000,
+        "expected_close_time": 1504717199999,
+        "deviation_ms": -3599999,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "cec1ccdfdb74222630f936a168ec2fb22d33d0936978999ec45ea0c40f1ac1a0"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1513598400000,
+        "reported_close_time": 1513600153419,
+        "expected_close_time": 1513601999999,
+        "deviation_ms": -1846580,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "d54ffd49786d91429c983f730e5574ce3c70a23d394df87db4bf1578fd97d901"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1515034800000,
+        "reported_close_time": 1515034814838,
+        "expected_close_time": 1515038399999,
+        "deviation_ms": -3585161,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "1f834fc4d684a0631490edd97ff3766a317cb14508c6b8450bbfead9d3ad493f"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1518048000000,
+        "reported_close_time": 1518049694788,
+        "expected_close_time": 1518051599999,
+        "deviation_ms": -1905211,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "710e5bf69b27fa014075901306be2b7eabcf7705baf9cdffbd169799f4a5ea9d"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1530662400000,
+        "reported_close_time": 1530663745551,
+        "expected_close_time": 1530665999999,
+        "deviation_ms": -2254448,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "a931b7e469920d11e4e6c5c3d06013571f83a9a4183226e314210ad2f07dbaa3"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1559941200000,
+        "reported_close_time": 1559941993524,
+        "expected_close_time": 1559944799999,
+        "deviation_ms": -2806475,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "b7fad6832f01ce83e5602c0fd85b0f97dde55bdb7b1d6fed530672d5282aa393"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1582110000000,
+        "reported_close_time": 1582112132286,
+        "expected_close_time": 1582113599999,
+        "deviation_ms": -1467713,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "081368285b91baf9a156229e925faaa043ec5022009f8d6cee9503ff4f9b82a2"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1583312400000,
+        "reported_close_time": 1583313706694,
+        "expected_close_time": 1583315999999,
+        "deviation_ms": -2293305,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "752a89142c6fc6732a9ee7974790f68c2189d5b542c536af2b063062942fd4a7"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1608555600000,
+        "reported_close_time": 1608558440521,
+        "expected_close_time": 1608559199999,
+        "deviation_ms": -759478,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "f5047d239d464f4571f6f6121c9d50be58eee69ffb6ea1913bb39fd289589ce9"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1613012400000,
+        "reported_close_time": 1613014854773,
+        "expected_close_time": 1613015999999,
+        "deviation_ms": -1145226,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "35ebf58f4afc903246c188e377e46954d1723d4d29f0387eeb857c7f9dbe4188"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1619323200000,
+        "reported_close_time": 1619323258146,
+        "expected_close_time": 1619326799999,
+        "deviation_ms": -3541853,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "87fbcd3bb779a8ecdfd8902e1da79e88a58276b709d948a415a64875314c7f02"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1628816400000,
+        "reported_close_time": 1628819999000,
+        "expected_close_time": 1628819999999,
+        "deviation_ms": -999,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "0f8e113ac3dcda169c123aadb18a8ef41da9afc474edef6f0cafcbd83b9f1f7c"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1640318400000,
+        "reported_close_time": 1640321994362,
+        "expected_close_time": 1640321999999,
+        "deviation_ms": -5637,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "2ddc084acf3acc9aa7be733f4b323fc9bb5672c7a48f3350c51d936b081bbe15"
+      },
+      {
+        "interval": "1h",
+        "open_time": 1679659200000,
+        "reported_close_time": 1679661581646,
+        "expected_close_time": 1679662799999,
+        "deviation_ms": -1218353,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "037c3bf10c51a732768a332dfd58b3f353c9a40bab9d449cc17aaad09d18c030"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1504713600000,
+        "reported_close_time": 1504713600000,
+        "expected_close_time": 1504727999999,
+        "deviation_ms": -14399999,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "5fc14f88a89439afb33ecc61d4716e62372b818211661bc064593b6c73b6f376"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1515024000000,
+        "reported_close_time": 1515034814838,
+        "expected_close_time": 1515038399999,
+        "deviation_ms": -3585161,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "cce8b39f206689f8817e1c54b72e14ad2745e937595144c01c51f43513ab4de7"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1518048000000,
+        "reported_close_time": 1518049694788,
+        "expected_close_time": 1518062399999,
+        "deviation_ms": -12705211,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "fbb750881873d38c8954ae0a8d7d6e98e073604c6f3938acb1ffb3dd90bef697"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1529971200000,
+        "reported_close_time": 1529978399999,
+        "expected_close_time": 1529985599999,
+        "deviation_ms": -7200000,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "994803f3470bce9945e28ff9ec3ae6f255193511a91bec808dc670e99ddf9f83"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1530662400000,
+        "reported_close_time": 1530663745551,
+        "expected_close_time": 1530676799999,
+        "deviation_ms": -13054448,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "517c27a6fb46bab96f066f9e864dc42a6d3fce47a870e37db0687a9fb79ba041"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1539921600000,
+        "reported_close_time": 1539928799999,
+        "expected_close_time": 1539935999999,
+        "deviation_ms": -7200000,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "2159967fbbfde0961beb14a31efab93d39cc7bec2b0d879a8d725a2aa6aef9c2"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1542153600000,
+        "reported_close_time": 1542160799999,
+        "expected_close_time": 1542167999999,
+        "deviation_ms": -7200000,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "441911d6be2414f011fc2bfdfceaab91a2a8951ab5c9d6623e61a9eebd1b9d69"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1552348800000,
+        "reported_close_time": 1552355999999,
+        "expected_close_time": 1552363199999,
+        "deviation_ms": -7200000,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "49ccf249cc0902c78a9ef6954cac97a4a184692d368f2a6e72c0bdad55d4d23e"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1557878400000,
+        "reported_close_time": 1557889199999,
+        "expected_close_time": 1557892799999,
+        "deviation_ms": -3600000,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "fbf4ec1b9f03b439d7fce13dbac1d10b3e42cef2bca5677d7f9de4a67dd8b142"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1565827200000,
+        "reported_close_time": 1565834399999,
+        "expected_close_time": 1565841599999,
+        "deviation_ms": -7200000,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "6d1b87adcb3ffce606863f4f578dd1fe2b0cd65f19d3ca0f155d74fbf6bfdda0"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1573603200000,
+        "reported_close_time": 1573610399999,
+        "expected_close_time": 1573617599999,
+        "deviation_ms": -7200000,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "d671e91967f3ea4a45a818f8651882e54177ceefbb9b03fc19e16730adcda224"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1574640000000,
+        "reported_close_time": 1574647199999,
+        "expected_close_time": 1574654399999,
+        "deviation_ms": -7200000,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "55a7ed792918ecc771afb236a52796e78d997823bc6fe51e1ed1b4db47f1c4ba"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1582099200000,
+        "reported_close_time": 1582112132286,
+        "expected_close_time": 1582113599999,
+        "deviation_ms": -1467713,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "cc6d453f0598384fd3b2adc481cda7c7564e808d2bc9506875508fc33863e3d8"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1587772800000,
+        "reported_close_time": 1587779999999,
+        "expected_close_time": 1587787199999,
+        "deviation_ms": -7200000,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "ac673575f671ee9cba777e840e75055c59ade0f87450ef5231b036abf7c295a5"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1593302400000,
+        "reported_close_time": 1593309599999,
+        "expected_close_time": 1593316799999,
+        "deviation_ms": -7200000,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "1ecaae6f3a945d07d518b31eae98d3dbd681b3fc572a20e05bafc0b997162fa4"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1608552000000,
+        "reported_close_time": 1608558440521,
+        "expected_close_time": 1608566399999,
+        "deviation_ms": -7959478,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "f9f530b297f2e63fb1e912215c90b20811e300cbee5407a8357124475f7f7c0e"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1613001600000,
+        "reported_close_time": 1613014854773,
+        "expected_close_time": 1613015999999,
+        "deviation_ms": -1145226,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "7d43c9e432756cbd42ad6e699f5444371149b9f3a68037a69c9daf69cc936324"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1618876800000,
+        "reported_close_time": 1618883999999,
+        "expected_close_time": 1618891199999,
+        "deviation_ms": -7200000,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "97e8ce3b325d17fa106e7f1ac6b486b1bd2eb31efddb8d13d42d615c20d259f7"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1619323200000,
+        "reported_close_time": 1619323258146,
+        "expected_close_time": 1619337599999,
+        "deviation_ms": -14341853,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "87dfbc23b2e3592a42a7e1a0122da77f5dd2344f57dcdf7efa6e70a94122ce5a"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1628812800000,
+        "reported_close_time": 1628819999000,
+        "expected_close_time": 1628827199999,
+        "deviation_ms": -7200999,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "27319171d395ce8b0ec8bebabea85b5ff40b3f58ac504d3cb3551d31b44f0ff9"
+      },
+      {
+        "interval": "4h",
+        "open_time": 1632888000000,
+        "reported_close_time": 1632898799999,
+        "expected_close_time": 1632902399999,
+        "deviation_ms": -3600000,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "6c46e2b279976048f30d31dbfeb3bd4db252bb5a0c0174faf96453330bcc68df"
+      },
+      {
+        "interval": "1d",
+        "open_time": 1518048000000,
+        "reported_close_time": 1518049694788,
+        "expected_close_time": 1518134399999,
+        "deviation_ms": -84705211,
+        "reason_code": "C3_EARLY_CLOSE",
+        "raw_row_sha256": "175cee6ce9329177a7c1350c56b1c95a427d369f06d573ae96ec170c8c67a7c9"
+      }
+    ]
+  },
+  "files": {
+    "train_val": {
+      "file": "train_val.parquet",
+      "sha256": "f06edf647aa34e843803aeb37397d618ff883901c944883ab8b6b2c7c9392c86",
+      "rows": 104248,
+      "per_interval": {
+        "1d": {
+          "rows": 3363,
+          "gaps": 1,
+          "original_gaps": 0,
+          "excluded_early_close": 1,
+          "nan_slots": 1,
+          "first_open_time_utc": "2017-08-17T00:00:00.000Z",
+          "last_open_time_utc": "2026-10-31T00:00:00.000Z"
+        },
+        "4h": {
+          "rows": 20177,
+          "gaps": 37,
+          "original_gaps": 16,
+          "excluded_early_close": 21,
+          "nan_slots": 37,
+          "first_open_time_utc": "2017-08-17T04:00:00.000Z",
+          "last_open_time_utc": "2026-10-31T20:00:00.000Z"
+        },
+        "1h": {
+          "rows": 80708,
+          "gaps": 142,
+          "original_gaps": 128,
+          "excluded_early_close": 14,
+          "nan_slots": 142,
+          "first_open_time_utc": "2017-08-17T04:00:00.000Z",
+          "last_open_time_utc": "2026-10-31T23:00:00.000Z"
+        }
+      },
+      "canonical_digest": {
+        "1d": {
+          "sha256": "50a25e22e22a8ca29cc31a53e87da975b895841d253c8e48676a0a2a11b917c3",
+          "rows": 3363,
+          "gaps": 1,
+          "original_gaps": 0,
+          "excluded_early_close": 1,
+          "nan_slots": 1
+        },
+        "1h": {
+          "sha256": "0214e5b5af0f7c9d4e5066618ada3bc699408320fa1f53a339a1964abd32649b",
+          "rows": 80708,
+          "gaps": 142,
+          "original_gaps": 128,
+          "excluded_early_close": 14,
+          "nan_slots": 142
+        },
+        "4h": {
+          "sha256": "23f60d1424ebed6f3afb9e584aaa4da191522b2578915ca55b85e6258dc5ed7d",
+          "rows": 20177,
+          "gaps": 37,
+          "original_gaps": 16,
+          "excluded_early_close": 21,
+          "nan_slots": 37
+        }
+      }
+    }
+  },
+  "canonical_digest_algorithm": "canonical-content-v1: sha256 por intervalo de las filas ordenadas por (interval, open_time); por fila: longitud del intervalo (1 byte) + intervalo ASCII + open_time, close_time, open, high, low, close, volume como IEEE-754 binary64 big-endian ('>d'); marcas de tiempo enteras con |x| < 2**53; cualquier NaN como 0x7FF8000000000000; sin otra normalización",
+  "file_modes": {
+    "train_val": "0o444"
+  },
+  "reserved_windows_checked": [],
+  "writer": {
+    "python": "3.14.4",
+    "pandas": "3.1.1",
+    "pyarrow": "26.0.1"
+  },
+  "incomplete_build_quarantined": null
+}
