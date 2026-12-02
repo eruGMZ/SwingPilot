@@ -1,5 +1,18 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-11-30) — SOW-V1-OPERATIVA: propuesta de final operativo Paper + G7 (sin commit)
+
+**Base:** comprobar con `git log -1` y `git status -sb`. El SOW es documental y no forma parte de un commit.
+**Hecho:** el propietario seleccionó en sesión que el final operativo de la **primera versión** es **Paper Trading + G7**; Live es destino, no v1. Quedó redactado `harness/plans/SOW_v1_operativa.md` (PROPUESTA: no es DEC, no autoriza trabajo, no modifica el contrato). Insumo: borrador externo `RUTA_OPERATIVA_SWINGPILOT.md`. Detalle en `progress.md` (entrada 2026-11-30 — SOW-V1-OPERATIVA).
+**Estado:** contrato v1.14; FEAT-015 **DONE**; FEAT-016 **DONE**; D4 **CERRADA**; **D5/D6 BLOQUEADAS**; FEAT-017..022 IN_PROGRESS; G0–G4 PASS (G4 alcance IMPL-1/2); G5–G7 PENDING.
+**Pendiente:** formalizar la selección como DEC si el propietario lo indica; CONF-010 OPEN (O3/O4 antes del pipeline); CR-017 PROPUESTA; IMPL-4/5/6 sin FEATs registradas.
+**Pendiente (no bloqueante, aceptado por el propietario):** origen del recuento histórico de 29 dependencias (D4-CLOSE).
+**Siguiente acción:** el propietario decide si hay DEC y qué WP del SOW se autoriza (WP-0 O3/O4 es el primer paquete de v1). No hay trabajo de implementación autorizado. D5/D6, preregistro, OOS, LOCKBOX, IMPL-4/5 y Live requieren autorización separada.
+
+---
+
+> **HISTÓRICO:** las cabeceras siguientes se conservan sin cambios para trazabilidad.
+
 ## PUNTO DE REANUDACIÓN (2026-11-30) — FEAT-LIST-DESC-FIX: parche documental de `feature_list.json` (consolidado en el commit FEAT-LIST-DESC-FIX)
 
 **Base:** commit FEAT-LIST-DESC-FIX sobre `bcc2a63`; `feature_list.json` v1.27.1 (comprobar con `git log -1` y `git status -sb`).
