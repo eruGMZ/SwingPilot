@@ -1,5 +1,15 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-03) — Piloto EXP-0002 ejecutado en Train y REJECTED (DEC-033/034)
+
+**Base:** commit de WP-2 sobre `e11e8af` (sin push; comprobar con `git log -1`).
+**Hecho:** WP-1 (EXP-0002 congelado, DEC-032) y WP-2 (backtest Train A–D, QA independiente NO CONFORME → corrección → CONFORME CON OBSERVACIONES; P6 aprobada; EXP-0002 REJECTED, DEC-034). `r_A` = 3.15 op./mes (IC 2.77–3.57). `feature_list.json` v1.27.3. Detalle en `progress.md`.
+**Estado:** contrato v1.14; FEAT-015/016 DONE; FEAT-017..022 IN_PROGRESS; G0–G4 PASS (G4 alcance IMPL-1/2); G5–G7 PENDING.
+**Siguiente acción (decisión del propietario):** plan de cierre de IMPL-3: (1) Walk-Forward de FEAT-017 y CR-024/025; (2) FEAT-018 régimen con Train o `UNCLASSIFIED`; (3) AC-020-2 CR-023/025; (4) QA y cierre de FEAT-019/021/022; (5) G4 alcance IMPL-3.
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-03) — EXP-0002 PREREGISTERED (DEC-032); WP-2 pendiente de autorización
 
 **Base:** commit de DEC-032 sobre `e766e7d` (sin push; comprobar con `git log -1`).

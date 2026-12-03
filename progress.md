@@ -2302,3 +2302,15 @@ Condiciones del propietario:
 **Nota para WP-2:** pasar a O3 exactamente el dict `costs` congelado (comparación por JSON canónico).
 
 **Archivos:** `docs/decisions/DEC-032_*.md`; `feature_list.json`; `research/experiments/registry.jsonl`; `research/preregistrations/EXP-0002/`; `harness/plans/WP-1_TF_H4_preregistro_borrador.md` §9; `tests/unit/test_d4_obs_fix.py`; `tests/unit/test_prereg_store.py`; `tests/unit/test_cr023_b3_preregistration.py`; `session-handoff.md`; `progress.md`.
+
+---
+
+## 2026-12-03 | FASE 2 / IMPL-3 (WP-2) | DEC-033/034: backtest de Train del piloto EXP-0002, P6 y REJECTED | COMPLETADO
+
+**Actividad:** DEC-033 autorizó WP-2 acotado al preregistro congelado (solo Train; sin Walk-Forward ni Validation: `wf_design.executed_in_pilot = false`). «Sonnet implementer» ejecutó el backtest A–D por la ruta O3/O4 (`begin_evaluation`; registro líneas 8–17, `E` = 4, total 12 = `N_pre`). QA independiente («Opus decision manager»): ronda 1 **NO CONFORME** (F1: calentamiento por 200.ª vela válida y no 200 consecutivas → 77.81 en lugar de 77.14 meses; O1 JSON retocado a mano; O2 cuota de R neto; O3 línea base sobre Train completo); corrección con modo `--metrics-only` (sin escrituras en el registro; `--evaluate` se niega si ya hay evaluaciones); ronda delta **CONFORME CON OBSERVACIONES**. Orquestador: O-a (`assert` → `raise`, verificado con `python -O`, JSON idéntico), O-b (commit de `src/` `e766e7d` en el informe); prueba `test_repository_registry_contains_declared_antecedents` actualizada a 4/4/4 = 12. DEC-034: el propietario aprueba P6; transición DEVELOPMENT → REJECTED con `decision_ref` (actor propietario).
+
+**Resultado:** ventana 2017-10-10T04:00Z → 2024-03-15T00:00Z (77.14 meses). `r` (IC 95% Garwood): A 3.15 (2.77–3.57), B 3.84, C 4.12, D 1.98. P6: `gap_affected` A 6, B 7, C 6, D 9; cuota de R neto 9.9/12.5/20.9/23.9 %. B&H Train neto +1569 %. EXP-0002 **REJECTED** (estado terminal del piloto; no es juicio de rentabilidad). Validadores exit 0.
+
+**Pendiente IMPL-3:** Walk-Forward de FEAT-017 (fuera del piloto; requiere decisión); CR-024/025 en FEAT-017; FEAT-018 (parámetros con Train o UNCLASSIFIED); AC-020-2 (CR-023/025) verificación; QA y cierre de FEAT-019/021/022; G4 alcance IMPL-3.
+
+**Archivos:** `docs/decisions/DEC-033_*.md`, `DEC-034_*.md`; `research/experiments/registry.jsonl`; `harness/verification/WP-2_EXP-0002_{backtest_train.py,resultados.json,informe_train.md}`; `tests/unit/test_research.py`; `feature_list.json` v1.27.3; `session-handoff.md`; `progress.md`.

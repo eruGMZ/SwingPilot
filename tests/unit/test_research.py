@@ -296,9 +296,10 @@ def test_repository_registry_contains_declared_antecedents():
     # conservador = 4 evaluadas documentadas (ANT-MR-H1) + 4 de cota (EXP-0001), no 8 ejecuciones.
     # El caso «sin procedencia → indeterminado» se cubre con registros sintéticos
     # (test_tc_ml_010_…, tests/unit/test_trials_accounting.py, test_cr020_regressions.py).
+    # EXP-0002 (DEC-033, WP-2): 4 evaluaciones nuevas A–D; el total coincide con N_pre = 12 preregistrado.
     acc = r.accounting()
-    assert (acc["H_doc"], acc["H_bound"], acc["E"]) == (4, 4, 0)
-    assert acc["H_doc"] + acc["H_bound"] + acc["E"] == 8 and r.trials_count() == 8
+    assert (acc["H_doc"], acc["H_bound"], acc["E"]) == (4, 4, 4)
+    assert acc["H_doc"] + acc["H_bound"] + acc["E"] == 12 and r.trials_count() == 12
     prov = [x for x in r.records() if x["kind"] == "ANTECEDENT_PROVENANCE"]
     assert sorted(p["experiment_id"] for p in prov) == ["ANT-MR-H1", "EXP-0001"]
     assert all(p["decision_ref"] == "DEC-022_procedencia-antecedentes-ant-mr-h1-exp-0001.md" for p in prov)
