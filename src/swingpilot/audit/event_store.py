@@ -176,5 +176,12 @@ class RiskAuditStore:
             (correlation_id,)).fetchall()
         return [json.loads(r[0]) for r in rows]
 
+    def by_operation(self, operation_id: str) -> list[dict]:
+        """Eventos de una operación (REQ-G-037): reconstrucción por evaluación, no solo por correlation_id."""
+        rows = self._db.execute(
+            "SELECT event_json FROM risk_audit_events WHERE json_extract(event_json, '$.operation_id')=? "
+            "ORDER BY seq", (operation_id,)).fetchall()
+        return [json.loads(r[0]) for r in rows]
+
     def count(self) -> int:
         return self._db.execute("SELECT COUNT(*) FROM risk_audit_events").fetchone()[0]

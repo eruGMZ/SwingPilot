@@ -212,3 +212,14 @@
 - **Estado:** OPEN — escalado al propietario en `harness/plans/IMPL-4_plan.md` (Q52).
 - **Solución propuesta (no aprobada):** regla provisional «RISK_REQUIRES_REVIEW no se emite en v1»; CR diferida a después de v1. MANUAL_REVIEW sigue alcanzándose por REQ-G-037 regla 3.
 - **Historial:** 2026-12-03: el propietario adopta la regla provisional (DEC-038 Q52 = B): RISK_REQUIRES_REVIEW no se emite en v1; CR diferida a después de v1. CONF-012 sigue OPEN hasta esa CR.
+
+### CONF-013
+
+- **Fecha de detección:** 2026-12-03 (QA independiente de FEAT-026, hallazgo A1)
+- **Documentos en conflicto:** `implementation/requirements.md` REQ-G-038 (y REQ-G-032 (4)) vs. REQ-G-037 (tabla de transiciones).
+- **Sección doc1:** REQ-G-038: en la recuperación al arrancar, `PROPOSED → INVALIDATED`.
+- **Sección doc2:** REQ-G-037: la tabla no lista `PROPOSED → INVALIDATED`; regla 2: una transición no listada aplica Fail-Closed.
+- **Naturaleza del conflicto:** la recuperación por estado exige una transición que la máquina de estados no permite.
+- **Severidad:** LOW (resuelto provisionalmente por DEC-040 A1 sin efecto en la seguridad).
+- **Estado:** OPEN — regla provisional DEC-040 A1 (transición permitida solo en la ruta de arranque, auditada); enmienda de la tabla de REQ-G-037 en el siguiente lote de CR.
+

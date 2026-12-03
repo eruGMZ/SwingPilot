@@ -102,9 +102,12 @@ class RiskManager:
         self._cfg = config
 
     # ------------------------------------------------------------------ API
-    def evaluate(self, proposal: dict) -> dict:
+    def evaluate(self, proposal: dict, *, operation_id: str | None = None) -> dict:
+        """`operation_id`: operación de REQ-G-037 a la que pertenece la evaluación (FEAT-026);
+        se registra en todos los eventos §6 de esta decisión."""
         now = self._clock()
         ctx = _Ctx(proposal, _iso(now))
+        ctx.operation_id = operation_id
         try:
             out = self._run(proposal, now, ctx)
         except _Reject as r:
@@ -403,6 +406,7 @@ class _Ctx:
         self.trades = None
         self.locks: list[str] = []
         self.current_check = 0
+        self.operation_id: str | None = None
 
     def add(self, event_type: str, inputs: dict, formula: str, result: dict, *, decision=None,
             reason: str = "", position_size=None, effective_risk=None) -> None:
@@ -412,5 +416,5 @@ class _Ctx:
             event_type=event_type, correlation_id=self.correlation_id, causation_id=causation,
             timestamp_utc=self.ts, inputs=inputs, formula=formula, result=result,
             state_before=self.state, state_after=self.state, account_source=self.account_source,
-            operation_id=None, decision=decision, reason=reason, equity=self.equity,
+            operation_id=self.operation_id, decision=decision, reason=reason, equity=self.equity,
             risk_budget=self.budget, effective_risk=effective_risk, position_size=position_size))

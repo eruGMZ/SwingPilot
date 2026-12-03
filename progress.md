@@ -2385,3 +2385,13 @@ Condiciones del propietario:
 
 **Siguiente:** FEAT-026 (operación hasta AUTHORIZED, backend de autorización, puerta de ejecución).
 
+---
+
+## 2026-12-03 | FASE 2 / IMPL-4 | FEAT-026 DONE; DEC-040; CONF-013 | EN CURSO
+
+**Actividad:** «Sonnet implementer» implementa `src/swingpilot/operations/` (OperationStore SQLite con registro append-only de transiciones e índice único de operación activa; OperationService con la máquina de estados REQ-G-037 hasta AUTHORIZED, autorización humana con vigencia de 30 min, revocación, invalidación al arrancar y verificación de identidad del propietario; puerta de ejecución con hash de integridad contrastado con la auditoría, veredicto de un solo uso y escaneo estático). QA independiente en dos rondas: NO CONFORME (G1–G5) → G2–G5 PASS, G1 parcial (doble consumo) → corregido. El propietario resuelve A1 y D3 (DEC-040, opción B en ambas); CONF-013 registrado OPEN.
+
+**Resultado:** `pytest -q tests/unit tests/security tests/integration` → 2185 passed, 5 skipped. FEAT-026 DONE (`feature_list.json` v1.32.0) con obligaciones para IMPL-5. Cita «SOW §3E» del plan corregida a AC-026-5.
+
+**Siguiente:** FEAT-027 (Telegram Bot, transporte falso).
+

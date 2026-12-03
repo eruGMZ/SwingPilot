@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.31.0",
+    "version": "1.32.0",
     "phase": "FASE 2",
     "status": "IMPL-4_EN_CURSO",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad).",
     "last_updated": "2026-12-03",
-    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia. v1.27.5 (DEC-035 anexo, 2026-12-03): conciliaciones QAC-02..06 de la QA consolidada de cierre; ningún status cambia. v1.27.6 (DEC-036, 2026-12-03): evidencia de AC-022-6 (libro, QA, corrida real FEAT022-R1 USD 0.033); ningún status cambia. v1.28.0 (DEC-037, 2026-12-03): IMPL-3 CERRADA; FEAT-017..022 IN_PROGRESS → DONE; G4 PASS con alcance IMPL-1..3; correcciones O-G4-1/2/4. v1.29.0 (DEC-038, 2026-12-03): IMPL-4 (FEAT-023..028) registrada con status PENDING; plan aprobado e inicio autorizado; FEAT-002 y FEAT-010 DONE por conciliación (cubiertos por FEAT-020/FEAT022-R1). v1.30.0 (2026-12-03): FEAT-023 y FEAT-025 DONE tras QA independiente y corrección de G1/O1/O2/O3. v1.31.0 (2026-12-03): FEAT-024 DONE tras QA independiente y correcciones; DEC-039 (liberación de DATA_UNAVAILABLE y EXCHANGE_DESYNC)."
+    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia. v1.27.5 (DEC-035 anexo, 2026-12-03): conciliaciones QAC-02..06 de la QA consolidada de cierre; ningún status cambia. v1.27.6 (DEC-036, 2026-12-03): evidencia de AC-022-6 (libro, QA, corrida real FEAT022-R1 USD 0.033); ningún status cambia. v1.28.0 (DEC-037, 2026-12-03): IMPL-3 CERRADA; FEAT-017..022 IN_PROGRESS → DONE; G4 PASS con alcance IMPL-1..3; correcciones O-G4-1/2/4. v1.29.0 (DEC-038, 2026-12-03): IMPL-4 (FEAT-023..028) registrada con status PENDING; plan aprobado e inicio autorizado; FEAT-002 y FEAT-010 DONE por conciliación (cubiertos por FEAT-020/FEAT022-R1). v1.30.0 (2026-12-03): FEAT-023 y FEAT-025 DONE tras QA independiente y corrección de G1/O1/O2/O3. v1.31.0 (2026-12-03): FEAT-024 DONE tras QA independiente y correcciones; DEC-039 (liberación de DATA_UNAVAILABLE y EXCHANGE_DESYNC). v1.32.0 (2026-12-03): FEAT-026 DONE tras QA independiente en dos rondas; DEC-040; CONF-013 OPEN."
   },
   "features": [
     {
@@ -2818,7 +2818,8 @@
         "IMPL-5: re-ejecutar TC-RM SINTÉTICO (01, 05, 07, 08) con la fuente real sin cambiar la aserción"
       ],
       "obligations_fulfilled": [
-        "FEAT-024 (2026-12-03): MonthlyState y LockSet reales (verificaciones 8/9/11); TC-RM-09..13 con prueba real o SINTÉTICO; INV-007 para Pe ≤ Ps confirmado"
+        "FEAT-024 (2026-12-03): MonthlyState y LockSet reales (verificaciones 8/9/11); TC-RM-09..13 con prueba real o SINTÉTICO; INV-007 para Pe ≤ Ps confirmado",
+        "FEAT-026 (2026-12-03): operation_id real en eventos §6; OperationStore real (verificaciones 7/13); TC-RM-14 en la puerta; run_mode obligatorio en OperationService; re-redondeo de cantidad en la puerta; reconstrucción por operación (RiskAuditStore.by_operation)"
       ]
     },
     {
@@ -2894,8 +2895,8 @@
         }
       ],
       "obligations": [
-        "FEAT-026/027: verificación de identidad del propietario antes de cualquier ruta de producción que llame a confirm_startup, release_*, confirm_desync_release o record_loss_streak_step (Q7; TC-RM-11)",
-        "FEAT-026/028: detectar divergencias entre POSITION_OPEN de la máquina de estados y el OperationStore (→ MANUAL_REVIEW o EXCHANGE_DESYNC) (Q5)",
+        "FEAT-027: verificación de identidad del propietario en confirm_startup, release_*, confirm_desync_release y record_loss_streak_step (approve/reject/revoke ya verificados en FEAT-026) (Q7; TC-RM-11)",
+        "FEAT-028/IMPL-5: invocación automática de check_position_divergence (implementada en FEAT-026) (Q5)",
         "FEAT-028/IMPL-5: on_equity_update en el primer ciclo tras el cambio de mes, antes de cualquier entrada, para congelar MonthlyBaseline (Q1)",
         "FEAT-028: el cableado de producción pasa risk_states a DecisionCycle/run_ledger_gated_cycle en PAPER/LIVE (sin él, el ciclo bloquea con DATA_UNAVAILABLE)",
         "FEAT-027: consumo y vaciado de la cola de notificaciones de la máquina de estados",
@@ -2963,7 +2964,8 @@
         "IMPL-5: re-ejecutar TC-RM SINTÉTICO (01, 05, 07, 08) con la fuente real sin cambiar la aserción"
       ],
       "obligations_fulfilled": [
-        "FEAT-024 (2026-12-03): MonthlyState y LockSet reales (verificaciones 8/9/11); TC-RM-09..13 con prueba real o SINTÉTICO; INV-007 para Pe ≤ Ps confirmado"
+        "FEAT-024 (2026-12-03): MonthlyState y LockSet reales (verificaciones 8/9/11); TC-RM-09..13 con prueba real o SINTÉTICO; INV-007 para Pe ≤ Ps confirmado",
+        "FEAT-026 (2026-12-03): operation_id real en eventos §6; OperationStore real (verificaciones 7/13); TC-RM-14 en la puerta; run_mode obligatorio en OperationService; re-redondeo de cantidad en la puerta; reconstrucción por operación (RiskAuditStore.by_operation)"
       ]
     },
     {
@@ -2981,8 +2983,10 @@
       ],
       "contract_sections": [
         "api_contracts.md §5",
-        "SOW §3E",
-        "DEC-038 Q53/Q57"
+        "AC-026-5",
+        "DEC-038 Q53/Q57",
+        "DEC-040",
+        "CONF-013"
       ],
       "acceptance_criteria": [
         "AC-026-1 Máquina de estados REQ-G-037 de PROPOSED a AUTHORIZED y terminales (RISK_REJECTED, AUTH_REJECTED, AUTH_EXPIRED, INVALIDATED), persistida en SQLite durable antes de cada acción externa; transición no listada → Fail-Closed (TC-OPS-STATE-001..003)",
@@ -3008,16 +3012,52 @@
         "TC-AC-09"
       ],
       "implementation_paths": [
-        "src/swingpilot/operations/"
+        "src/swingpilot/operations/",
+        "src/swingpilot/risk/manager.py",
+        "src/swingpilot/audit/event_store.py"
       ],
       "test_paths": [
         "tests/unit/test_operations.py",
         "tests/security/test_execution_gate.py"
       ],
-      "status": "PENDING",
-      "evidence": {},
+      "status": "DONE",
+      "evidence": {
+        "command": ".venv/bin/pytest -q tests/unit tests/security tests/integration",
+        "result": "2185 passed, 5 skipped",
+        "executed_at": "2026-12-03",
+        "matrix": "harness/verification/IMPL-4_TC-RM_matrix.md (COMPLETO: 02,03,04,06,11,14,15,16; SINTÉTICO: 01,05,07,08,09,10,12,13)"
+      },
       "authorization": "DEC-038 (2026-12-03): plan aprobado e inicio autorizado; sin corridas LLM reales, sin bot real sin DEC, sin Binance privado, órdenes, Paper ni Live; sin push",
-      "notes": ""
+      "notes": "",
+      "qa_reviews": [
+        {
+          "reviewer": "Opus decision manager",
+          "date": "2026-12-03",
+          "verdict": "NO CONFORME (G1 veredicto falsificable; G2 hash reescribible; G3 ampliación de pérdida por precio; G4 rechazos sin invalidar y AUTHORIZED sin vencimiento; G5 carrera de la regla 4)"
+        },
+        {
+          "reviewer": "Opus decision manager (re-verificación)",
+          "date": "2026-12-03",
+          "verdict": "G2–G5 PASS; G1 PARCIAL (doble consumo de una autorización)"
+        },
+        {
+          "reviewer": "Lead (verificación final)",
+          "date": "2026-12-03",
+          "verdict": "CONFORME CON OBSERVACIONES",
+          "notes": "doble consumo cerrado (puerta rechaza veredicto consumido; consumo solo hacia ENTRY_PENDING); escritor único de verdict; consumo atómico; escaneo real con lista de excepciones acotada aprobada; límite residual en proceso documentado en gate.py"
+        }
+      ],
+      "obligations": [
+        "IMPL-5: toda ruta de envío de órdenes llama a verify_verdict(v, store, to_state='ENTRY_PENDING') antes de enviar; una sola función de envío y escaneo estático que pruebe que el cliente del exchange solo es alcanzable por ella",
+        "IMPL-5: el consumo hacia ENTRY_PENDING emite OPERATION_STATE_CHANGED (REQ-G-037 regla 5) y se audita, o pasa por OperationService",
+        "IMPL-5: re-verificar valid_until y active_locks al consumir el veredicto (o TTL corto del veredicto)",
+        "IMPL-5: re-verificar equity y presupuesto (verificaciones 1-3) en la puerta",
+        "IMPL-5: un único proceso mutador de operations/state.db",
+        "IMPL-5: recuperación al arrancar de ENTRY_PENDING alcanzado por consumo de veredicto según REQ-G-038 (consulta por client id)",
+        "IMPL-5: TC-AC-09 (a–d) contra el Execution Engine real (DEC-038 Q53)",
+        "Límite residual documentado: dentro de un proceso, Python no impide object.__new__/__setattr__; controles: digest persistido con consumo atómico único, escritor único de verdict y escaneo estático (gate.py)",
+        "Desviación documentada: AUTHORIZATION_INVALIDATED se usa también para revocación, invalidación en la puerta y DEC-040 D3 (§2 la describe solo para reinicio)"
+      ]
     },
     {
       "id": "FEAT-027",
@@ -3480,7 +3520,9 @@
       "Q55": "A",
       "Q56": "A",
       "Q57": "A",
-      "FEAT-024 Q3": "B (DEC-039)"
+      "FEAT-024 Q3": "B (DEC-039)",
+      "FEAT-026 A1": "B (DEC-040; CONF-013)",
+      "FEAT-026 D3": "B (DEC-040)"
     },
     "llm_real_runs": "ninguna planificada"
   }
