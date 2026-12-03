@@ -2,8 +2,8 @@
 DEC-011; DEC-017 Q43; DEC-018).
 
 Determinista y sin LLM (REQ-G-057). Contiene solo el motor: NO contiene estrategias. El piloto
-Trend Following H4 no se define aquí ni en ningún módulo hasta que se preregistre (DEC-018
-decisión 4); sin estrategias APPROVED el resultado en Paper/Live es `NO_SETUP`
+Trend Following H4 se define como estrategia RESEARCH en `swingpilot.research.tf_h4`
+(autorizado por DEC-031, que supera la restricción de DEC-018 decisión 4); sin estrategias APPROVED el resultado en Paper/Live es `NO_SETUP`
 (`NO_APPROVED_STRATEGY`).
 
 Orden de resolución de un ciclo (causa principal: E2 REGIME_CLASSIFIED):

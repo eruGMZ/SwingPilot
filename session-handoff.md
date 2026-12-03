@@ -1,5 +1,31 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-03) — FEAT-020 aceptada; piloto TF H4 listo para congelación (commit, sin push)
+
+**Base:** comprobar con `git log -1` y `git status -sb` (commit FEAT-020 sobre `932b77e`).
+**Hecho:** DEC-030 (D6 y umbrales); DEC-031 (confirmaciones, FEAT-020, stop por distancia, aceptación). Estrategia RESEARCH TF H4 en `src/swingpilot/research/tf_h4.py`, no elegible en Paper/Live; QA independiente CONFORME CON OBSERVACIONES (2 rondas); 1939 pruebas. Detalle en `progress.md` (entradas 2026-12-03).
+**Estado:** contrato v1.14; CONF-010 RESOLVED; D5/D6/D7 resueltas como decisiones; FEAT-015/016 DONE; FEAT-017..022 IN_PROGRESS (estados sin cambios); G0–G4 PASS (G4 alcance IMPL-1/2); G5–G7 PENDING.
+**Pendiente:** confirmar `strategy_id` `TF_H4_<A–D>` y versión `0.1.0`; observaciones no bloqueantes de FEAT-020 (prueba `_frame` con fila ausente, rendimiento O(n²), límite mensual en el motor → IMPL-4); `blocked_by` de FEAT-017 y AC-020-8 en `feature_list.json` (decisión del propietario); CR-017 PROPUESTA; IMPL-4/5/6 sin FEATs.
+**Siguiente acción:** autorización expresa de congelación del piloto (crear EXP-0002, `config_sha256` definitivos, almacén, PREREGISTERED) según §8 del borrador; después WP-2 (backtest de Train) con autorización separada. Sin OOS, LOCKBOX ni Live.
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes.
+
+---
+
+> **HISTÓRICO:** las cabeceras siguientes se conservan sin cambios para trazabilidad.
+
+## PUNTO DE REANUDACIÓN (2026-12-03) — D6 RESUELTA (DEC-030); piloto TF H4 listo salvo confirmaciones, FEAT-020 y congelación (sin commit)
+
+**Base:** `932b77e` (WP-1, DEC-029 y borrador rev. 2, commit del propietario; comprobar con `git log -1` y `git status -sb`). Sin seguimiento: DEC-030; modificados `harness/plans/WP-1_TF_H4_preregistro_borrador.md` (rev. 3), `progress.md` y `session-handoff.md`.
+**Hecho:** DEC-030: D6 y todos los PENDIENTES de DEC-029 p.8 resueltos (piloto: horizonte 2 m, mínimo 30 operaciones de A, Sharpe por operación, IC Poisson, bootstrap 10000/20261202/3, capital 10,000 USDT, plan P6; confirmatorio: `k` 1.5, DSR 0.95, varianza SR con suelo 1/T_A). Detalle en `progress.md` (entrada 2026-12-03 — D6).
+**Estado:** contrato v1.14; CONF-010 RESOLVED; D5/D6/D7 resueltas como decisiones (DEC-029, DEC-030); FEAT-015/016 DONE; FEAT-017..022 IN_PROGRESS; G0–G4 PASS (G4 alcance IMPL-1/2); G5–G7 PENDING.
+**Pendiente:** confirmar P04 (EMA), P09 (stop inicial), P10 (fórmula del trailing), P24/P25 (RISK_POLICY) y el esquema de configuración (§6 del borrador); `blocked_by` de FEAT-017 (AC-017-10 cumplido, no actualizado); CR-017 PROPUESTA; IMPL-4/5/6 sin FEATs.
+**Siguiente acción:** el propietario confirma lo pendiente y autoriza FEAT-020 (implementación: Sonnet implementer; QA independiente: Opus decision manager); después, autorización expresa de congelación del piloto (EXP-0002). La evaluación de Train es WP-2. Commit pendiente de indicación del propietario.
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes.
+
+---
+
+> **HISTÓRICO:** las cabeceras siguientes se conservan sin cambios para trazabilidad.
+
 ## PUNTO DE REANUDACIÓN (2026-12-02) — WP-1: piloto TF H4 parametrizado (DEC-029), borrador NO congelado (sin commit)
 
 **Base:** `0f26fe3` (comprobar con `git log -1` y `git status -sb`). Sin seguimiento: `docs/decisions/DEC-029_wp1-piloto-tf-h4-d5-d7.md`, `harness/plans/WP-1_TF_H4_preregistro_borrador.md`; modificados `progress.md` y `session-handoff.md`.

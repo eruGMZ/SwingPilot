@@ -17,6 +17,8 @@ Reglas:
   inicial.
 - La lógica de estrategia solo recibe las velas hasta la actual inclusive (QA3-11): no puede
   ver el futuro.
+- Stop inicial absoluto (`stop_price`) o por distancia a la apertura de entrada (`stop_distance`,
+  DEC-031 anexo p.3; exactamente uno).
 - Señales inválidas (stop no finito, ≤ 0 o ≥ precio de entrada ejecutado; TP no finito o ≤
   precio de entrada) se descartan y se cuentan (QA3-12).
 
@@ -56,8 +58,12 @@ class InvalidFinalWindowCandle(ValueError):
 
 @dataclass(frozen=True)
 class EntrySignal:
-    stop_price: float
+    """Stop inicial: `stop_price` absoluto, o bien `stop_distance` (DEC-031 anexo p.3), que se
+    resuelve contra la apertura real de la vela de entrada (referencia sin slippage):
+    stop = open − stop_distance. Exactamente uno de los dos; si no, la señal es inválida."""
+    stop_price: float | None
     take_profit: float | None = None
+    stop_distance: float | None = None
 
 
 @dataclass(frozen=True)
@@ -222,12 +228,16 @@ def run_backtest(bars: pd.DataFrame, logic: StrategyLogic, model: ExecutionModel
             else:
                 fill = row["open"] * (1 + s)
                 tp = sig.take_profit
-                if not _finite_pos(sig.stop_price) or sig.stop_price >= fill or \
+                stop_price = sig.stop_price
+                if sig.stop_distance is not None:   # DEC-031 anexo p.3 (fail-closed)
+                    stop_price = None if stop_price is not None or not _finite_pos(sig.stop_distance) \
+                        else row["open"] - sig.stop_distance
+                if not _finite_pos(stop_price) or stop_price >= fill or \
                         (tp is not None and (not _finite_pos(tp) or tp <= fill)):
                     invalid += 1   # QA3-12: señal inválida respecto de la entrada ejecutada
                 else:
                     entry_ref = row["open"]
-                    pos = Position(i, row["open_time"], fill, sig.stop_price, sig.stop_price, tp)
+                    pos = Position(i, row["open_time"], fill, stop_price, stop_price, tp)
         if pending_exit and pos is not None and valid:
             pending_exit = False
             close(i, row["open"], "EXIT_SIGNAL")

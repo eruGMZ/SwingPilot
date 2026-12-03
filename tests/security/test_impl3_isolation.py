@@ -39,8 +39,28 @@ def test_new_packages_have_no_private_endpoints_or_secrets():
             assert not re.search(pat, text), f"{py}: {pat}"
 
 
+# DEC-031 §2: única excepción autorizada a DEC-018 para el piloto TF H4, solo como estrategia RESEARCH.
+TF_H4_ALLOWED = SRC / "research" / "tf_h4.py"
+
+
 def test_no_strategy_definitions_in_impl3_packages():
-    """DEC-018: no activar estrategias. No existe paquete de estrategias ni definiciones del piloto."""
+    """DEC-018: no activar estrategias. No existe paquete de estrategias ni definiciones del piloto,
+    salvo el módulo RESEARCH del piloto TF H4 que autoriza DEC-031 §2."""
     assert not (SRC / "strategies").exists()
     for py in _files():
+        if py == TF_H4_ALLOWED:
+            continue
         assert "TF_H4" not in py.read_text(), py
+
+
+def test_tf_h4_pilot_is_research_only_and_never_approved():
+    """DEC-031 §2: el piloto TF H4 existe solo como RESEARCH, sin referencia de experimento y sin
+    ninguna mención de APPROVED; el motor lo excluye de Paper/Live (strategy.py, elegibilidad)."""
+    import sys
+    sys.path.insert(0, str(SRC.parent))
+    from swingpilot.research import tf_h4
+    text = TF_H4_ALLOWED.read_text()
+    assert "DEC-031" in text and "APPROVED" not in text
+    for cid in ("A", "B", "C", "D"):
+        s = tf_h4.TrendFollowingH4Strategy(tf_h4.build_config(cid))
+        assert (s.status, s.experiment_ref, s.signal_timeframe) == ("RESEARCH", None, "H4")

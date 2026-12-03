@@ -1,8 +1,8 @@
 # WP-1 — Borrador de preregistro exploratorio del piloto Trend Following H4
 
-**Fecha:** 2026-12-02 (revisión 2: conciliada con la autorización del propietario y DEC-029)
+**Fecha:** 2026-12-03 (revisión 3: D6 y umbrales aprobados en DEC-030; revisión 2: DEC-029)
 **Estado:** **BORRADOR — NO CONGELADO.** Este documento **NO es una congelación ni un preregistro** (no hay SHA-256 en PREREGISTERED), **NO autoriza ninguna evaluación** (ni Train, ni Walk-Forward, ni OOS, ni LOCKBOX), no crea EXP-0002, no genera hashes definitivos, no implementa FEAT-020 y no modifica implementación, contrato, gates, `feature_list.json` ni estados de FEAT.
-**Autoridad:** DEC-028 (v1 = Paper + G7); **DEC-029** (parametrización aprobada; opciones recomendadas aprobadas; D5 y D7 autorizadas como decisiones, no como ejecución).
+**Autoridad:** DEC-028 (v1 = Paper + G7); **DEC-030** (D6, parámetros estadísticos y umbrales); **DEC-029** (parametrización aprobada; opciones recomendadas aprobadas; D5 y D7 autorizadas como decisiones, no como ejecución).
 **Base:** `0f26fe3`; contrato v1.14; SNAP-0001 (desarrollo); CONF-010 RESOLVED.
 **Fuentes:** DEC-017 Q43; DEC-018 d.4; DEC-021; DEC-022; DEC-028; DEC-029; CR-020; CR-023 §C.3–C.5; `feature_list.json` FEAT-017 (AC-017-3..14), FEAT-020 (AC-020-8); `requirements.md` REQ-G-001, REQ-G-103, REQ-G-106, REQ-G-109, REQ-G-P17; `docs/policies/RISK_POLICY.md`; `harness/verification/IMPL-3_EXP-0001_procedencia.md`; preregistro v4 de EXP-0001 (`trading-bot@21c5f25:backtest/experiments/EXP-0001/preregistration.md`, solo lectura).
 
@@ -63,7 +63,7 @@ Antecedentes: 8 pares. Configuraciones del piloto: 4 pares. **`N_pre` esperado: 
 
 **D5 y D7:** autorizadas en DEC-029 como decisiones (uso y orden del piloto; configuración del piloto). **No** autorizan la ejecución.
 
-**PENDIENTES — sin suposiciones:** MXN/USDT histórico (excluido); FX en tiempo real (diferido); `label_horizon_months`; número mínimo de operaciones; definición precisa del Sharpe; pruebas estadísticas; umbral exacto de suficiencia de muestra; línea base ingenua; parámetros del bootstrap; capital inicial simulado en USDT; **D6**.
+**PENDIENTES (revisión 2) — resueltos en DEC-030 (2026-12-03):** `label_horizon_months` = 2; mínimo 30 operaciones de A (si no, INCONCLUSIVE); Sharpe por operación con `periods_per_year = 12·r_A`; IC 95% exacto de Poisson para `r`; línea base buy-and-hold neta de costes (informativa); bootstrap 10000 / 20261202 / 3; capital 10,000 USDT; **D6 RESUELTA** (§7.1). Siguen excluidos/diferidos: MXN/USDT histórico (excluido) y FX en tiempo real (diferido).
 
 **Estado:** borrador, **no congelado**.
 
@@ -95,10 +95,10 @@ Antecedentes: 8 pares. Configuraciones del piloto: 4 pares. **`N_pre` esperado: 
 | P01 | Universo | BTC/USDT spot Binance, long-only | APROBADO | REQ-G-001; DEC-029 |
 | P02 | Hipótesis | Trend Following H4: EMA200, ADX14, trailing stop ATR | APROBADO (hipótesis de investigación) | DEC-017 Q43 |
 | P03 | EMA | 200 velas H4; filtro `close[t] > EMA200[t]` | APROBADO | DEC-029 |
-| P04 | Cálculo EMA | Exponencial estándar, α = 2/201, inicialización con la media simple de las primeras 200 (`indicators.ema`) | DERIVADO (confirmar al congelar) | EXP-0001 §3.2 |
-| P05 | ADX | Wilder, periodo 14; comparación estricta `ADX14 > umbral` | APROBADO | DEC-029 |
+| P04 | Cálculo EMA | Exponencial estándar, α = 2/201, inicialización con la media simple de las primeras 200 del tramo (`tf_h4.ema_sma_seed`; **no** `indicators.ema`, que siembra con el primer valor) | APROBADO | DEC-031 §1 |
+| P05 | ADX | Wilder, periodo 14; comparación estricta `ADX14 > umbral`. Convención de siembra (declarada en el preregistro): recursión de Wilder α = 1/14 sembrada con el primer valor, local al tramo (`indicators.adx`; residuo ~1e-5 relativo tras 200 velas frente a la siembra por media simple) | APROBADO (convención: DEC-031, anexo de aceptación) | DEC-029; DEC-031 |
 | P06 | Umbral ADX | 25 (A, C, D); 20 (B) | APROBADO | DEC-029 |
-| P07 | ATR | Wilder, periodo 14 | APROBADO | DEC-029 |
+| P07 | ATR | Wilder, periodo 14. Misma convención de siembra que P05 (`indicators.atr`; residuo ~1e-6) | APROBADO (convención: DEC-031, anexo de aceptación) | DEC-029; DEC-031 |
 | P08 | Múltiplo ATR | 2.0 (A, B); 1.5 (C); 3.0 (D) | APROBADO | DEC-029 |
 | P09 | Stop inicial | `open[t+1] − ATR_mult × ATR14[t]` | DERIVADO (confirmar al congelar) | EXP-0001 §3.4 |
 | P10 | Ajuste del trailing | Al cierre de cada vela: `nuevo = max(stop_vigente, close − ATR_mult × ATR14)`, vigente desde la vela siguiente; solo sube | APROBADO (solo sube) + DERIVADO (fórmula y vigencia) | DEC-029; RISK_POLICY (`P_stop nuevo ≥ P_stop inicial`) |
@@ -114,11 +114,11 @@ Antecedentes: 8 pares. Configuraciones del piloto: 4 pares. **`N_pre` esperado: 
 | P20 | Slippage | 0.10% adverso (stop y hueco a la apertura) | APROBADO | DEC-029; AC-017-6 |
 | P21 | `execution_model` congelado | `asdict(ExecutionModel())` = comisión 0.001, slippage 0.001 (`backtest.py:46-47`) | DERIVADO | DEC-028 p.5 (O3) |
 | P22 | Moneda de medida | USDT; sin conversión FX | APROBADO | DEC-029 p.4 |
-| P23 | Capital inicial simulado (USDT) | **PENDIENTE** | PENDIENTE | DEC-029 p.8 |
+| P23 | Capital inicial simulado (USDT) | 10,000 USDT (escala de P&L y mínimos de orden; no afecta a `r` ni a métricas en R) | APROBADO | DEC-030 A |
 | P24 | Riesgo por operación | 1.5% del equity (no figura en la tabla de DEC-029; viene de la política) | APROBADO por RISK_POLICY:34 (confirmar al congelar) | RISK_POLICY |
 | P25 | Frecuencia máxima | 8 operaciones/mes por fecha de apertura; una posición a la vez (no figura en la tabla de DEC-029) | APROBADO por RISK_POLICY:45 (confirmar al congelar) | RISK_POLICY; REQ-G-004 |
 | P26 | Horizonte swing | 2 días a 2 semanas (descriptivo); sin límite de permanencia (salida solo por trailing) | APROBADO | REQ-G-001; DEC-029 |
-| P27 | `label_horizon_months` | **PENDIENTE** | PENDIENTE | DEC-029 p.8 |
+| P27 | `label_horizon_months` | 2 (= embargo); se informan permanencias y operaciones > 2 meses | APROBADO | DEC-030 A |
 | P28 | `wf_design` | Campo obligatorio con los valores contractuales 24/2/6/6, ≥ 2 ventanas; **no se ejecuta en el piloto** | APROBADO (valores) + DERIVADO (no aplicable) | AC-017-5; CR-023 §C.3.3 |
 | P29 | Partición | Solo Train de SNAP-0001; `open_time < 2024-03-15T00:00Z` | APROBADO | DEC-029 |
 | P30 | `independence_boundary` | `{"confirmatory_eligible": false, "purpose": "TRADE_RATE_PILOT", "access_scope": "TRAIN_ONLY"}` | APROBADO (forma exacta) | CR-023 §C.3.1; `boundary.py:35` |
@@ -129,11 +129,11 @@ Antecedentes: 8 pares. Configuraciones del piloto: 4 pares. **`N_pre` esperado: 
 | P35 | `config_sha256` | Se declararán sobre el contenido final **al congelar**; no se generan en este borrador | DERIVADO | DEC-028 p.6; DEC-029 |
 | P36 | `trials_count` | G = 8 (H_doc 4 + H_bound 4), E = 0, planificadas 4 → `N_pre = 12` | APROBADO (esperado) | DEC-021; DEC-022; DEC-029 |
 | P37 | Antecedentes | `["EXP-0001", "ANT-MR-H1"]` | APROBADO | AC-017-13; DEC-022 |
-| P38 | Número mínimo de operaciones / umbral de suficiencia | **PENDIENTE** | PENDIENTE | DEC-029 p.8; D6 |
+| P38 | Número mínimo de operaciones / suficiencia | A < 30 operaciones en Train o P6 no aprobada ⇒ INCONCLUSIVE; si no, REJECTED; `r ≥ ~0.91` como indicador de viabilidad | APROBADO | DEC-030 A |
 | P39 | Métricas | `r` por configuración y agregada (operaciones/mes por fecha de apertura); PF, expectancy, DD y Sharpe solo descriptivos | DERIVADO | CR-023 §C.3.6 |
-| P40 | `sharpe_definition` | **PENDIENTE** | PENDIENTE | DEC-029 p.8 |
-| P41 | `statistical_tests` y parámetros del bootstrap | **PENDIENTE** | PENDIENTE | DEC-029 p.8; D6 |
-| P42 | Línea base ingenua | **PENDIENTE** | PENDIENTE | DEC-029 p.8; AC-017-8 |
+| P40 | `sharpe_definition` | Por operación (media/desv. ddof=1 de retornos de equity al 1.5%), `periods_per_year = 12·r_A`; descriptivo | APROBADO | DEC-030 A |
+| P41 | `statistical_tests` y bootstrap | IC 95% exacto de Poisson (Garwood) para `r`, `r` por año, índice de dispersión (> 1.5 ⇒ bootstrap por bloques sobre meses); bootstrap 10000 / 20261202 / 3 | APROBADO | DEC-030 A |
+| P42 | Línea base ingenua | Buy-and-hold del mismo Train neto de un viaje de ida y vuelta de costes; informativa | APROBADO | DEC-030 A; AC-017-8 |
 | P43 | Estado final | REJECTED o INCONCLUSIVE; APPROVED prohibido | APROBADO | DEC-029; CR-023 §C.3.4 |
 | P44 | FX, OOS, LOCKBOX, WF, Live, IA, segundo par | No | FUERA | DEC-029 |
 
@@ -194,14 +194,30 @@ Los pares del piloto (`EXP-0002/A..D`) son distintos de los de EXP-0001 y no se 
 
 **Criterios:**
 - **Producto:** `r` por configuración y agregada, con número de operaciones, meses efectivos de Train y operaciones `gap_affected`; resultados con todas las operaciones y sin las afectadas por huecos (DEC-029 p.3).
-- **INCONCLUSIVE / REJECTED:** los umbrales (número mínimo de operaciones, suficiencia de muestra) son **PENDIENTES** (D6). Referencia derivada, **no adoptada**: con ~110 meses de Train+Val, `H_dev,min = max(38; 100/r)` solo cabe si `r ≥ ~0.91` operaciones/mes.
+- **INCONCLUSIVE / REJECTED (DEC-030 A):** INCONCLUSIVE si A tiene < 30 operaciones cerradas en Train o si P6 no está aprobada; en otro caso REJECTED. `r ≥ ~0.91` op./mes (con ~110 meses de Train+Val, `H_dev,min = max(38; 100/r)`) se informa como **indicador de viabilidad**, no como estado.
+
+### 7.1 D6 aprobado (DEC-030)
+
+| Ámbito | Parámetro | Valor |
+|---|---|---|
+| Piloto | Sharpe | Por operación; `periods_per_year = 12·r_A`; descriptivo |
+| Piloto | Pruebas sobre `r` | IC 95% exacto de Poisson; `r` por año; índice de dispersión (> 1.5 ⇒ bootstrap por bloques sobre meses) |
+| Piloto | Bootstrap | 10000 / seed 20261202 / bloque 3 |
+| Piloto | P6 | NaN que solapan posiciones; `gap_affected` (número, % de R); `r`, PF, expectancy con y sin ellas; horquilla de salida por operación afectada; reinicios por huecos |
+| Confirmatorio | `k` | 1.5 con `r_A` puntual |
+| Confirmatorio | `dsr_min_probability` | 0.95 |
+| Confirmatorio | `sr_variance_across_trials` | Varianza (ddof=1) del Sharpe por operación de A–D en el Train del piloto, suelo 1/T_A |
+| Confirmatorio | Bootstrap / `periods_per_year` / línea base | 10000/20261202/3; `12·r_A`; buy-and-hold de la ventana (como está implementado) |
+| Confirmatorio | Sin cambios | 100/30/30; PF ≥ 1.3; expectancy ≥ 0.10 R; DD ≤ 20%; Sharpe OOS ≥ 0.8; IC bootstrap > 0 |
+
+No se fijan ahora: `L_oos`, `L_lb`, `B` (dependen de `r`). Requerirían CR o decisión adicional: Sharpe por calendario, límite de permanencia, línea base neta de costes en el confirmatorio.
 - **Nunca APPROVED.** PF, expectancy, DD y Sharpe son descriptivos; no acreditan rendimiento sin P6 y no se comparan con los umbrales de AC-017-8 (aplican al confirmatorio).
 
 ---
 
 ## 8. Procedimiento exacto de congelación posterior (no se ejecuta)
 
-1. **DEC de cierre de pendientes:** resolver P23, P27, P38, P40–P42 y D6; confirmar P04, P09, P10 (fórmula), P24, P25 y el esquema de §6; aprobar el plan P6; decidir la actualización de `blocked_by` de FEAT-017.
+1. **Confirmaciones restantes:** P04, P09, P10 (fórmula), P24, P25 y el esquema de §6; decidir la actualización de `blocked_by` de FEAT-017. (P23, P27, P38, P40–P42, D6 y el plan P6: **resueltos en DEC-030**.)
 2. **FEAT-020 (autorización separada):** implementar la estrategia RESEARCH TF H4, no elegible en Paper/Live, con pruebas de truncado (AC-017-7) y de cada regla de §0/§3, incluida la de huecos; QA independiente.
 3. **Autorización expresa de congelación.**
 4. Crear el experimento en el registro (IDEA → DESIGN) con el ID aprobado.
@@ -215,8 +231,9 @@ Los pares del piloto (`EXP-0002/A..D`) son distintos de los de EXP-0001 y no se 
 
 - [x] Parametrización, configuraciones A–D y opciones aprobadas (DEC-029).
 - [x] D5 y D7 autorizadas como decisiones (DEC-029 p.6–7).
-- [ ] D6 y todos los PENDIENTES de §0 resueltos en una DEC; ningún campo PENDIENTE.
-- [ ] Plan P6 aprobado.
+- [x] D6 y los PENDIENTES de DEC-029 p.8 resueltos (DEC-030).
+- [x] Plan P6 aprobado (DEC-030 A); su ejecución y aprobación de resultados, antes de acreditar rendimiento.
+- [ ] Confirmar P04, P09, P10, P24, P25 y el esquema de §6.
 - [ ] `verify_snapshot(SNAP-0001)` exit 0; hashes idénticos a D4-CLOSE.
 - [ ] P30–P32 con las formas exactas del piloto.
 - [ ] `trials_accounting(EID, ["A","B","C","D"])` reproduce `N_pre = 12` con el registro real.
@@ -229,7 +246,7 @@ Los pares del piloto (`EXP-0002/A..D`) son distintos de los de EXP-0001 y no se 
 
 | Criterio | Resumen | Situación |
 |---|---|---|
-| AC-017-10 | No preregistrar el piloto hasta (a) D1, (b) D3/I1, (c) D4/I2 | (a), (b), (c) cumplidas; D5/D7 autorizadas (DEC-029). Faltan los PENDIENTES (incluido D6) y la autorización de congelación. `blocked_by` desactualizado (§2). |
+| AC-017-10 | No preregistrar el piloto hasta (a) D1, (b) D3/I1, (c) D4/I2 | (a), (b), (c) cumplidas; D5/D7 autorizadas (DEC-029); D6 resuelta (DEC-030). Faltan las confirmaciones de §8.1, FEAT-020 y la autorización de congelación. `blocked_by` desactualizado (§2). |
 | AC-017-11 | Backtest piloto reproducible solo sobre Train, no confirmatorio, contabilizado; requiere O3/O4 | O3/O4 cumplidas. Diseño conforme (P29–P32). Ejecución: WP-2. |
 | AC-020-8 | Piloto TF H4 como estrategia RESEARCH usable en backtest, no elegible en Paper/Live | Definido aquí; **no implementado**. No satisfecho. |
 
@@ -246,7 +263,7 @@ Los pares del piloto (`EXP-0002/A..D`) son distintos de los de EXP-0001 y no se 
 
 ## 12. Fuera de alcance
 
-Congelación, hashes definitivos, creación de EXP-0002, implementación de FEAT-020, backtests, Walk-Forward, OOS, LOCKBOX, evaluaciones reales, preregistro confirmatorio, frontera `B`, D6, FX histórico o en tiempo real, pares adicionales, gasto de IA, Paper, Live, órdenes reales, credenciales privadas, cambios en `implementation/`, `feature_list.json`, contrato, gates o estados de FEAT, commit y push.
+Congelación, hashes definitivos, creación de EXP-0002, implementación de FEAT-020, backtests, Walk-Forward, OOS, LOCKBOX, evaluaciones reales, preregistro confirmatorio, frontera `B` y longitudes de ventana, FX histórico o en tiempo real, pares adicionales, gasto de IA, Paper, Live, órdenes reales, credenciales privadas, cambios en `implementation/`, `feature_list.json`, contrato, gates o estados de FEAT, commit y push.
 
 ---
 
