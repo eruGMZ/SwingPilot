@@ -199,8 +199,12 @@ def test_import_and_constructor_do_not_create_default_root(tmp_path):
     PreregistrationStore(tmp_path / "x")
     assert not (tmp_path / "x").exists()
     assert ps.DEFAULT_ROOT.name == "preregistrations" and ps.DEFAULT_ROOT.parent.name == "research"
+    # El almacén real puede existir (EXP-0002, DEC-032): el constructor no debe crearlo ni modificarlo.
+    def _state(root):
+        return sorted(str(p.relative_to(root)) for p in root.rglob("*")) if root.exists() else None
+    before = _state(ps.DEFAULT_ROOT)
     PreregistrationStore(ps.DEFAULT_ROOT)
-    assert not ps.DEFAULT_ROOT.exists()
+    assert _state(ps.DEFAULT_ROOT) == before
 
 
 # --- fallos inyectados -----------------------------------------------------------------------

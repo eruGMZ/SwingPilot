@@ -2290,3 +2290,15 @@ Condiciones del propietario:
 - **QA independiente (Opus decision manager):** dos rondas CONFORME CON OBSERVACIONES. Evidencia: 1939 passed; validadores 0; mutaciones clave detectadas.
 - **Decisión del propietario:** FEAT-020 (AC-020-8) y `stop_distance` **ACEPTADOS**; siembra de Wilder (ATR/ADX) con el primer valor, declarada. `feature_list.json` y estados de FEAT sin cambios.
 - **Siguiente:** confirmar `strategy_id`/versión; autorización expresa de congelación del piloto (EXP-0002, `config_sha256` definitivos); después, WP-2 (evaluación de Train) con autorización separada.
+
+---
+
+## 2026-12-03 | FASE 2 / IMPL-3 (WP-1) | DEC-032: conciliación FEAT-020/017, strategy_id y congelación de EXP-0002 | COMPLETADO
+
+**Actividad:** decisiones del propietario (DEC-032): `feature_list.json` v1.27.2 (vacía `blocked_by` de FEAT-017/AC-017-10 y FEAT-020/AC-020-8; evidencia AC-020-8; ningún status cambia); `strategy_id` `TF_H4_<A–D>` versión `0.1.0` confirmados; congelación autorizada. Congelación ejecutada por «Sonnet implementer» (pasos 4–8 de §8 del borrador WP-1) y revisada por el Orquestador.
+
+**Resultado:** EXP-0002 PREREGISTERED (TRADE_RATE_PILOT). Preregistro `research/preregistrations/EXP-0002/20e6be1881ec7372b285e4f4c38364aad928045bb67e2bbc73d83f5b70daee9c.json` (hash del archivo = nombre; ET-1 superado; `verify_cited` OK). `config_sha256`: A `86caa6cd…2d99`, B `c65dbfa9…eba0`, C `eb243865…1b4d`, D `d8b7470a…7ca7`. `trials_accounting`: H_doc 4, H_bound 4, E 0, nuevas 4, `N_pre = 12`; `candidate_selection_rule` PRIMARY A. `verify_snapshot(SNAP-0001)` exit 0 antes y después; hashes idénticos a D4-CLOSE. Revisión del Orquestador: configuraciones = DEC-029 p.2; costes = P19–P21; `data_split` TRAIN_ONLY; convención de Wilder declarada. Tres pruebas fijaban el estado previo del repositorio (hash del registro; inexistencia del almacén real); se ajustan para comprobar invariancia antes/después, sin perder su intención. `pytest tests/unit tests/security` → 1940 passed; validadores exit 0. Sin velas cargadas, backtest, WF, OOS, LOCKBOX ni gasto de IA.
+
+**Nota para WP-2:** pasar a O3 exactamente el dict `costs` congelado (comparación por JSON canónico).
+
+**Archivos:** `docs/decisions/DEC-032_*.md`; `feature_list.json`; `research/experiments/registry.jsonl`; `research/preregistrations/EXP-0002/`; `harness/plans/WP-1_TF_H4_preregistro_borrador.md` §9; `tests/unit/test_d4_obs_fix.py`; `tests/unit/test_prereg_store.py`; `tests/unit/test_cr023_b3_preregistration.py`; `session-handoff.md`; `progress.md`.

@@ -1,5 +1,15 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-03) — EXP-0002 PREREGISTERED (DEC-032); WP-2 pendiente de autorización
+
+**Base:** commit de DEC-032 sobre `e766e7d` (sin push; comprobar con `git log -1`).
+**Hecho:** DEC-032: `feature_list.json` v1.27.2 (blocked_by conciliados, sin cambio de status); `strategy_id` `TF_H4_<A–D>` v`0.1.0`; EXP-0002 congelado y PREREGISTERED (sha256 `20e6be18…daee9c`, `N_pre = 12`, PRIMARY A). 1940 pruebas OK. Detalle en `progress.md`.
+**Estado:** contrato v1.14; FEAT-015/016 DONE; FEAT-017..022 IN_PROGRESS; G0–G4 PASS (G4 alcance IMPL-1/2); G5–G7 PENDING.
+**Siguiente acción:** el propietario revisa el preregistro congelado y decide WP-2 (backtest Train A–D + Walk-Forward Train+Val de FEAT-017; plan P6). Resto de IMPL-3: FEAT-018 (parámetros con Train o UNCLASSIFIED), AC-020-2 CR-023/025 verificación, QA y cierre de FEAT-019/021/022, G4 alcance IMPL-3.
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-03) — FEAT-020 aceptada; piloto TF H4 listo para congelación (commit, sin push)
 
 **Base:** comprobar con `git log -1` y `git status -sb` (commit FEAT-020 sobre `932b77e`).

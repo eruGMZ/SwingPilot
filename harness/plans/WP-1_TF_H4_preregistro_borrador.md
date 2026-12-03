@@ -233,14 +233,14 @@ No se fijan ahora: `L_oos`, `L_lb`, `B` (dependen de `r`). Requerirían CR o dec
 - [x] D5 y D7 autorizadas como decisiones (DEC-029 p.6–7).
 - [x] D6 y los PENDIENTES de DEC-029 p.8 resueltos (DEC-030).
 - [x] Plan P6 aprobado (DEC-030 A); su ejecución y aprobación de resultados, antes de acreditar rendimiento.
-- [ ] Confirmar P04, P09, P10, P24, P25 y el esquema de §6.
-- [ ] `verify_snapshot(SNAP-0001)` exit 0; hashes idénticos a D4-CLOSE.
-- [ ] P30–P32 con las formas exactas del piloto.
-- [ ] `trials_accounting(EID, ["A","B","C","D"])` reproduce `N_pre = 12` con el registro real.
-- [ ] `config_sha256` calculados sobre el contenido final; `execution_model`/`costs` = P19–P21.
-- [ ] Estrategia TF H4 (FEAT-020) implementada, sin look-ahead, con QA independiente.
-- [ ] Antecedentes e inventario de exposición (§5.6) en `limitations`; exclusión de FX declarada.
-- [ ] Sin acceso a Validation, OOS, LOCKBOX, credenciales privadas ni IA.
+- [x] Confirmar P04, P09, P10, P24, P25 y el esquema de §6. — DEC-031 §1; contenido = `tf_h4.build_config` (EXP-0002 `entry_rules`/`exit_rules`/`model_config.configurations`).
+- [x] `verify_snapshot(SNAP-0001)` exit 0; hashes idénticos a D4-CLOSE. — 2026-12-03, antes y después de congelar: `train_val` `f06edf64…9c86`, manifiesto `a61d8a61…ef78`; vinculados en `snapshot` con `exclusion_binding`.
+- [x] P30–P32 con las formas exactas del piloto. — `boundary.PILOT_BOUNDARY`, `PILOT_RATE`, `PILOT_MIN_HISTORY`; `trade_rate_source = "train_only"`; `independence_error` sin error.
+- [x] `trials_accounting(EID, ["A","B","C","D"])` reproduce `N_pre = 12` con el registro real. — H_doc 4, H_bound 4, E 0, planned_new 4; recalculado por el registro en la transición PREREGISTERED (ET-1 PASS, SHA `20e6be18…ee9c`).
+- [x] `config_sha256` calculados sobre el contenido final; `execution_model`/`costs` = P19–P21. — A `86caa6cd…2d99`, B `c65dbfa9…eba0`, C `eb243865…1b4d`, D `d8b7470a…7ca7`; `execution_model` = `asdict(ExecutionModel())` (0.001/0.001); `costs` = comisión `max(real, 0.001)` por lado, slippage 0.001 adverso.
+- [x] Estrategia TF H4 (FEAT-020) implementada, sin look-ahead, con QA independiente. — DEC-031 anexo de aceptación; `strategy_id` `TF_H4_A..D`, versión 0.1.0 (DEC-032 §2).
+- [x] Antecedentes e inventario de exposición (§5.6) en `limitations`; exclusión de FX declarada. — `antecedents` = EXP-0001, ANT-MR-H1; R1–R6 en `limitations`; FX en `universe` y `limitations`.
+- [x] Sin acceso a Validation, OOS, LOCKBOX, credenciales privadas ni IA. — Solo se hashearon los archivos en `verify_snapshot`; no se cargaron velas ni se ejecutó ningún backtest/WF.
 
 ## 10. Contraste con AC-017-10 y AC-020-8
 

@@ -490,8 +490,13 @@ def test_freeze_requires_each_new_field(field):
 def test_freeze_is_pure_and_does_not_create_the_store(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     from swingpilot.research import prereg_store
+    root = prereg_store.DEFAULT_ROOT
+    # El almacén real puede existir (EXP-0002, DEC-032): freeze() no debe crearlo ni escribir en él.
+    def _state():
+        return sorted(str(p.relative_to(root)) for p in root.rglob("*")) if root.exists() else None
+    before = _state()
     freeze(pure())
-    assert not prereg_store.DEFAULT_ROOT.exists() and list(tmp_path.iterdir()) == []
+    assert _state() == before and list(tmp_path.iterdir()) == []
 
 
 # ====================================================================================================

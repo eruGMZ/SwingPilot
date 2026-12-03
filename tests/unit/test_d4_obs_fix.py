@@ -140,7 +140,9 @@ def test_rejections_do_not_retry_and_success_is_silent(tmp_path, capsys):
 
 
 def test_authorization_refusal_unchanged_and_no_registry_touch(monkeypatch):
-    assert D4.main(["--id", "SNAP-0001"]) == D4.EXIT_REFUSED
-    reg = Path(__file__).resolve().parents[2] / "research" / "experiments" / "registry.jsonl"
     import hashlib
-    assert hashlib.sha256(reg.read_bytes()).hexdigest() == "07efad206971a8efd0467f94961268bf6b04ba4391cc22610387bb4cec665e4b"
+    reg = Path(__file__).resolve().parents[2] / "research" / "experiments" / "registry.jsonl"
+    before = hashlib.sha256(reg.read_bytes()).hexdigest()
+    assert D4.main(["--id", "SNAP-0001"]) == D4.EXIT_REFUSED
+    # El rechazo no toca el registro (la línea base cambia con cada experimento autorizado, p. ej. EXP-0002, DEC-032).
+    assert hashlib.sha256(reg.read_bytes()).hexdigest() == before
