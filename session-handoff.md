@@ -1,12 +1,13 @@
 # session-handoff.md — SwingPilot Harness
 
-## PUNTO DE REANUDACIÓN (2026-12-03) — IMPL-4 EN CURSO (DEC-038); siguiente: FEAT-023 + FEAT-025
+## PUNTO DE REANUDACIÓN (2026-12-03) — IMPL-4 EN CURSO (DEC-038); FEAT-023/025 DONE; siguiente: FEAT-024
 
 **Base:** commit de DEC-038 (sin push; comprobar con `git log -1` y `git status -sb`).
 **Hecho:** Q48–Q57 resueltas (DEC-038; todas las recomendaciones, Q52 = B). FEAT-023..028 registradas PENDING en `feature_list.json` v1.29.0. FEAT-002/010 DONE por conciliación. Inicio de IMPL-4 autorizado.
 **Condiciones:** sin corridas LLM reales; sin bot real de Telegram sin línea de DEC; sin Binance privado, órdenes, Paper ni Live; sin push; el implementador no hace commit; DONE solo tras QA independiente.
 **Abierto:** CONF-012 (RISK_REQUIRES_REVIEW, regla provisional: no se emite en v1).
-**Siguiente acción:** implementar FEAT-023 + FEAT-025 (plan §5 paso 3).
+**Hecho después:** FEAT-023 + FEAT-025 DONE (2076 passed, 5 skipped); obligaciones en `feature_list.json` (`obligations` de FEAT-023/025).
+**Siguiente acción:** FEAT-024 (plan §5 paso 4).
 
 ---
 

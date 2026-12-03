@@ -2364,3 +2364,14 @@ Condiciones del propietario:
 **Siguiente:** FEAT-023 + FEAT-025 («Sonnet implementer»), QA independiente («Opus decision manager»).
 
 **Archivos:** `docs/decisions/DEC-038_plan-impl4-integracion-riesgo.md`; `feature_list.json`; `harness/plans/IMPL-4_plan.md`; `implementation/conflict_register.md`; `session-handoff.md`; `progress.md`.
+
+---
+
+## 2026-12-03 | FASE 2 / IMPL-4 | FEAT-023 + FEAT-025 DONE | EN CURSO
+
+**Actividad:** «Sonnet implementer» implementa `src/swingpilot/risk/` (AccountState con guarda modo ↔ fuente, RiskManager con las 14 verificaciones, sizing Decimal, reducción por saldo, auditoría §6 append-only, contrato sintético) y la matriz TC-RM. QA independiente («Opus decision manager»): NO CONFORME por G1 (aprobación sin auditoría con `audit_store=None`); corregidos G1, O1, O2, O3; el Lead verifica las correcciones y AC-025-3 (TC-RM-13 → PENDIENTE FEAT-024).
+
+**Resultado:** `pytest -q tests/unit tests/security tests/integration` → 2076 passed, 5 skipped. FEAT-023 y FEAT-025 DONE (`feature_list.json` v1.30.0) con obligaciones registradas para FEAT-024/026/IMPL-5.
+
+**Siguiente:** FEAT-024 (estados, bloqueos, modo seguro; control previo a la Fase 3 según Q56).
+
