@@ -26,7 +26,9 @@ from swingpilot.security.startup import MODES
 _EXIT_TYPES = ("STOP_LOSS", "TRAILING_STOP", "TARGET_PRICE")
 _EXIT_FIELDS = ("type", "trigger_condition", "execution_method", "failure_procedure")
 _LOCK_INVARIANT = {"MONTHLY_DRAWDOWN_LOCK": "INV-002", "MONTHLY_TRADE_LIMIT_LOCK": "INV-010",
-                   "LOSS_STREAK_LOCK": "INV-011"}  # el primer bloqueo activo fija el invariante
+                   "LOSS_STREAK_LOCK": "INV-011", "DATA_UNAVAILABLE": "INV-012", "EXCHANGE_DESYNC": "INV-012",
+                   "MANUAL_REVIEW": "INV-012", "SAFE_MODE": "INV-012"}
+# El primer bloqueo activo fija el invariante; bloqueo desconocido → INV-012 (REQ-G-029, 037 regla 3, 038).
 _PROPOSAL_FIELDS = ("proposal_id", "correlation_id", "schema_version", "timestamp_utc", "asset",
                     "direction", "entry_price_target", "stop_loss_price", "strategy_id",
                     "strategy_version", "exit_mechanism")
@@ -266,7 +268,7 @@ class RiskManager:
             raise _Reject(11, "INV-012", "FAIL_CLOSED: conjunto de bloqueos no verificable", fail_closed=True)
         ctx.locks = list(locks)
         if locks:
-            raise _Reject(11, _LOCK_INVARIANT.get(locks[0], "INV-011"), f"bloqueos activos: {', '.join(locks)}",
+            raise _Reject(11, _LOCK_INVARIANT.get(locks[0], "INV-012"), f"bloqueos activos: {', '.join(locks)}",
                           {"limit": 0, "actual": len(locks)})
 
         # 12. Mecanismo de salida verificable

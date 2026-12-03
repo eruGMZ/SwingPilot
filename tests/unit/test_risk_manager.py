@@ -306,7 +306,7 @@ def test_first_failing_check_wins():
 
 @pytest.mark.parametrize("lock,inv", [("MONTHLY_DRAWDOWN_LOCK", "INV-002"),
                                       ("MONTHLY_TRADE_LIMIT_LOCK", "INV-010"),
-                                      ("LOSS_STREAK_LOCK", "INV-011"), ("OTRO_LOCK", "INV-011")])
+                                      ("LOSS_STREAK_LOCK", "INV-011"), ("OTRO_LOCK", "INV-012")])
 def test_lock_invariant_mapped_from_lock_type(lock, inv):  # O2
     out = rm(locks=[lock]).evaluate(proposal())
     rejected(out, 11, inv)

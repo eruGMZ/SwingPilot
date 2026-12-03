@@ -2375,3 +2375,13 @@ Condiciones del propietario:
 
 **Siguiente:** FEAT-024 (estados, bloqueos, modo seguro; control previo a la Fase 3 según Q56).
 
+---
+
+## 2026-12-03 | FASE 2 / IMPL-4 | FEAT-024 DONE; DEC-039 | EN CURSO
+
+**Actividad:** «Sonnet implementer» implementa `src/swingpilot/risk/states.py` (RiskStateMachine: causas coexistentes, bloqueos de drawdown, racha y límite mensual, DATA_UNAVAILABLE/EXCHANGE_DESYNC/MANUAL_REVIEW, modo seguro al arrancar, estado SQLite durable, reloj inyectable) y conecta el control previo a la Fase 3 en PAPER/LIVE (`engines/cycle.py`). QA independiente: NO CONFORME por G1 (invariante de bloqueos de Fail-Closed) y G2 (ventana abierta sin estado del Risk Manager); corregidos junto con las observaciones. El propietario resuelve la liberación de DATA_UNAVAILABLE/EXCHANGE_DESYNC (DEC-039, opción B).
+
+**Resultado:** `pytest -q tests/unit tests/security tests/integration` → 2117 passed, 5 skipped. FEAT-024 DONE (`feature_list.json` v1.31.0) con obligaciones para FEAT-026/027/028/IMPL-5.
+
+**Siguiente:** FEAT-026 (operación hasta AUTHORIZED, backend de autorización, puerta de ejecución).
+

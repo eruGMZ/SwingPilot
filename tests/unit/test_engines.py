@@ -574,11 +574,18 @@ def synth_from_candidate(inp):
     return synthesis(ids, "TRADE_PROPOSAL", tp)
 
 
+class OpenRiskStates:
+    """Doble explícito: estado del Risk Manager sin bloqueos (FEAT-024; PAPER/LIVE exigen uno)."""
+
+    def pre_phase3_block(self):
+        return None
+
+
 def build_cycle(tmp_path, regs, strategies, synth=synth_from_candidate):
     store = EventStore(tmp_path / "audit.db")
     client = RoutingClient(decision_synthesis=synth)
     cyc = DecisionCycle(RegimeEngine(), MLEngine(regs[1]), StrategyEngine(strategies), orch(client, store), store,
-                        bars_per_timeframe=30)
+                        bars_per_timeframe=30, risk_states=OpenRiskStates())
     return cyc, client, store
 
 

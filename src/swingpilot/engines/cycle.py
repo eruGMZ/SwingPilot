@@ -64,12 +64,15 @@ def market_context(market: MarketInput, *, bars_per_timeframe: int,
 class DecisionCycle:
     def __init__(self, regime: RegimeEngine, ml: MLEngine, strategy: StrategyEngine,
                  orchestrator: AIOrchestrator, store: EventStore, *, bars_per_timeframe: int,
-                 indicators: Callable[[MarketInput], dict] | None = None):
+                 indicators: Callable[[MarketInput], dict] | None = None, risk_states=None):
+        """`risk_states` (RiskStateMachine, FEAT-024): en PAPER y LIVE su conjunto de bloqueos rige el
+        control previo a la Fase 3 (REQ-G-096 (3), DEC-038 Q56); en RESEARCH no se consulta."""
         if orchestrator._store is not store:
             raise ValueError("el orquestador debe registrar en el mismo EventStore que el ciclo")
         self.regime, self.ml, self.strategy, self.orch, self.store = regime, ml, strategy, orchestrator, store
         self.bars_per_timeframe = bars_per_timeframe
         self.indicators = indicators
+        self.risk_states = risk_states
 
     def _record(self, rep: CycleReport, *msgs: dict) -> None:
         for m in msgs:
@@ -94,6 +97,13 @@ class DecisionCycle:
         e2, rep.regime_state = self.regime.run(e1, market, regime_state)
         e3 = self.ml.run(e1, market)
         self._record(rep, e2, e3)
+        if block is None and mode in ("PAPER", "LIVE") and self.risk_states is None:
+            block = "DATA_UNAVAILABLE"             # sin estado del Risk Manager no hay ventana abierta
+        elif block is None and mode in ("PAPER", "LIVE"):
+            try:
+                block = self.risk_states.pre_phase3_block()
+            except Exception:                      # estado no verificable → Fail-Closed (INV-012)
+                block = "DATA_UNAVAILABLE"
         phase2 = self.strategy.run(e2, e3, market, mode=mode, block=block, position=position)
         self._record(rep, *phase2)
         e4 = phase2[-1]
@@ -156,7 +166,7 @@ def run_ledger_gated_cycle(*, run_ref: str, ledger: LLMRunLedger, monthly_budget
                            redact: Callable[[str], str] | None = None,
                            decisions_dir: Path = REPO_DECISIONS_DIR, block: str | None = None,
                            position: OpenPosition | None = None, regime_state: RegimeState = RegimeState(),
-                           macro_context: dict | None = None) -> CycleReport:
+                           macro_context: dict | None = None, risk_states=None) -> CycleReport:
     """Única vía de una corrida REAL con LLM del ciclo E1..E9 (FEAT-022 AC-022-6; DEC-035 §2).
 
     1. Petición explícita del propietario por corrida: `run_ref` debe constar en docs/decisions como
@@ -186,7 +196,7 @@ def run_ledger_gated_cycle(*, run_ref: str, ledger: LLMRunLedger, monthly_budget
 
     orch = AIOrchestrator(adapter, store, precheck=precheck, redact=redact, cycle_gate=gate)
     cyc = DecisionCycle(regime, ml, strategy, orch, store, bars_per_timeframe=bars_per_timeframe,
-                        indicators=indicators)
+                        indicators=indicators, risk_states=risk_states)
     try:
         rep = cyc.run(market, mode=mode, block=block, position=position, regime_state=regime_state,
                       macro_context=macro_context)
