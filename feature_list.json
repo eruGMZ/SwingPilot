@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.27.6",
+    "version": "1.28.0",
     "phase": "FASE 2",
-    "status": "IMPL-3_EN_CURSO",
+    "status": "IMPL-3_CERRADA",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad).",
     "last_updated": "2026-12-03",
-    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia. v1.27.5 (DEC-035 anexo, 2026-12-03): conciliaciones QAC-02..06 de la QA consolidada de cierre; ningún status cambia. v1.27.6 (DEC-036, 2026-12-03): evidencia de AC-022-6 (libro, QA, corrida real FEAT022-R1 USD 0.033); ningún status cambia."
+    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia. v1.27.5 (DEC-035 anexo, 2026-12-03): conciliaciones QAC-02..06 de la QA consolidada de cierre; ningún status cambia. v1.27.6 (DEC-036, 2026-12-03): evidencia de AC-022-6 (libro, QA, corrida real FEAT022-R1 USD 0.033); ningún status cambia. v1.28.0 (DEC-037, 2026-12-03): IMPL-3 CERRADA; FEAT-017..022 IN_PROGRESS → DONE; G4 PASS con alcance IMPL-1..3; correcciones O-G4-1/2/4."
   },
   "features": [
     {
@@ -1861,7 +1861,7 @@
         "tests/unit/test_qa_cr020_02.py"
       ],
       "implementation_paths_note": "partitions.py se comparte con FEAT-015 (cargador con puerta de CR-020, A2, QA-CR020-01 y CR-021); su inclusión aquí es trazabilidad y no reabre FEAT-015 (QA-CR020-06, 2026-11-24)",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "evidence": {
         "command": ".venv/bin/pytest -q tests/unit/test_research.py",
         "executed_at": "2026-11-20T02:39Z",
@@ -2251,8 +2251,14 @@
       "closure_reconciliation": {
         "date": "2026-12-03",
         "decision": "DEC-035",
-        "note": "Conciliación 2026-12-03 (DEC-035): implementado y commiteado — CR-023 (2b825b0, e908472, 804880a, 8a50604, a762f72, 8629d0f, c666cae), CR-024 (0f2185c), CR-025 (B8 eb034dc; B9/ET-10 37eb08a); correcciones QA-FINAL-R1 y cierre de D3 en d6830a3 (QA-FINAL-R1 aceptada por el propietario 2026-11-27; su informe original no consta en el repositorio). La verificación de registro por criterio es la QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE.",
-        "verification": "QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md, 2026-12-03, HEAD 73975cf): CONFORME CON OBSERVACIONES; la nota «implementación y verificación independiente PENDIENTES» de CR-023/024/025 queda superada (QAC-04)."
+        "note": "Conciliación 2026-12-03 (DEC-035): implementado y commiteado — CR-023 (2b825b0, e908472, 804880a, 8a50604, a762f72, 8629d0f, c666cae), CR-024 (0f2185c), CR-025 (B8 eb034dc; B9/ET-10 37eb08a); correcciones QA-FINAL-R1 y cierre de D3 en d6830a3 (QA-FINAL-R1 aceptada por el propietario 2026-11-27; su informe original no consta en el repositorio). La verificación de registro por criterio es la QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), REALIZADA (CONFORME CON OBSERVACIONES).",
+        "verification": "QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md) CONFORME CON OBSERVACIONES; G4 IMPL-1..3 PASS CON OBSERVACIONES (harness/verification/IMPL-3_G4_reevaluacion.md)"
+      },
+      "closure": {
+        "date": "2026-12-03",
+        "decision": "DEC-037",
+        "approval": "Propietario, 2026-12-03: «Approve IMPL-3 closure»",
+        "final_suite": "pytest tests/unit tests/security tests/integration → 2002 passed, 5 skipped (b50ef83, archivo limpio); los recuentos anteriores en evidence son históricos"
       }
     },
     {
@@ -2291,7 +2297,7 @@
         "tests/security/test_impl3_isolation.py",
         "tests/unit/test_engines.py"
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "evidence": {
         "engines_command": ".venv/bin/pytest -q tests/unit/test_engines.py",
         "engines_executed_at": "2026-11-20",
@@ -2321,8 +2327,15 @@
       "closure_reconciliation": {
         "date": "2026-12-03",
         "decision": "DEC-035",
-        "note": "Criterios definitivos (DEC-035 §3.1). Verificación de registro por criterio: QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE.",
-        "scope_cut": "DEC-035 §1 y anexo p.5: cierre con UNCLASSIFIED; diferidos como deuda de v1 la implementación del clasificador de volatilidad D1, su prueba de truncado y la justificación con Train de sus parámetros (AC-018-2, parte de parámetros; AC-018-4, truncado; AC-018-6)."
+        "note": "Criterios definitivos (DEC-035 §3.1). Verificación de registro por criterio: QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), REALIZADA (CONFORME CON OBSERVACIONES).",
+        "scope_cut": "DEC-035 §1 y anexo p.5: cierre con UNCLASSIFIED; diferidos como deuda de v1 la implementación del clasificador de volatilidad D1, su prueba de truncado y la justificación con Train de sus parámetros (AC-018-2, parte de parámetros; AC-018-4, truncado; AC-018-6).",
+        "verification": "QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md) CONFORME CON OBSERVACIONES; G4 IMPL-1..3 PASS CON OBSERVACIONES (harness/verification/IMPL-3_G4_reevaluacion.md)"
+      },
+      "closure": {
+        "date": "2026-12-03",
+        "decision": "DEC-037",
+        "approval": "Propietario, 2026-12-03: «Approve IMPL-3 closure»",
+        "final_suite": "pytest tests/unit tests/security tests/integration → 2002 passed, 5 skipped (b50ef83, archivo limpio); los recuentos anteriores en evidence son históricos"
       }
     },
     {
@@ -2368,7 +2381,7 @@
         "tests/unit/test_engines.py",
         "tests/unit/test_ml_registry.py"
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "evidence": {
         "command": ".venv/bin/pytest -q tests/unit/test_ml_registry.py",
         "executed_at": "2026-11-20T02:39Z",
@@ -2428,8 +2441,14 @@
       "closure_reconciliation": {
         "date": "2026-12-03",
         "decision": "DEC-035",
-        "note": "Conciliación 2026-12-03 (DEC-035): implementado y commiteado — CR-023 (2b825b0, e908472, 804880a, 8a50604, a762f72, 8629d0f, c666cae), CR-024 (0f2185c), CR-025 (B8 eb034dc; B9/ET-10 37eb08a); correcciones QA-FINAL-R1 y cierre de D3 en d6830a3 (QA-FINAL-R1 aceptada por el propietario 2026-11-27; su informe original no consta en el repositorio). La verificación de registro por criterio es la QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE.",
-        "verification": "QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md, 2026-12-03, HEAD 73975cf): CONFORME CON OBSERVACIONES; la nota «implementación y verificación independiente PENDIENTES» de CR-023/024/025 queda superada (QAC-04)."
+        "note": "Conciliación 2026-12-03 (DEC-035): implementado y commiteado — CR-023 (2b825b0, e908472, 804880a, 8a50604, a762f72, 8629d0f, c666cae), CR-024 (0f2185c), CR-025 (B8 eb034dc; B9/ET-10 37eb08a); correcciones QA-FINAL-R1 y cierre de D3 en d6830a3 (QA-FINAL-R1 aceptada por el propietario 2026-11-27; su informe original no consta en el repositorio). La verificación de registro por criterio es la QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), REALIZADA (CONFORME CON OBSERVACIONES).",
+        "verification": "QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md) CONFORME CON OBSERVACIONES; G4 IMPL-1..3 PASS CON OBSERVACIONES (harness/verification/IMPL-3_G4_reevaluacion.md)"
+      },
+      "closure": {
+        "date": "2026-12-03",
+        "decision": "DEC-037",
+        "approval": "Propietario, 2026-12-03: «Approve IMPL-3 closure»",
+        "final_suite": "pytest tests/unit tests/security tests/integration → 2002 passed, 5 skipped (b50ef83, archivo limpio); los recuentos anteriores en evidence son históricos"
       }
     },
     {
@@ -2481,7 +2500,7 @@
         "tests/security/test_impl3_isolation.py",
         "tests/unit/test_engines.py"
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "evidence": {
         "engines_command": ".venv/bin/pytest -q tests/unit/test_engines.py",
         "engines_executed_at": "2026-11-20",
@@ -2523,8 +2542,14 @@
       "closure_reconciliation": {
         "date": "2026-12-03",
         "decision": "DEC-035",
-        "note": "Conciliación 2026-12-03 (DEC-035): implementado y commiteado — CR-023 (2b825b0, e908472, 804880a, 8a50604, a762f72, 8629d0f, c666cae), CR-024 (0f2185c), CR-025 (B8 eb034dc; B9/ET-10 37eb08a); correcciones QA-FINAL-R1 y cierre de D3 en d6830a3 (QA-FINAL-R1 aceptada por el propietario 2026-11-27; su informe original no consta en el repositorio). La verificación de registro por criterio es la QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE.",
-        "verification": "QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md, 2026-12-03, HEAD 73975cf): CONFORME CON OBSERVACIONES; la nota «implementación y verificación independiente PENDIENTES» de CR-023/024/025 queda superada (QAC-04)."
+        "note": "Conciliación 2026-12-03 (DEC-035): implementado y commiteado — CR-023 (2b825b0, e908472, 804880a, 8a50604, a762f72, 8629d0f, c666cae), CR-024 (0f2185c), CR-025 (B8 eb034dc; B9/ET-10 37eb08a); correcciones QA-FINAL-R1 y cierre de D3 en d6830a3 (QA-FINAL-R1 aceptada por el propietario 2026-11-27; su informe original no consta en el repositorio). La verificación de registro por criterio es la QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), REALIZADA (CONFORME CON OBSERVACIONES).",
+        "verification": "QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md) CONFORME CON OBSERVACIONES; G4 IMPL-1..3 PASS CON OBSERVACIONES (harness/verification/IMPL-3_G4_reevaluacion.md)"
+      },
+      "closure": {
+        "date": "2026-12-03",
+        "decision": "DEC-037",
+        "approval": "Propietario, 2026-12-03: «Approve IMPL-3 closure»",
+        "final_suite": "pytest tests/unit tests/security tests/integration → 2002 passed, 5 skipped (b50ef83, archivo limpio); los recuentos anteriores en evidence son históricos"
       }
     },
     {
@@ -2567,7 +2592,7 @@
         "tests/security/test_impl3_isolation.py",
         "tests/unit/test_engines.py"
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "evidence": {
         "engines_command": ".venv/bin/pytest -q tests/unit/test_engines.py",
         "engines_executed_at": "2026-11-20",
@@ -2581,7 +2606,7 @@
           "AC-021-5"
         ],
         "engines_pending": [],
-        "qa": "QA independiente focalizada (harness/verification/IMPL-3_QA_engines.md, 2026-11-20). Correcciones aprobadas (QA3E-02..06 y 10, commit bca19fc). QA3E-01 corregido con CR-019 (DEC-020), resuelto en sustancia según QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md, 2026-12-03, HEAD 73975cf): CONFORME CON OBSERVACIONES (§3 c; QAC-06); visto bueno del propietario con la aprobación de cierre de IMPL-3."
+        "qa": "QA independiente focalizada (harness/verification/IMPL-3_QA_engines.md, 2026-11-20). Correcciones aprobadas (QA3E-02..06 y 10, commit bca19fc). QA3E-01 corregido con CR-019 (DEC-020), resuelto en sustancia según QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md, 2026-12-03, HEAD 73975cf): CONFORME CON OBSERVACIONES (§3 c; QAC-06); visto bueno del propietario con la aprobación de cierre de IMPL-3. Visto bueno del propietario a QA3E-01: DEC-037."
       },
       "inherited_from_impl2": [
         "Decision Synthesis y su contrato §3.3 (FEAT-012)"
@@ -2599,7 +2624,14 @@
       "closure_reconciliation": {
         "date": "2026-12-03",
         "decision": "DEC-035",
-        "note": "Criterios definitivos (DEC-035 §3.1). Verificación de registro por criterio: QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE."
+        "note": "Criterios definitivos (DEC-035 §3.1). Verificación de registro por criterio: QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), REALIZADA (CONFORME CON OBSERVACIONES).",
+        "verification": "QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md) CONFORME CON OBSERVACIONES; G4 IMPL-1..3 PASS CON OBSERVACIONES (harness/verification/IMPL-3_G4_reevaluacion.md)"
+      },
+      "closure": {
+        "date": "2026-12-03",
+        "decision": "DEC-037",
+        "approval": "Propietario, 2026-12-03: «Approve IMPL-3 closure»",
+        "final_suite": "pytest tests/unit tests/security tests/integration → 2002 passed, 5 skipped (b50ef83, archivo limpio); los recuentos anteriores en evidence son históricos"
       }
     },
     {
@@ -2642,7 +2674,7 @@
         "tests/security/test_impl3_isolation.py",
         "tests/unit/test_engines.py"
       ],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "evidence": {
         "engines_command": ".venv/bin/pytest -q tests/unit/test_engines.py",
         "engines_executed_at": "2026-11-20",
@@ -2655,7 +2687,7 @@
           "AC-022-4",
           "AC-022-5",
           "AC-022-7",
-          "AC-022-6 (DEC-035 §2 y anexo; DEC-036): libro src/swingpilot/ai/ledger.py (tope acumulado USD 0.50, aviso 0.40, reserva atómica por ciclo con peor caso, 8000 tokens solo en ruta controlada, OVERRUN, recuperación autorizada); tests/unit/test_feat022_llm_ledger.py; QA independiente harness/verification/IMPL-3_QA_AC-022-6.md (NO CONFORME → 3 correcciones → CONFORME CON OBSERVACIONES; O-D3-1/O-D3-2 antes de una segunda corrida). Corrida real única FEAT022-R1 (2026-12-03): 4 llamadas, USD 0.0329644 (reserva 0.3988682), E1..E9 encadenados, síntesis INSUFFICIENT_INFO → sin propuesta (Fail-Safe); tests/integration/results/FEAT-022_real_2026-12-03T191926Z.json"
+          "AC-022-6 (DEC-035 §2 y anexo; DEC-036): libro src/swingpilot/ai/ledger.py (tope acumulado USD 0.50, aviso 0.40, reserva atómica por ciclo con peor caso, 8000 tokens solo en ruta controlada, OVERRUN, recuperación autorizada); tests/unit/test_feat022_llm_ledger.py; QA independiente harness/verification/IMPL-3_QA_AC-022-6.md (NO CONFORME → 3 correcciones → CONFORME CON OBSERVACIONES; O-D3-1/O-D3-2 antes de una segunda corrida). Corrida real única FEAT022-R1 (2026-12-03): 4 llamadas, USD 0.0329644 (reserva 0.3988682), E1..E8 encadenados (sin E9: síntesis INSUFFICIENT_INFO → sin propuesta, Fail-Safe conforme a AC-022-1 «si hay candidato»; E9 acreditado por la prueba de integración con velas reales y fixtures) (Fail-Safe); tests/integration/results/FEAT-022_real_2026-12-03T191926Z.json"
         ],
         "engines_pending": [],
         "qa": "QA independiente focalizada (harness/verification/IMPL-3_QA_engines.md, 2026-11-20); correcciones QA3E aprobadas (commit bca19fc). QA3E-01 corregido con CR-019 (DEC-020), pendiente de revisión",
@@ -2673,9 +2705,7 @@
         "IMPL-5: cadena hasta ORDER_FILLED (TC-AC-03 completo)"
       ],
       "notes": "Las corridas reales con LLM tienen costo; tope propuesto en Q47.",
-      "blocked_by": [
-        "AC-022-6: corridas reales con LLM y reserva por ciclo (USD 0.50) no implementadas; solo a petición del propietario"
-      ],
+      "blocked_by": [],
       "acceptance_criteria_status": "DEFINITIVOS (aprobados por el propietario, DEC-035 §3.1, 2026-12-03; redacción vigente del contrato v1.14). Historial: DEFINITIVOS PROPUESTOS — pendientes de revisión del propietario (2026-11-20)",
       "authorization": {
         "authorized_by": "Propietario, 2026-11-20: «Autorizo iniciar el código de FEAT-018 a FEAT-022»",
@@ -2684,7 +2714,14 @@
       "closure_reconciliation": {
         "date": "2026-12-03",
         "decision": "DEC-035",
-        "note": "Criterios definitivos (DEC-035 §3.1). Verificación de registro por criterio: QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE."
+        "note": "Criterios definitivos (DEC-035 §3.1). Verificación de registro por criterio: QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), REALIZADA (CONFORME CON OBSERVACIONES).",
+        "verification": "QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md) CONFORME CON OBSERVACIONES; G4 IMPL-1..3 PASS CON OBSERVACIONES (harness/verification/IMPL-3_G4_reevaluacion.md)"
+      },
+      "closure": {
+        "date": "2026-12-03",
+        "decision": "DEC-037",
+        "approval": "Propietario, 2026-12-03: «Approve IMPL-3 closure»",
+        "final_suite": "pytest tests/unit tests/security tests/integration → 2002 passed, 5 skipped (b50ef83, archivo limpio); los recuentos anteriores en evidence son históricos"
       }
     }
   ],
@@ -2896,7 +2933,7 @@
     ]
   },
   "impl3_plan": {
-    "status": "IMPLEMENTACIÓN PARCIAL AUTORIZADA (DEC-018, 2026-11-20): FEAT-015, FEAT-016, FEAT-017 (infraestructura), FEAT-019 (infraestructura); FEAT-018/020/021/022 BLOQUEADAS",
+    "status": "CERRADA (DEC-037, 2026-12-03)",
     "proposed_at": "2026-11-20",
     "source": "architecture.md §7 fila 3; requirements.md REQ-G-070..073, REQ-G-092, REQ-G-097, REQ-G-100..109, REQ-G-142, Módulo 15 (P10..P17, P21..P23); data_flow.md §1, §3, §5; test_plan.md §5, §8.2, §8.3, §9; DEC-005, DEC-011, DEC-013; session-handoff.md (cierre IMPL-2)",
     "exit_criterion": "Las propuestas se relacionan con estrategias, inferencias y evidencia reproducible (architecture.md §7, fila 3)",
@@ -3000,6 +3037,38 @@
     "related_reports": [
       "harness/verification/IMPL-3_entorno_reproducibilidad.md",
       "harness/verification/IMPL-3_EXP-0001_procedencia.md"
+    ]
+  },
+  "impl3_exit_summary": {
+    "date": "2026-12-03",
+    "approval": "Propietario, 2026-12-03: «Approve IMPL-3 closure» (DEC-037)",
+    "statuses": {
+      "FEAT-015": "DONE",
+      "FEAT-016": "DONE",
+      "FEAT-017": "DONE",
+      "FEAT-018": "DONE",
+      "FEAT-019": "DONE",
+      "FEAT-020": "DONE",
+      "FEAT-021": "DONE",
+      "FEAT-022": "DONE"
+    },
+    "g4": "PASS CON OBSERVACIONES con alcance IMPL-1 + IMPL-2 + IMPL-3",
+    "qa": [
+      "harness/verification/IMPL-3_QA_cierre.md",
+      "harness/verification/IMPL-3_QA_AC-022-6.md",
+      "harness/verification/IMPL-3_G4_reevaluacion.md",
+      "harness/verification/WP-2_EXP-0002_informe_train.md"
+    ],
+    "pilot": "EXP-0002 REJECTED (DEC-034); r_A 3.15 op./mes (IC 2.77–3.57)",
+    "experiment_spent_usd": 0.0329644,
+    "debt": [
+      "FEAT-018: clasificador D1, truncado y parámetros con Train (DEC-035 §1)",
+      "O-D3-1/O-D3-2 antes de otra corrida LLM real",
+      "O-G4-3: E9 sobre salida real de Sonnet con propuesta no observada"
+    ],
+    "later_phases": [
+      "IMPL-4: estados reales del Risk Manager",
+      "IMPL-5: EvidenceProvider de producción; ejecución de salidas"
     ]
   }
 }

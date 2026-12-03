@@ -2326,3 +2326,15 @@ Condiciones del propietario:
 **Observaciones abiertas (antes de una segunda corrida):** O-D3-1 (HTTP 504 como timeout); O-D3-2 (cota de re-serialización para exponentes/±Infinity).
 
 **Siguiente:** reevaluación de G4 con alcance IMPL-3 por QA independiente; aprobación del cierre de IMPL-3 por el propietario (FEAT-017..022 → DONE).
+
+---
+
+## 2026-12-03 | FASE 2 / IMPL-3 | DEC-037: cierre de IMPL-3 | COMPLETADO
+
+**Actividad:** reevaluación independiente de G4 con alcance IMPL-1..3 («Opus decision manager», `harness/verification/IMPL-3_G4_reevaluacion.md`): **PASS CON OBSERVACIONES** (archivo limpio de `b50ef83`: 2002 passed, 5 skipped live opt-in; la corrida FEAT022-R1 con `INSUFFICIENT_INFO` es evidencia suficiente: AC-022-1 «si hay candidato»). Aprobación del propietario: «Approve IMPL-3 closure».
+
+**Resultado:** FEAT-017..022 **IN_PROGRESS → DONE**; IMPL-3 **CERRADA**; `feature_list.json` v1.28.0 con `impl3_exit_summary`; G4 PASS con alcance IMPL-1..3 en `harness/gates/gate_status.json`; QA3E-01 con visto bueno; correcciones O-G4-1/2/4. SOW con bloque de estado actualizado. Validadores exit 0. Gasto de IA de IMPL-3: USD 0.0329644.
+
+**Deuda y dependencias:** FEAT-018 clasificador D1 y parámetros con Train (v1); O-D3-1/O-D3-2 antes de otra corrida LLM real; O-G4-3 (E9 real con propuesta no observado); IMPL-4 estados reales del Risk Manager; IMPL-5 EvidenceProvider de producción.
+
+**Archivos:** `docs/decisions/DEC-037_cierre-impl3.md`; `feature_list.json`; `harness/gates/gate_status.json`; `harness/verification/IMPL-3_G4_reevaluacion.md`; `harness/plans/SOW_v1_operativa.md`; `session-handoff.md`; `progress.md`.

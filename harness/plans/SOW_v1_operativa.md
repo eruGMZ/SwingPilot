@@ -9,6 +9,8 @@
 
 ---
 
+> **Estado actualizado (2026-12-03, DEC-028..037):** CONF-010 RESOLVED (WP-0); D5/D6/D7 resueltas como decisiones (DEC-029/030); piloto TF H4 preregistrado como EXP-0002 y evaluado solo en Train → **REJECTED** (WP-1/WP-2, DEC-032..034); **IMPL-3 CERRADA** (DEC-037: FEAT-015..022 DONE; G4 PASS con alcance IMPL-1..3). WP-0..WP-6 completados. Deuda de v1: clasificador de régimen D1 y parámetros con Train (DEC-035 §1). **Siguiente paquete: WP-7 (IMPL-4 Risk Manager)**, que requiere plan, registro de FEATs y autorización de inicio. Las secciones siguientes conservan el texto original de 2026-11-30 para trazabilidad.
+
 ## 0. Cómo deben usarlo los agentes
 
 1. Leer este SOW para saber **qué es v1** y **qué queda fuera**.

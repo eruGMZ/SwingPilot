@@ -1,5 +1,15 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-03) — IMPL-3 CERRADA (DEC-037); siguiente: plan de IMPL-4
+
+**Base:** commit de cierre de IMPL-3 (sin push; comprobar con `git log -1` y `git status -sb`).
+**Hecho:** IMPL-3 CERRADA: FEAT-015..022 DONE; G4 PASS con alcance IMPL-1..3; EXP-0002 REJECTED; corrida LLM real FEAT022-R1 (USD 0.033). Detalle en `progress.md` y `feature_list.json` → `impl3_exit_summary`.
+**Estado:** contrato v1.14; G0–G4 PASS; G5–G7 PENDING. Deuda: FEAT-018 clasificador D1 + parámetros con Train; O-D3-1/O-D3-2 antes de otra corrida LLM real; O-G4-3.
+**Siguiente acción:** WP-7 (IMPL-4 Risk Manager): plan, registro de FEATs y DEC de inicio, con autorización del propietario. Push de `develop` pendiente de autorización.
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-03) — IMPL-3 lista para G4 y aprobación de cierre (DEC-035/036)
 
 **Base:** commit de cierre pasos 1–3 (sin push; comprobar con `git log -1`).
