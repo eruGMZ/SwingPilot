@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.28.0",
+    "version": "1.29.0",
     "phase": "FASE 2",
-    "status": "IMPL-3_CERRADA",
+    "status": "IMPL-4_EN_CURSO",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad).",
     "last_updated": "2026-12-03",
-    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia. v1.27.5 (DEC-035 anexo, 2026-12-03): conciliaciones QAC-02..06 de la QA consolidada de cierre; ningún status cambia. v1.27.6 (DEC-036, 2026-12-03): evidencia de AC-022-6 (libro, QA, corrida real FEAT022-R1 USD 0.033); ningún status cambia. v1.28.0 (DEC-037, 2026-12-03): IMPL-3 CERRADA; FEAT-017..022 IN_PROGRESS → DONE; G4 PASS con alcance IMPL-1..3; correcciones O-G4-1/2/4."
+    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia. v1.27.5 (DEC-035 anexo, 2026-12-03): conciliaciones QAC-02..06 de la QA consolidada de cierre; ningún status cambia. v1.27.6 (DEC-036, 2026-12-03): evidencia de AC-022-6 (libro, QA, corrida real FEAT022-R1 USD 0.033); ningún status cambia. v1.28.0 (DEC-037, 2026-12-03): IMPL-3 CERRADA; FEAT-017..022 IN_PROGRESS → DONE; G4 PASS con alcance IMPL-1..3; correcciones O-G4-1/2/4. v1.29.0 (DEC-038, 2026-12-03): IMPL-4 (FEAT-023..028) registrada con status PENDING; plan aprobado e inicio autorizado; FEAT-002 y FEAT-010 DONE por conciliación (cubiertos por FEAT-020/FEAT022-R1)."
   },
   "features": [
     {
@@ -83,7 +83,7 @@
         "tests/unit/test_message_contract.py",
         "tests/unit/test_orchestrator.py"
       ],
-      "status": "DONE-PARTIAL",
+      "status": "DONE",
       "evidence": {
         "command": ".venv/bin/pytest -q tests/unit",
         "result": "233 passed, 3 skipped (unitarias; las 3 live requieren RUN_ANTHROPIC_LIVE=1)",
@@ -115,6 +115,11 @@
         "depends_on": [
           "IMPL-3 Integración cuantitativa (ML, Regime y Strategy Engine)"
         ]
+      },
+      "closure_reconciliation": {
+        "decision": "DEC-038 (2026-12-03)",
+        "covered_by": "FEAT-020 AC-020-1 (estrategias versionadas; DONE por DEC-037); tests/unit/test_engines.py",
+        "previous_status": "DONE-PARTIAL"
       }
     },
     {
@@ -856,7 +861,7 @@
         "tests/unit/test_impl2_calibration.py",
         "tests/calibration/run_battery.py"
       ],
-      "status": "DONE-PARTIAL",
+      "status": "DONE",
       "evidence": {
         "command": "RUN_ANTHROPIC_LIVE=1 .venv/bin/python -m tests.calibration.run_battery --label final-{1,2}; .venv/bin/pytest -q tests",
         "executed_at": "2026-11-19/20",
@@ -889,6 +894,11 @@
         "verified_by": "QA Agent independiente ronda 1 (2026-11-20) + evaluación cualitativa del propietario",
         "status": "DONE-PARTIAL",
         "approved": "Propietario, 2026-11-20: «Apruebo el cierre de IMPL-2 con esos estados»"
+      },
+      "closure_reconciliation": {
+        "decision": "DEC-038 (2026-12-03)",
+        "covered_by": "FEAT-020 AC-020-3 y corrida real FEAT022-R1 (DEC-036): STRATEGY_CANDIDATE real evaluado por el Strategy Analyst (tests/integration/results/FEAT-022_real_2026-12-03T191926Z.json)",
+        "previous_status": "DONE-PARTIAL"
       }
     },
     {
@@ -2723,6 +2733,273 @@
         "approval": "Propietario, 2026-12-03: «Approve IMPL-3 closure»",
         "final_suite": "pytest tests/unit tests/security tests/integration → 2002 passed, 5 skipped (b50ef83, archivo limpio); los recuentos anteriores en evidence son históricos"
       }
+    },
+    {
+      "id": "FEAT-023",
+      "title": "Risk Manager determinista: validación y sizing (Fase 5)",
+      "implementation_phase": "IMPL-4 Integración con riesgo (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-012",
+        "REQ-G-013",
+        "REQ-G-014",
+        "REQ-G-015",
+        "REQ-G-016",
+        "REQ-G-026",
+        "REQ-G-028",
+        "REQ-G-029",
+        "REQ-G-041"
+      ],
+      "contract_sections": [
+        "docs/policies/RISK_POLICY.md",
+        "api_contracts.md §4.1–4.3",
+        "data_flow.md §1 FASE 5",
+        "DEC-038 Q48/Q50/Q55"
+      ],
+      "acceptance_criteria": [
+        "AC-023-1 Equity = Cash + MarketValue en USDT y MXN a partir de AccountState (DEC-038 Q48); sin proveedor o con datos vencidos → DATA_UNAVAILABLE/Fail-Closed, nunca un valor por defecto; un proveedor de fixtures no es seleccionable en ningún modo de ejecución (guarda de modo + prueba)",
+        "AC-023-2 RiskBudget = Equity × 0.015 y sizing Q con comisión max(cuenta, 0.10 %) por lado (DEC-038 Q50), slippage configurado y redondeo hacia abajo por stepSize; el riesgo efectivo nunca excede el presupuesto (TC-PS-001..006, TC-PARAM-002/004)",
+        "AC-023-3 minQty/minNotional no alcanzados → RISK_REJECTED, nunca ampliar Q (REQ-G-015)",
+        "AC-023-4 Saldo insuficiente → reducir Q a lo que el saldo permite, redondear hacia abajo, recalcular RiskEffective y auditar la reducción; si tras reducir no se cumplen los mínimos → RISK_REJECTED; sin apalancamiento (INV-004; DEC-038 Q55; nueva TC-PS de saldo insuficiente)",
+        "AC-023-5 Las 14 verificaciones secuenciales de la Fase 5 en el orden del contrato; la primera que falla determina RISK_REJECTED con su motivo",
+        "AC-023-6 Verificaciones 7 (posición o entrada pendiente), 11 (bloqueos activos) y 13 (duplicidad) leen bloqueos y operaciones por interfaces; la implementación provisional falla cerrada (nunca aprueba) hasta FEAT-024/026",
+        "AC-023-7 Salidas RISK_APPROVED (§4.2) y RISK_REJECTED (§4.3) conformes al esquema, con risk_rules_version; RISK_REQUIRES_REVIEW no se emite (DEC-038 Q52, CONF-012)",
+        "AC-023-8 Cualquier excepción o dato no verificable → Fail-Closed (INV-012); determinista, aritmética decimal, sin LLM ni estado implícito (TC-AC-08)"
+      ],
+      "test_cases": [
+        "TC-PS-001",
+        "TC-PS-002",
+        "TC-PS-003",
+        "TC-PS-004",
+        "TC-PS-005",
+        "TC-PS-006",
+        "TC-PARAM-002",
+        "TC-PARAM-004",
+        "TC-AC-08"
+      ],
+      "implementation_paths": [
+        "src/swingpilot/risk/"
+      ],
+      "test_paths": [
+        "tests/unit/test_risk_manager.py"
+      ],
+      "status": "PENDING",
+      "evidence": {},
+      "authorization": "DEC-038 (2026-12-03): plan aprobado e inicio autorizado; sin corridas LLM reales, sin bot real sin DEC, sin Binance privado, órdenes, Paper ni Live; sin push",
+      "notes": ""
+    },
+    {
+      "id": "FEAT-024",
+      "title": "Risk Manager: estados, bloqueos y modo seguro",
+      "implementation_phase": "IMPL-4 Integración con riesgo (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-020",
+        "REQ-G-021",
+        "REQ-G-022",
+        "REQ-G-023",
+        "REQ-G-024",
+        "REQ-G-025",
+        "REQ-G-027",
+        "REQ-G-029",
+        "REQ-G-030",
+        "REQ-G-038",
+        "REQ-G-096"
+      ],
+      "contract_sections": [
+        "docs/policies/RISK_POLICY.md",
+        "DEC-010 Q28",
+        "DEC-037",
+        "DEC-038 Q49/Q56/Q57"
+      ],
+      "acceptance_criteria": [
+        "AC-024-1 Los 8 estados como conjunto de causas coexistentes; liberar una causa no libera las demás",
+        "AC-024-2 Bloqueo por drawdown sobre MonthlyBaseline congelado (3,000 MXN al iniciar Paper, DEC-038 Q49; conversión auditada); racha de 3 pérdidas con liberación en 4 pasos; límite mensual con liberación automática al cambio de mes (reloj inyectable)",
+        "AC-024-3 DATA_UNAVAILABLE, EXCHANGE_DESYNC y MANUAL_REVIEW con activación y liberación; MANUAL_REVIEW por transición no listada y por fallo con estado conservado (REQ-G-037 regla 3); un fallo de envío por Telegram no activa MANUAL_REVIEW (DEC-038 Q57)",
+        "AC-024-4 Acciones de protección disponibles en todo estado; STOP_ADJUSTMENT_REQUESTED validado (INV-009)",
+        "AC-024-5 Modo seguro al arrancar hasta confirmación del propietario (REQ-G-038, REQ-G-P26)",
+        "AC-024-6 Estado serializable y durable; se recupera tras reinicio sin perder causas",
+        "AC-024-7 Estados reales del Risk Manager en el control previo a la Fase 3 (PRE_PHASE3_BLOCK, REQ-G-096 (3)) solo en Paper y Live; Research conserva el comportamiento de IMPL-3 (DEC-038 Q56)",
+        "AC-024-8 REQ-G-022 acción (2) (cancelar entradas pendientes) queda como gancho de IMPL-5 y no cuenta como cobertura"
+      ],
+      "test_cases": [
+        "TC-PARAM-005",
+        "TC-REC-009",
+        "TC-AI-007"
+      ],
+      "implementation_paths": [
+        "src/swingpilot/risk/"
+      ],
+      "test_paths": [
+        "tests/unit/test_risk_states.py"
+      ],
+      "status": "PENDING",
+      "evidence": {},
+      "authorization": "DEC-038 (2026-12-03): plan aprobado e inicio autorizado; sin corridas LLM reales, sin bot real sin DEC, sin Binance privado, órdenes, Paper ni Live; sin push",
+      "notes": ""
+    },
+    {
+      "id": "FEAT-025",
+      "title": "Risk Manager: auditoría y TC-RM-01..16",
+      "implementation_phase": "IMPL-4 Integración con riesgo (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-030"
+      ],
+      "contract_sections": [
+        "api_contracts.md §6"
+      ],
+      "acceptance_criteria": [
+        "AC-025-1 Los 14 tipos de evento de §6 con inputs, fórmula, resultado, estados antes/después, component_version, policy_version, operation_id y account_source",
+        "AC-025-2 Eventos inmutables en almacén append-only (UPDATE/DELETE prohibidos); cada decisión se reconstruye desde los registros (TC-SEC-004)",
+        "AC-025-3 TC-RM-01..16 definidos (uno por criterio de REQ-G-030), cada uno clasificado COMPLETO o SINTÉTICO; los SINTÉTICO usan un contrato de eventos sintéticos igual al de IMPL-5 (ORDER_FILLED, POSITION_CLOSE con PnL neto, actualización a mercado) y quedan con obligación registrada de re-ejecución en IMPL-5"
+      ],
+      "test_cases": [
+        "TC-SEC-004"
+      ],
+      "implementation_paths": [
+        "src/swingpilot/risk/",
+        "src/swingpilot/audit/event_store.py"
+      ],
+      "test_paths": [
+        "tests/unit/test_risk_audit.py"
+      ],
+      "status": "PENDING",
+      "evidence": {},
+      "authorization": "DEC-038 (2026-12-03): plan aprobado e inicio autorizado; sin corridas LLM reales, sin bot real sin DEC, sin Binance privado, órdenes, Paper ni Live; sin push",
+      "notes": ""
+    },
+    {
+      "id": "FEAT-026",
+      "title": "Operación previa a la ejecución, backend de autorización y puerta de ejecución",
+      "implementation_phase": "IMPL-4 Integración con riesgo (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-032",
+        "REQ-G-037",
+        "REQ-G-038",
+        "REQ-G-039",
+        "REQ-G-040",
+        "REQ-G-042",
+        "REQ-G-043"
+      ],
+      "contract_sections": [
+        "api_contracts.md §5",
+        "SOW §3E",
+        "DEC-038 Q53/Q57"
+      ],
+      "acceptance_criteria": [
+        "AC-026-1 Máquina de estados REQ-G-037 de PROPOSED a AUTHORIZED y terminales (RISK_REJECTED, AUTH_REJECTED, AUTH_EXPIRED, INVALIDATED), persistida en SQLite durable antes de cada acción externa; transición no listada → Fail-Closed (TC-OPS-STATE-001..003)",
+        "AC-026-2 Autorización humana §5: valid_until_utc con la hora del backend inmediatamente antes del envío; vigencia 30 min → AUTH_EXPIRED (TC-AUTH-001/002, TC-PARAM-001)",
+        "AC-026-3 Fallo del envío por Telegram con AWAITING_AUTH persistido → INVALIDATED sin bloqueo nuevo; aviso en el siguiente envío correcto (DEC-038 Q57); fallo de escritura antes del envío → sin envío (TC-REC-003 variante IMPL-4)",
+        "AC-026-4 Revocación por el propietario (AWAITING_AUTH/AUTHORIZED → INVALIDATED); invalidación al arrancar de los estados previos a la ejecución (REQ-G-038 parte; TC-REC-001, TC-REC-004)",
+        "AC-026-5 Hash de integridad de la autorización al pasar a AUTHORIZED (risk_authorization_id, proposal_id, cantidad máx., entrada máx., stop mín., valid_until_utc); la puerta lo recalcula y rechaza registros alterados",
+        "AC-026-6 Puerta de ejecución estructural: única función que re-verifica autorización, vigencia, identidad, instrumento, dirección, cantidad, precio (tolerancia 0.5 %) y condiciones de riesgo, y produce el único veredicto aceptado por la ruta de envío de órdenes; prueba estática de que no existe otra ruta (TC-INV-008-A/B; INV-008)",
+        "AC-026-7 TC-AC-09 (a–d) demostrado en la frontera de la puerta; la regresión contra el Execution Engine real queda como obligación de IMPL-5 (DEC-038 Q53)"
+      ],
+      "test_cases": [
+        "TC-OPS-STATE-001",
+        "TC-OPS-STATE-002",
+        "TC-OPS-STATE-003",
+        "TC-AUTH-001",
+        "TC-AUTH-002",
+        "TC-PARAM-001",
+        "TC-REC-001",
+        "TC-REC-003",
+        "TC-REC-004",
+        "TC-INV-008-A",
+        "TC-INV-008-B",
+        "TC-AC-09"
+      ],
+      "implementation_paths": [
+        "src/swingpilot/operations/"
+      ],
+      "test_paths": [
+        "tests/unit/test_operations.py",
+        "tests/security/test_execution_gate.py"
+      ],
+      "status": "PENDING",
+      "evidence": {},
+      "authorization": "DEC-038 (2026-12-03): plan aprobado e inicio autorizado; sin corridas LLM reales, sin bot real sin DEC, sin Binance privado, órdenes, Paper ni Live; sin push",
+      "notes": ""
+    },
+    {
+      "id": "FEAT-027",
+      "title": "Telegram Bot: autorización y avisos",
+      "implementation_phase": "IMPL-4 Integración con riesgo (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-033",
+        "REQ-G-038",
+        "REQ-G-039"
+      ],
+      "contract_sections": [
+        "architecture.md §3.6",
+        "DEC-004 Q5",
+        "DEC-038 Q51"
+      ],
+      "acceptance_criteria": [
+        "AC-027-1 Solicitud con propuesta, cálculos de riesgo, estrategia y evaluación del Risk Analyst con desacuerdos; botones Aprobar/Rechazar y revocación (TC-FLOW-003, TC-AC-06 parte Telegram)",
+        "AC-027-2 Solo el usuario del propietario puede actuar; otro remitente → UNAUTHORIZED_APPROVAL_ATTEMPT sin efecto (TC-SEC-007); token como secreto en .env, nunca en registros (TC-SEC-006)",
+        "AC-027-3 Botones vencidos sin efecto; el backend valida cada acción (Telegram no es fuente de autoridad)",
+        "AC-027-4 Confirmación del propietario para salir del modo seguro; solicitudes de liberación de bloqueos; avisos AI_BUDGET_WARNING y de liberación del límite mensual",
+        "AC-027-5 Transporte abstracto probado con transporte falso; prueba de humo con el bot real solo con línea de DEC específica (DEC-038 Q51)"
+      ],
+      "test_cases": [
+        "TC-SEC-006",
+        "TC-SEC-007",
+        "TC-FLOW-003",
+        "TC-AC-06"
+      ],
+      "implementation_paths": [
+        "src/swingpilot/telegram/"
+      ],
+      "test_paths": [
+        "tests/unit/test_telegram_bot.py",
+        "tests/security/test_telegram_auth.py"
+      ],
+      "status": "PENDING",
+      "evidence": {},
+      "authorization": "DEC-038 (2026-12-03): plan aprobado e inicio autorizado; sin corridas LLM reales, sin bot real sin DEC, sin Binance privado, órdenes, Paper ni Live; sin push",
+      "notes": ""
+    },
+    {
+      "id": "FEAT-028",
+      "title": "Ciclo Fase 4 → Fase 6 (criterio de salida de IMPL-4)",
+      "implementation_phase": "IMPL-4 Integración con riesgo (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-011",
+        "REQ-G-041",
+        "REQ-G-044",
+        "REQ-G-045",
+        "REQ-G-055",
+        "REQ-G-059"
+      ],
+      "contract_sections": [
+        "data_flow.md §1 Fases 5–6",
+        "architecture.md §7 fila 4",
+        "DEC-038 Q53"
+      ],
+      "acceptance_criteria": [
+        "AC-028-1 TRADE_PROPOSAL normalizada → Risk Manager → Risk Analyst solo tras RISK_APPROVED (consultivo; fallo persistente → ciclo sin propuesta) → solicitud por Telegram → autorización, rechazo, revocación o vencimiento → puerta de ejecución (TC-FLOW-002/003)",
+        "AC-028-2 Prueba de que ninguna ruta alcanza la frontera de ejecución sin autorización válida del Risk Manager y del propietario (architecture.md §7 fila 4; TC-AC-09 en la frontera)",
+        "AC-028-3 Reverificación de las prohibiciones de REQ-G-059 sobre capital y límites de riesgo (la parte del Fiscal Ledger sigue en IMPL-5)",
+        "AC-028-4 Ejecución local con fixtures, sin corridas LLM reales (DEC-038 Q54); la elegibilidad ET-10 sigue en el Strategy Engine y el Risk Manager no la duplica"
+      ],
+      "test_cases": [
+        "TC-FLOW-002",
+        "TC-FLOW-003",
+        "TC-AC-05",
+        "TC-AC-06",
+        "TC-AC-09",
+        "TC-AC-10",
+        "TC-AC-11"
+      ],
+      "implementation_paths": [
+        "src/swingpilot/engines/cycle.py"
+      ],
+      "test_paths": [
+        "tests/integration/test_feat028_cycle.py"
+      ],
+      "status": "PENDING",
+      "evidence": {},
+      "authorization": "DEC-038 (2026-12-03): plan aprobado e inicio autorizado; sin corridas LLM reales, sin bot real sin DEC, sin Binance privado, órdenes, Paper ni Live; sin push",
+      "notes": ""
     }
   ],
   "live_api_evidence": {
@@ -3070,5 +3347,40 @@
       "IMPL-4: estados reales del Risk Manager",
       "IMPL-5: EvidenceProvider de producción; ejecución de salidas"
     ]
+  },
+  "impl4_plan": {
+    "status": "APROBADO; inicio autorizado (DEC-038, 2026-12-03)",
+    "exit_criterion": "Ninguna propuesta llega a ejecución sin autorización válida del Risk Manager (architecture.md §7, fila 4), demostrado en la frontera de la puerta de ejecución (DEC-038 Q53)",
+    "features": [
+      "FEAT-023",
+      "FEAT-024",
+      "FEAT-025",
+      "FEAT-026",
+      "FEAT-027",
+      "FEAT-028"
+    ],
+    "sequence": [
+      "1. FEAT-023 + FEAT-025",
+      "2. FEAT-024 (+ control previo a la Fase 3, Q56)",
+      "3. FEAT-026",
+      "4. FEAT-027 (transporte falso)",
+      "5. FEAT-028",
+      "6. QA independiente por FEAT, G4 con alcance IMPL-1..4 y cierre del propietario"
+    ],
+    "decision": "docs/decisions/DEC-038_plan-impl4-integracion-riesgo.md",
+    "plan": "harness/plans/IMPL-4_plan.md",
+    "resolved_questions": {
+      "Q48": "A",
+      "Q49": "A",
+      "Q50": "A",
+      "Q51": "A",
+      "Q52": "B (CONF-012 OPEN)",
+      "Q53": "A",
+      "Q54": "A",
+      "Q55": "A",
+      "Q56": "A",
+      "Q57": "A"
+    },
+    "llm_real_runs": "ninguna planificada"
   }
 }

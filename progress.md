@@ -2352,3 +2352,15 @@ Condiciones del propietario:
 **Archivos:** `harness/plans/IMPL-4_plan.md`; `session-handoff.md`; `progress.md`.
 
 **Adenda (2026-12-03, misma entrada):** revisión independiente del plan («Opus decision manager», solo lectura): **CONFORME CON OBSERVACIONES**, F1–F11. Verificados por el Orquestador: verificación de saldo (RISK_POLICY «Restricciones de ejecución»), «modo seguro» en REQ-G-096 (3), ausencia de RISK_REQUIRES_REVIEW en el registro de conflictos y transiciones de REQ-G-037. Plan rev. 2: verificaciones 7/11/13 por interfaz con fallo cerrado; modo seguro; revocación; hash de integridad de la autorización; puerta de ejecución estructural; clasificación COMPLETO/SINTÉTICO de TC-RM; nuevas Q55 (saldo insuficiente), Q56 (Fail-Closed frente al control previo a la Fase 3 en Research) y Q57 (fallo de envío por Telegram); Q52 requiere CR para emitir RISK_REQUIRES_REVIEW → **CONF-012** registrado OPEN en `implementation/conflict_register.md`.
+
+---
+
+## 2026-12-03 | FASE 2 / IMPL-4 (WP-7) | DEC-038: plan aprobado, FEAT-023..028 registradas, inicio autorizado | EN CURSO
+
+**Actividad:** el propietario responde Q48–Q57 (todas las recomendaciones; Q52 = B) y autoriza el inicio de IMPL-4. DEC-038 redactada.
+
+**Resultado:** FEAT-023..028 registradas en `feature_list.json` (v1.29.0) con status PENDING y criterios AC-023-* … AC-028-*; bloque `impl4_plan`. Conciliación: FEAT-002 y FEAT-010 DONE (cubiertos por FEAT-020 AC-020-1/AC-020-3 y la corrida FEAT022-R1). CONF-012 sigue OPEN con la regla provisional. Plan rev. 2 marcado APROBADO.
+
+**Siguiente:** FEAT-023 + FEAT-025 («Sonnet implementer»), QA independiente («Opus decision manager»).
+
+**Archivos:** `docs/decisions/DEC-038_plan-impl4-integracion-riesgo.md`; `feature_list.json`; `harness/plans/IMPL-4_plan.md`; `implementation/conflict_register.md`; `session-handoff.md`; `progress.md`.

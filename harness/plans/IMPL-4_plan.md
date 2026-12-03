@@ -1,6 +1,6 @@
 # IMPL-4 «Integración con riesgo» — Plan
 
-**Estado:** BORRADOR rev. 2 — pendiente de las decisiones Q48–Q57 del propietario y de una DEC de aprobación de la planificación (DEC-038). Implementación NO iniciada. FEATs NO registradas en `feature_list.json`.
+**Estado:** APROBADO rev. 2 (DEC-038, 2026-12-03): Q48–Q57 resueltas con las recomendaciones (Q52 = B, CONF-012 OPEN). FEAT-023..028 registradas en `feature_list.json`. Inicio de la implementación autorizado.
 **Autorización de esta redacción:** propietario, 2026-12-03: «authorize IMPL-4 planning». No autoriza código, registro de FEATs, CRs ni corridas LLM.
 **Revisión independiente:** «Opus decision manager», 2026-12-03, solo lectura: **CONFORME CON OBSERVACIONES** (F1–F11). La rev. 2 incorpora todos los hallazgos; los que requieren decisión pasan a Q55–Q57.
 **Fuente:** architecture.md §3.3, §3.4, §3.6, §6, §7 fila 4; requirements.md Módulos 2–4 (REQ-G-010..045), REQ-G-059, REQ-G-080..083, REQ-G-096; api_contracts.md §2, §4, §5, §6; data_flow.md §1 (Fases 5–6) y §6; test_plan.md §3, §4, §8, §8.1, §8.3, §8.6, §8.8, §9; docs/policies/RISK_POLICY.md; DEC-004, DEC-008, DEC-010, DEC-011, DEC-012; SOW v1 §3C, §3E y WP-7; DEC-037. Contrato vigente v1.14 (sin cambios).
@@ -92,4 +92,4 @@ Cada paso de código lo implementa «Sonnet implementer», lo revisa una sesión
 - `docs/decisions/DEC-037_cierre-impl3.md`
 - `docs/policies/RISK_POLICY.md`
 - `implementation/conflict_register.md` (CONF-012)
-- DEC-038 (pendiente: se redacta con las respuestas a Q48–Q57)
+- `docs/decisions/DEC-038_plan-impl4-integracion-riesgo.md` (aprobación del plan e inicio)

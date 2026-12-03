@@ -211,3 +211,4 @@
 - **Severidad:** MEDIUM (no afecta a la seguridad: sin RISK_REQUIRES_REVIEW, toda propuesta no aprobable termina en RISK_REJECTED o Fail-Closed; afecta a la completitud del contrato de IMPL-4).
 - **Estado:** OPEN — escalado al propietario en `harness/plans/IMPL-4_plan.md` (Q52).
 - **Solución propuesta (no aprobada):** regla provisional «RISK_REQUIRES_REVIEW no se emite en v1»; CR diferida a después de v1. MANUAL_REVIEW sigue alcanzándose por REQ-G-037 regla 3.
+- **Historial:** 2026-12-03: el propietario adopta la regla provisional (DEC-038 Q52 = B): RISK_REQUIRES_REVIEW no se emite en v1; CR diferida a después de v1. CONF-012 sigue OPEN hasta esa CR.
