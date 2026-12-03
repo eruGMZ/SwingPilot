@@ -1,5 +1,15 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-03) — Plan de IMPL-4 en BORRADOR; pendientes Q48–Q57
+
+**Base:** `880ef6e` **con push** (`develop` = `origin/develop`; verificado con `git ls-remote`). Las menciones «sin push» de los puntos anteriores, DEC-037 y `progress.md` quedan superadas.
+**Hecho:** el propietario autorizó la planificación de IMPL-4 («authorize IMPL-4 planning»). Borrador `harness/plans/IMPL-4_plan.md` rev. 2: FEAT-023..028 propuestas (no registradas), deuda de IMPL-1/2/3 que cierra IMPL-4 y preguntas Q48–Q57. Revisión independiente («Opus decision manager»): CONFORME CON OBSERVACIONES (F1–F11), incorporada. CONF-012 (RISK_REQUIRES_REVIEW) registrado OPEN.
+**Estado:** contrato v1.14; IMPL-3 CERRADA; G0–G4 PASS (alcance IMPL-1..3); G5–G7 PENDING. Sin código de IMPL-4.
+**Siguiente acción (propietario):** responder Q48–Q57 → DEC-038 (aprobación de la planificación), registro de FEAT-023..028 en `feature_list.json` y, después, autorización de inicio. Hallazgo: RISK_REQUIRES_REVIEW sin disparadores en el contrato (Q52).
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-03) — IMPL-3 CERRADA (DEC-037); siguiente: plan de IMPL-4
 
 **Base:** commit de cierre de IMPL-3 (sin push; comprobar con `git log -1` y `git status -sb`).

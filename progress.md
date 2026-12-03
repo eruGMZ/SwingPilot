@@ -2338,3 +2338,17 @@ Condiciones del propietario:
 **Deuda y dependencias:** FEAT-018 clasificador D1 y parámetros con Train (v1); O-D3-1/O-D3-2 antes de otra corrida LLM real; O-G4-3 (E9 real con propuesta no observado); IMPL-4 estados reales del Risk Manager; IMPL-5 EvidenceProvider de producción.
 
 **Archivos:** `docs/decisions/DEC-037_cierre-impl3.md`; `feature_list.json`; `harness/gates/gate_status.json`; `harness/verification/IMPL-3_G4_reevaluacion.md`; `harness/plans/SOW_v1_operativa.md`; `session-handoff.md`; `progress.md`.
+
+---
+
+## 2026-12-03 | FASE 2 / IMPL-4 (WP-7) | Planificación autorizada; borrador del plan | EN CURSO (pendiente de decisiones Q48–Q57)
+
+**Actividad:** autorización del propietario: «authorize IMPL-4 planning» (solo planificación: sin código, sin registro de FEATs, sin CR ni corridas LLM). Lectura del contrato v1.14 (architecture.md §3.3/§3.6/§7; requirements.md Módulos 2–4; api_contracts.md §2/§4/§5/§6; data_flow.md Fases 5–6 y §6; test_plan.md) y de los ítems DONE-PARTIAL diferidos a IMPL-4.
+
+**Resultado:** `harness/plans/IMPL-4_plan.md` (BORRADOR): FEAT-023 (validación y sizing), FEAT-024 (estados y bloqueos), FEAT-025 (auditoría, TC-RM-01..16), FEAT-026 (operación hasta AUTHORIZED y puerta de ejecución), FEAT-027 (Telegram), FEAT-028 (ciclo Fase 4 → 6, criterio de salida). Preguntas Q48–Q54 con recomendación. Hallazgos: RISK_REQUIRES_REVIEW sin disparadores definidos en el contrato (Q52); FEAT-002 y FEAT-010 siguen DONE-PARTIAL con ítems diferidos a IMPL-3, ya cerrada (conciliación propuesta).
+
+**Corrección de estado:** `develop` ya está publicado (`880ef6e` = `origin/develop`, reflog «update by push»); las menciones «sin push» de DEC-037 y de la entrada anterior quedan superadas.
+
+**Archivos:** `harness/plans/IMPL-4_plan.md`; `session-handoff.md`; `progress.md`.
+
+**Adenda (2026-12-03, misma entrada):** revisión independiente del plan («Opus decision manager», solo lectura): **CONFORME CON OBSERVACIONES**, F1–F11. Verificados por el Orquestador: verificación de saldo (RISK_POLICY «Restricciones de ejecución»), «modo seguro» en REQ-G-096 (3), ausencia de RISK_REQUIRES_REVIEW en el registro de conflictos y transiciones de REQ-G-037. Plan rev. 2: verificaciones 7/11/13 por interfaz con fallo cerrado; modo seguro; revocación; hash de integridad de la autorización; puerta de ejecución estructural; clasificación COMPLETO/SINTÉTICO de TC-RM; nuevas Q55 (saldo insuficiente), Q56 (Fail-Closed frente al control previo a la Fase 3 en Research) y Q57 (fallo de envío por Telegram); Q52 requiere CR para emitir RISK_REQUIRES_REVIEW → **CONF-012** registrado OPEN en `implementation/conflict_register.md`.

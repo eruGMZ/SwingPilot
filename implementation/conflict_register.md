@@ -200,3 +200,14 @@
 - **Historial:** 2026-11-24: registrado al preparar CR-022 por indicación del propietario. QA-CR020-04 sigue sin resolver hasta que la aclaración se apruebe y se verifique.
 - **CR-022 aprobada (2026-11-24, DEC-024) y aplicada al contrato v1.10:** REQ-G-P17 y TC-ML-024; nota de vigencia §J en CR-020. Pruebas de caracterización (CR-022 §F) aprobadas en alcance; implementación y ejecución diferidas a una autorización separada. CONF-011 sigue OPEN hasta que se produzca y revise esa evidencia.
 - **Resolución (2026-11-24):** el propietario aprueba la evidencia de caracterización de CR-022 §F bajo DEC-024 y el contrato v1.10 y resuelve CONF-011. Se conservan las entradas anteriores.
+
+### CONF-012
+
+- **Fecha de detección:** 2026-12-03 (planificación de IMPL-4; revisión independiente del plan por «Opus decision manager», hallazgo Q52)
+- **Documentos en conflicto:** `implementation/architecture.md` §3.3 y `docs/policies/AI_INTEGRATION.md` (resultados del Risk Manager) vs. `implementation/api_contracts.md` §4 y `implementation/requirements.md` REQ-G-037.
+- **Sección doc1:** architecture.md §3.3: «Generar RISK_APPROVED / RISK_REJECTED / RISK_REQUIRES_REVIEW»; AI_INTEGRATION.md: «Resultados posibles: `RISK_APPROVED`, `RISK_REJECTED`, `RISK_REQUIRES_REVIEW`»; data_flow.md §1 Fase 5 y §6 (RISK_REQUIRES_REVIEW → escala a Telegram y agrega MANUAL_REVIEW).
+- **Sección doc2:** api_contracts.md §4 define solo las salidas 4.2 (RISK_APPROVED) y 4.3 (RISK_REJECTED); REQ-G-037 solo permite `PROPOSED → RISK_APPROVED | RISK_REJECTED`; ningún requisito fija cuándo se emite RISK_REQUIRES_REVIEW.
+- **Naturaleza del conflicto:** el contrato obliga a generar un resultado que no tiene esquema de salida, transición en la máquina de estados de la operación ni disparadores. Emitirlo exige una CR (esquema §4, transición REQ-G-037, disparadores); no emitirlo diverge de architecture.md §3.3.
+- **Severidad:** MEDIUM (no afecta a la seguridad: sin RISK_REQUIRES_REVIEW, toda propuesta no aprobable termina en RISK_REJECTED o Fail-Closed; afecta a la completitud del contrato de IMPL-4).
+- **Estado:** OPEN — escalado al propietario en `harness/plans/IMPL-4_plan.md` (Q52).
+- **Solución propuesta (no aprobada):** regla provisional «RISK_REQUIRES_REVIEW no se emite en v1»; CR diferida a después de v1. MANUAL_REVIEW sigue alcanzándose por REQ-G-037 regla 3.
