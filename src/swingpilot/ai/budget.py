@@ -99,6 +99,24 @@ class AIBudget:
                                    (self._month(),)).fetchone()
         return float(row[0])
 
+    def monthly_headroom_usd(self) -> float:
+        """Margen mensual de solo lectura: tope − gasto del mes − reservas en curso (AC-022-6, DEC-035 anexo
+        p.4). Lo consulta el libro de corridas reales al reservar un ciclo; no reserva nada."""
+        with self._lock:
+            return MONTHLY_CAP_USD - self.spent_this_month() - sum(r[0] for r in self._inflight.values())
+
+    def usage_cost_between(self, start: datetime, end: datetime | None, agents) -> list[float]:
+        """Solo lectura: costo de cada fila de `ai_usage` de esos agentes con start <= registro < end (o sin
+        fin). Lo usa la recuperación de una reserva huérfana del libro de corridas reales (AC-022-6, O1)."""
+        with self._lock:
+            rows = self._db.execute("SELECT recorded_at_utc, agent, cost_usd FROM ai_usage").fetchall()
+        out = []
+        for ts, agent, cost in rows:
+            t = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+            if agent in agents and t >= start and (end is None or t < end):
+                out.append(float(cost))
+        return out
+
     def cap_reached(self) -> bool:
         return self.spent_this_month() >= MONTHLY_CAP_USD
 
@@ -140,6 +158,20 @@ class AIBudget:
                 raise
             self._insert(agent, model, input_tokens, output_tokens, cost, estimated=False)
             return cost
+        finally:
+            self.release(rid)
+
+    def settle_estimated(self, rid: int, agent: str) -> float:
+        """Intento sin respuesta que pudo cobrarse (timeout, error de conexión): se registra su costo máximo
+        reservado marcado como estimado y se libera la reserva. Conservador: nunca queda fuera del tope."""
+        try:
+            with self._lock:
+                res = self._inflight.get(rid)
+            if res is None:
+                return 0.0
+            est, rmodel, rin, rout = res
+            self._insert(agent, rmodel, rin, rout, est, estimated=True)
+            return est
         finally:
             self.release(rid)
 

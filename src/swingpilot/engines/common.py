@@ -4,6 +4,7 @@ Los motores son deterministas y no llaman a la API de Claude (REQ-G-057, TC-AC-0
 entrada es un `MarketInput` con velas cerradas por temporalidad; cada evento se construye
 con el sobre universal (§1), se valida contra su esquema (§3.8) y se registra.
 """
+import re
 from dataclasses import dataclass, field
 
 from swingpilot.contracts import derive_message
@@ -21,6 +22,16 @@ class MarketInput:
     source: str                         # binance_ws | binance_rest | snapshot
     server_time_ms: int
     snapshot_id: str | None = None
+    # QAC-07 / AC-022-4 (DEC-035 anexo p.6, aclaración): SHA-256 del manifiesto de la snapshot. NO forma parte
+    # de `data_refs` (contratado, B.0): viaja aquí y el ciclo lo registra en `CycleReport`, ligado por
+    # correlation_id al `snapshot_id` de `data_refs`. Exige `snapshot_id`; sin snapshot (en vivo) es None.
+    snapshot_manifest_sha256: str | None = None
+
+    def __post_init__(self):
+        h = self.snapshot_manifest_sha256
+        if h is not None and (self.snapshot_id is None or not isinstance(h, str)
+                              or re.fullmatch(r"[0-9a-f]{64}", h) is None):
+            raise ValueError("snapshot_manifest_sha256 exige snapshot_id y un SHA-256 hexadecimal en minúsculas")
 
     def bars(self, tf: str) -> list[Candle]:
         return self.candles.get(tf, [])

@@ -29,3 +29,29 @@ FEAT-018 puede cerrar en IMPL-3 emitiendo `UNCLASSIFIED` mientras no haya parám
 ## No autoriza
 
 OOS, LOCKBOX, Walk-Forward real, preregistro confirmatorio, más de una corrida LLM real, cambios de modelos o effort, IMPL-4/5, Paper, Live, cambios de contrato, push. Los cambios de status de FEAT a DONE requieren la aprobación final del propietario (paso 4).
+
+## Anexo — Libro de AC-022-6: tope de salida y aclaraciones (2026-12-03)
+
+El implementador se detuvo antes de escribir código: con `provider.MAX_TOKENS = 16000` (valor de implementación, no contractual) y 1 reintento por llamada, el peor caso de un ciclo es ≈ USD 0.585 > 0.50, por lo que un libro correcto rechazaría todo ciclo.
+
+| N.º | Elemento | Decisión |
+|---|---|---|
+| 1 | Tope de salida (propietario) | **8000 tokens de salida por llamada solo en corridas reales controladas por el libro** (máximo observado: Haiku 5816, Sonnet 2186). Una respuesta truncada (`max_tokens`) es Fail-Closed: error estructurado, sin propuesta. Modelos y effort sin cambios; el valor por defecto de 16000 no cambia fuera del libro. |
+| 2 | Alcance del tope de USD 0.50 (Orquestador, lectura literal de DEC-017 Q47: «límite incremental de USD 0.50 para las llamadas experimentales de IA de IMPL-3») | **Acumulado** durante toda la vida del libro de IMPL-3; no se reinicia por corrida. |
+| 3 | Aviso USD 0.40 (Orquestador) | Sobre gasto liquidado **más** reservas en curso (conservador); el bloqueo también, como en `budget.py`. |
+| 4 | Tope mensual (Orquestador) | Comprobación de margen mensual a nivel de ciclo en el momento de la reserva (adición de solo lectura a `AIBudget`), además de las reservas por llamada existentes. |
+
+## Anexo — Resultado de la QA consolidada de cierre (2026-12-03)
+
+QA independiente («Opus decision manager», `harness/verification/IMPL-3_QA_cierre.md`): FEAT-017..022 **CONFORME CON OBSERVACIONES**; ninguna GAP-CODE. Decisiones del propietario sobre sus observaciones:
+
+| N.º | Elemento | Decisión |
+|---|---|---|
+| 5 | O-18a / QAC-05 (FEAT-018) | El recorte de §1 **cubre también la implementación del clasificador de volatilidad D1** y su prueba de truncado: deuda de v1 junto con los parámetros. FEAT-018 cierra con la rama `UNCLASSIFIED`, el protocolo `RegimeSpec` y sus pruebas. |
+| 6 | O-22a / QAC-07 (AC-022-4) | **Añadir el SHA-256 del manifiesto de la snapshot a `data_refs`** junto a `snapshot_id`, para que la propuesta sea verificable sin el almacén. Corrección autorizada dentro del paso 3. |
+
+QAC-01 (prueba de `strategy_version` en AC-021-2) y la prueba de integración del ciclo con velas de SNAP-0001 (solo `train_val`) y agentes con fixtures (§3 d.4) se ejecutan en el paso 3. QAC-02..06 son conciliaciones documentales del Orquestador.
+
+**Aclaración del punto 6 (Orquestador, 2026-12-03):** añadir el hash dentro de `data_refs` modificaría el esquema contratado de CR-018 B.0 (`implementation/api_contracts.md:307`; `_DATA_REF` con `additionalProperties: false`) y exigiría CR. Para no abrir una CR innecesaria, el SHA-256 del manifiesto se registra **fuera del payload contratado**: en el `CycleReport` (`snapshot_binding`: `correlation_id`, `snapshot_id`, `manifest_sha256`), vinculado por `correlation_id` al `snapshot_id` de `data_refs`; todas las superficies del EventStore son contratadas, por lo que no se escribe allí. La corrida real persiste el `CycleReport` en su archivo de resultados. La propuesta queda verificable sin el almacén. Sin cambio de contrato.
+
+**Ratificación del propietario (2026-12-03):** acepta el registro del SHA-256 del manifiesto en `CycleReport.snapshot_binding` sin CR.

@@ -2314,3 +2314,15 @@ Condiciones del propietario:
 **Pendiente IMPL-3:** Walk-Forward de FEAT-017 (fuera del piloto; requiere decisión); CR-024/025 en FEAT-017; FEAT-018 (parámetros con Train o UNCLASSIFIED); AC-020-2 (CR-023/025) verificación; QA y cierre de FEAT-019/021/022; G4 alcance IMPL-3.
 
 **Archivos:** `docs/decisions/DEC-033_*.md`, `DEC-034_*.md`; `research/experiments/registry.jsonl`; `harness/verification/WP-2_EXP-0002_{backtest_train.py,resultados.json,informe_train.md}`; `tests/unit/test_research.py`; `feature_list.json` v1.27.3; `session-handoff.md`; `progress.md`.
+
+---
+
+## 2026-12-03 | FASE 2 / IMPL-3 (cierre, pasos 1–3) | DEC-035/036: QA consolidada, libro AC-022-6 y corrida LLM real FEAT022-R1 | COMPLETADO (pendiente G4 y aprobación de cierre)
+
+**Actividad:** DEC-035 (propietario): FEAT-018 cierra con `UNCLASSIFIED` (clasificador D1, truncado y parámetros con Train diferidos como deuda de v1); criterios de FEAT-017..022 definitivos; sin WF real; libro AC-022-6 y una corrida real. Conciliación de `feature_list.json` (v1.27.4–1.27.6). QA independiente consolidada de cierre («Opus decision manager», `harness/verification/IMPL-3_QA_cierre.md`): FEAT-017..022 CONFORME CON OBSERVACIONES, sin GAP-CODE (1940 passed en `73975cf`); conciliaciones QAC-02..06 (Orquestador); QAC-01 prueba `strategy_version`; QAC-07 SHA-256 del manifiesto en `CycleReport.snapshot_binding` (sin CR; ratificado por el propietario); prueba de integración del ciclo con SNAP-0001 solo Train y fixtures. Libro AC-022-6 («Sonnet implementer»): tope de salida 8000 solo en ruta controlada (propietario); tope acumulado USD 0.50; QA: NO CONFORME (F1 bytes/tokens, F2 symlink) → NO CONFORME (F3 overrun, F4 liberación) → CONFORME CON OBSERVACIONES (F5 timeouts) → delta-3 CONFORME CON OBSERVACIONES (`harness/verification/IMPL-3_QA_AC-022-6.md`).
+
+**Resultado:** corrida real FEAT022-R1 (DEC-036): 4 llamadas (Haiku ×3, Sonnet ×1), USD 0.0329644 de una reserva de 0.3988682; E1..E9 encadenados; síntesis `INSUFFICIENT_INFO` (sin noticias/macro; estrategia RESEARCH) → sin propuesta (Fail-Safe conforme). Resultados `tests/integration/results/FEAT-022_real_2026-12-03T191926Z.json`. Suite final `pytest tests/unit tests/security tests/integration` → **2002 passed, 5 skipped** (live opt-in); validadores exit 0.
+
+**Observaciones abiertas (antes de una segunda corrida):** O-D3-1 (HTTP 504 como timeout); O-D3-2 (cota de re-serialización para exponentes/±Infinity).
+
+**Siguiente:** reevaluación de G4 con alcance IMPL-3 por QA independiente; aprobación del cierre de IMPL-3 por el propietario (FEAT-017..022 → DONE).

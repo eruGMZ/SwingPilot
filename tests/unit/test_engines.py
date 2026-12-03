@@ -501,6 +501,7 @@ def _assert_rejection(res, cand, synth, reason):
 
 
 @pytest.mark.parametrize("over,field", [({"stop_loss": 89.0}, "stop_loss"), ({"strategy_id": "OTRA"}, "strategy_id"),
+                                        ({"strategy_version": "9.9.9"}, "strategy_version"),   # QAC-01 (AC-021-2)
                                         ({"entry_zone": {"min": 99.0, "max": 101.0}}, "entry_zone"),
                                         ({"take_profit": 120.0}, "take_profit")])
 def test_tc_norm_002_inconsistent_synthesis_yields_no_proposal(regs, over, field):
@@ -687,3 +688,45 @@ def _cr020_oos_ev(exps, eid, ref):
     inputs = ('{"experiment_id":"%s","results":{"A":{"sharpe":1.0}}}' % eid).encode()
     return {"decision_ref": ref, "selected_config_id": "A",
             "selection_inputs_sha256": hashlib.sha256(inputs).hexdigest(), "informed_by": []}
+
+
+# ---------------------------------------------------------------- QAC-07 (AC-022-4; DEC-035 anexo p.6, aclaración)
+def _snap_market():
+    import dataclasses
+    from swingpilot.research.snapshot import load_manifest_with_sha
+    _, sha = load_manifest_with_sha(Path(__file__).resolve().parents[2] / "research" / "snapshots" / "SNAP-0001.json")
+    return dataclasses.replace(market(), snapshot_id="SNAP-0001", snapshot_manifest_sha256=sha), sha
+
+
+def test_qac07_manifest_hash_in_cycle_report_bound_to_snapshot_id(tmp_path, regs):
+    mk, sha = _snap_market()
+    cyc, _, store = build_cycle(tmp_path, regs, [FakeStrategy(status="RESEARCH")])
+    rep = cyc.run(mk, mode="RESEARCH")
+    assert rep.outcome == "PROPOSAL_EMITTED"
+    assert rep.snapshot_binding == {"correlation_id": rep.correlation_id, "snapshot_id": "SNAP-0001",
+                                    "manifest_sha256": sha}
+    from swingpilot.engines.schemas import validate_engine_payload
+    refs = [m for m in rep.events if "data_refs" in m["payload"]]
+    assert refs and all(r["snapshot_id"] == "SNAP-0001" and set(r) == {"last_closed_open_time_utc", "bars_used",
+                                                                      "source", "snapshot_id"}
+                        for m in refs for r in m["payload"]["data_refs"].values())
+    for m in refs:                                   # payload contratado sin cambios (additionalProperties false)
+        validate_engine_payload(m["message_type"], m["payload"])
+    assert store.get_chain(rep.correlation_id).complete
+
+
+def test_qac07_hash_requires_snapshot_and_valid_format():
+    import dataclasses
+    mk = market()
+    with pytest.raises(ValueError):
+        dataclasses.replace(mk, snapshot_id=None, snapshot_manifest_sha256="a" * 64)
+    for bad in ("A" * 64, "a" * 63, 123):
+        with pytest.raises(ValueError):
+            dataclasses.replace(mk, snapshot_manifest_sha256=bad)
+
+
+def test_qac07_live_input_has_no_binding(tmp_path, regs):
+    import dataclasses
+    cyc, _, _ = build_cycle(tmp_path, regs, [])
+    rep = cyc.run(dataclasses.replace(market(), source="binance_rest", snapshot_id=None), mode="PAPER")
+    assert rep.snapshot_binding is None

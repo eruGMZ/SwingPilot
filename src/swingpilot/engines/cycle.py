@@ -14,9 +14,14 @@ con el candidato o la propuesta queda fuera de §4.1 (B.10; CR-019). El ciclo te
   contexto macro llega vacío hasta resolver CR-017.
 """
 from dataclasses import dataclass, field
-from typing import Callable
+from pathlib import Path
+from typing import Any, Callable
 
+from swingpilot.ai.budget import AIBudget
+from swingpilot.ai.ledger import (GATED_MAX_TOKENS, REPO_DECISIONS_DIR, LedgerRefused, LLMRunLedger,
+                                  worst_case_cycle_usd)
 from swingpilot.ai.orchestrator import AIOrchestrator
+from swingpilot.ai.provider import AIProviderAdapter
 from swingpilot.audit import EventStore
 from swingpilot.contracts import new_message
 from swingpilot.market_data.candles import ms_to_iso
@@ -36,6 +41,10 @@ class CycleReport:
     normalization: NormalizationResult | None = None
     regime_state: RegimeState | None = None
     llm_calls: int = 0
+    # QAC-07 (DEC-035 anexo p.6, aclaración): snapshot_id + SHA-256 del manifiesto de las velas usadas, ligados
+    # al ciclo por correlation_id. Fuera de `data_refs` y del EventStore (ambos con esquema contratado).
+    snapshot_binding: dict | None = None
+    ledger: dict | None = None         # corrida real controlada por el libro (AC-022-6): reserva y uso
 
     def types(self) -> list[str]:
         return [m["message_type"] for m in self.events]
@@ -78,6 +87,9 @@ class DecisionCycle:
                                   "macro_context": macro_context or {"news_sources": [], "macro_data": {},
                                                                      "time_window": None}})
         rep = CycleReport(e1["correlation_id"])
+        if market.snapshot_id is not None:
+            rep.snapshot_binding = {"correlation_id": rep.correlation_id, "snapshot_id": market.snapshot_id,
+                                    "manifest_sha256": market.snapshot_manifest_sha256}
         self._record(rep, e1)
         e2, rep.regime_state = self.regime.run(e1, market, regime_state)
         e3 = self.ml.run(e1, market)
@@ -108,3 +120,83 @@ class DecisionCycle:
         else:
             rep.outcome = "NO_PROPOSAL"
         return rep
+
+
+class _GatedBudget:
+    """`budget` del adaptador en una corrida controlada: delega en la reserva del ciclo; sin reserva, ninguna
+    llamada cabe (Fail-Closed)."""
+
+    def __init__(self):
+        self.reservation = None
+
+    def try_reserve(self, model, max_input_tokens, max_output_tokens):
+        r = self.reservation
+        return None if r is None else r.try_reserve(model, max_input_tokens, max_output_tokens)
+
+    def release(self, rid):
+        self.reservation.release(rid)
+
+    def settle_estimated(self, rid, agent):
+        return self.reservation.settle_estimated(rid, agent)
+
+    def input_token_bound(self, agent, system, user_content, schema):
+        r = self.reservation
+        return None if r is None else r.input_token_bound(agent, system, user_content, schema)
+
+    def settle(self, rid, agent, model, input_tokens, output_tokens):
+        return self.reservation.settle(rid, agent, model, input_tokens, output_tokens)
+
+
+def run_ledger_gated_cycle(*, run_ref: str, ledger: LLMRunLedger, monthly_budget: AIBudget,
+                           client_factory: Callable[[], Any], regime: RegimeEngine, ml: MLEngine,
+                           strategy: StrategyEngine, store: EventStore, market: MarketInput, mode: str,
+                           bars_per_timeframe: int, indicators: Callable[[MarketInput], dict] | None = None,
+                           precheck: Callable[[], str | None] | None = None,
+                           leak_check: Callable[[str], bool] | None = None,
+                           redact: Callable[[str], str] | None = None,
+                           decisions_dir: Path = REPO_DECISIONS_DIR, block: str | None = None,
+                           position: OpenPosition | None = None, regime_state: RegimeState = RegimeState(),
+                           macro_context: dict | None = None) -> CycleReport:
+    """Única vía de una corrida REAL con LLM del ciclo E1..E9 (FEAT-022 AC-022-6; DEC-035 §2).
+
+    1. Petición explícita del propietario por corrida: `run_ref` debe constar en docs/decisions como
+       `AUTORIZA: CORRIDA-LLM <run_ref>` y se consume una sola vez. Si no: LedgerRefused, sin construir el
+       cliente (cero red).
+    2. Adaptador con tope de salida de 8000 tokens (solo aquí) y presupuesto = reserva del ciclo.
+    3. Tras la Fase 2 y antes de la Fase 3: reserva atómica del peor caso en el libro (USD 0.50 acumulado) y
+       comprobación del margen mensual (USD 5). Si no cabe: ciclo BLOCKED con el código del libro, cero
+       llamadas.
+    4. Al terminar (también por error): se libera lo no usado (CLOSE) y `CycleReport.ledger` informa
+       reserva y uso.
+    Modelos y effort sin cambios (AC-022-7)."""
+    ledger.consume_authorization(run_ref, decisions_dir)
+    gated = _GatedBudget()
+    adapter = AIProviderAdapter(client_factory(), budget=gated, max_tokens=GATED_MAX_TOKENS, leak_check=leak_check)
+    info: dict = {"run_ref": run_ref, "max_tokens": GATED_MAX_TOKENS}
+
+    def gate(request: dict, phase2: list[dict]) -> str | None:
+        est = worst_case_cycle_usd(request, phase2, max_tokens=GATED_MAX_TOKENS)
+        info["worst_case_usd"] = est
+        try:
+            gated.reservation = ledger.reserve_cycle(request["correlation_id"], run_ref, est, monthly_budget)
+        except LedgerRefused as exc:
+            info["refused"] = exc.code
+            return exc.code
+        return None
+
+    orch = AIOrchestrator(adapter, store, precheck=precheck, redact=redact, cycle_gate=gate)
+    cyc = DecisionCycle(regime, ml, strategy, orch, store, bars_per_timeframe=bars_per_timeframe,
+                        indicators=indicators)
+    try:
+        rep = cyc.run(market, mode=mode, block=block, position=position, regime_state=regime_state,
+                      macro_context=macro_context)
+    finally:
+        if gated.reservation is not None:
+            gated.reservation.close()
+    if gated.reservation is not None:
+        info.update(reserved_usd=gated.reservation.reserved_usd, used_usd=gated.reservation.used_usd,
+                    released_usd=max(gated.reservation.reserved_usd - gated.reservation.used_usd, 0.0),
+                    overruns=gated.reservation.overruns, cap_reached=gated.reservation.cap_reached)
+    info["ledger_committed_usd"] = ledger.committed_usd()
+    rep.ledger = info
+    return rep

@@ -70,7 +70,13 @@ class AIProviderAdapter:
     def __init__(self, client: Any = None, *, efforts: dict[str, str] | None = None,
                  sleep: Callable[[float], None] = time.sleep,
                  clock: Callable[[], float] = time.monotonic, budget: Any = None,
-                 leak_check: Callable[[str], bool] | None = None):
+                 leak_check: Callable[[str], bool] | None = None, max_tokens: int = MAX_TOKENS):
+        # `max_tokens`: tope de salida por llamada. 16000 por defecto; 8000 solo en corridas reales controladas
+        # por el libro de AC-022-6 (DEC-035 anexo p.1). Una salida truncada (stop_reason «max_tokens») es
+        # fuera de contrato: error estructurado y sin propuesta, con su costo liquidado (Fail-Closed).
+        if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or not 0 < max_tokens <= MAX_TOKENS:
+            raise ValueError(f"max_tokens debe ser un entero en (0, {MAX_TOKENS}]")
+        self.max_tokens = max_tokens
         # max_retries=0: el único reintento es el propio (REQ-G-034).
         self._client = client or anthropic.Anthropic(max_retries=0, timeout=CLIENT_TIMEOUT_SECONDS)
         self._efforts = {a: DEFAULT_EFFORT for a in AGENT_MODELS} | (efforts or {})
@@ -90,7 +96,7 @@ class AIProviderAdapter:
     def _request(self, agent: str, system: str, user_content: str, schema: dict, timeout: float) -> dict:
         return dict(
             model=AGENT_MODELS[agent],
-            max_tokens=MAX_TOKENS,
+            max_tokens=self.max_tokens,
             system=system,
             messages=[{"role": "user", "content": user_content}],
             output_config={"effort": self._efforts[agent],
@@ -118,9 +124,13 @@ class AIProviderAdapter:
                 return res
             rid = None
             if self._budget is not None:
-                rid = self._budget.try_reserve(AGENT_MODELS[agent],
-                                               _max_input_tokens(system, user_content, output_schema),
-                                               MAX_TOKENS)
+                # Un presupuesto puede dar una cota propia (AC-022-6 F1: síntesis acotada por los tokens
+                # medidos de la Fase 3); si no la da, 1 token por byte.
+                bound = getattr(self._budget, "input_token_bound", None)
+                max_in = bound(agent, system, user_content, output_schema) if bound else None
+                if max_in is None:
+                    max_in = _max_input_tokens(system, user_content, output_schema)
+                rid = self._budget.try_reserve(AGENT_MODELS[agent], max_in, self.max_tokens)
                 if rid is None:
                     res.status = "ERROR"
                     res.error = {"code": "AI_BUDGET_CAP_REACHED", "message": "tope mensual de IA alcanzado"}
@@ -152,7 +162,12 @@ class AIProviderAdapter:
                 res.status, res.error = "ERROR", {"code": "OUT_OF_CONTRACT", "message": str(e)}
             except anthropic.APITimeoutError as e:  # subclase de APIConnectionError: antes
                 res.status, res.error = "TIMEOUT", {"code": "TIMEOUT", "message": str(e)}
-            except _TRANSIENT as e:
+                rid = self._settle_estimated(rid, agent)
+            except anthropic.APIConnectionError as e:
+                # Sin respuesta HTTP: el envío pudo cobrarse. Se liquida a la estimación reservada (F5).
+                res.status, res.error = "ERROR", {"code": "TRANSIENT_API_ERROR", "message": type(e).__name__}
+                rid = self._settle_estimated(rid, agent)
+            except _TRANSIENT as e:  # respuesta HTTP de error (429/5xx): no se cobra (VOID)
                 res.status, res.error = "ERROR", {"code": "TRANSIENT_API_ERROR", "message": type(e).__name__}
             except anthropic.APIError as e:  # 400/401/403/404...: no transitorio
                 res.status, res.error = "ERROR", {"code": "API_ERROR", "message": type(e).__name__}
@@ -163,6 +178,18 @@ class AIProviderAdapter:
             if attempt == 1:
                 self._sleep(RETRY_PAUSE_SECONDS)
         return res
+
+    def _settle_estimated(self, rid: int | None, agent: str) -> int | None:
+        """Timeout o error de conexión: sin respuesta, pero la llamada pudo cobrarse. Si el presupuesto lo
+        admite, se liquida a su estimación reservada (registro marcado estimated=1) y no queda nada por
+        liberar; si no, devuelve el rid para que `finally` libere la reserva."""
+        if rid is None or self._budget is None:
+            return rid
+        settle = getattr(self._budget, "settle_estimated", None)
+        if settle is None:
+            return rid
+        settle(rid, agent)
+        return None
 
     @staticmethod
     def _parse(resp: Any, schema: dict) -> dict:

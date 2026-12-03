@@ -1,5 +1,15 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-03) — IMPL-3 lista para G4 y aprobación de cierre (DEC-035/036)
+
+**Base:** commit de cierre pasos 1–3 (sin push; comprobar con `git log -1`).
+**Hecho:** EXP-0002 REJECTED (WP-1/2); QA consolidada de cierre CONFORME CON OBSERVACIONES; libro AC-022-6 con QA CONFORME CON OBSERVACIONES; corrida real FEAT022-R1 (USD 0.033, sin propuesta por INSUFFICIENT_INFO). Suite 2002 passed / 5 skipped. Detalle en `progress.md`.
+**Estado:** contrato v1.14; FEAT-015/016 DONE; FEAT-017..022 IN_PROGRESS (listas para cierre); G0–G4 PASS (G4 alcance IMPL-1/2); G5–G7 PENDING.
+**Siguiente acción:** QA independiente reevalúa G4 con alcance IMPL-3; el propietario aprueba el cierre de IMPL-3 (FEAT-017..022 → DONE). Deuda de v1: clasificador de régimen D1 y parámetros con Train; O-D3-1/O-D3-2 antes de otra corrida LLM. Después: plan de IMPL-4 (WP-7).
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-03) — Piloto EXP-0002 ejecutado en Train y REJECTED (DEC-033/034)
 
 **Base:** commit de WP-2 sobre `e11e8af` (sin push; comprobar con `git log -1`).

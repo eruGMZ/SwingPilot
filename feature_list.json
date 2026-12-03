@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.27.4",
+    "version": "1.27.6",
     "phase": "FASE 2",
     "status": "IMPL-3_EN_CURSO",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad).",
     "last_updated": "2026-12-03",
-    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia."
+    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia. v1.27.5 (DEC-035 anexo, 2026-12-03): conciliaciones QAC-02..06 de la QA consolidada de cierre; ningún status cambia. v1.27.6 (DEC-036, 2026-12-03): evidencia de AC-022-6 (libro, QA, corrida real FEAT022-R1 USD 0.033); ningún status cambia."
   },
   "features": [
     {
@@ -2251,7 +2251,8 @@
       "closure_reconciliation": {
         "date": "2026-12-03",
         "decision": "DEC-035",
-        "note": "Conciliación 2026-12-03 (DEC-035): implementado y commiteado — CR-023 (2b825b0, e908472, 804880a, 8a50604, a762f72, 8629d0f, c666cae), CR-024 (0f2185c), CR-025 (B8 eb034dc; B9/ET-10 37eb08a); correcciones QA-FINAL-R1 y cierre de D3 en d6830a3 (QA-FINAL-R1 aceptada por el propietario 2026-11-27; su informe original no consta en el repositorio). La verificación de registro por criterio es la QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE."
+        "note": "Conciliación 2026-12-03 (DEC-035): implementado y commiteado — CR-023 (2b825b0, e908472, 804880a, 8a50604, a762f72, 8629d0f, c666cae), CR-024 (0f2185c), CR-025 (B8 eb034dc; B9/ET-10 37eb08a); correcciones QA-FINAL-R1 y cierre de D3 en d6830a3 (QA-FINAL-R1 aceptada por el propietario 2026-11-27; su informe original no consta en el repositorio). La verificación de registro por criterio es la QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE.",
+        "verification": "QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md, 2026-12-03, HEAD 73975cf): CONFORME CON OBSERVACIONES; la nota «implementación y verificación independiente PENDIENTES» de CR-023/024/025 queda superada (QAC-04)."
       }
     },
     {
@@ -2303,18 +2304,14 @@
           "AC-018-5"
         ],
         "engines_pending": [
-          "AC-018-2: clasificación v1 sin parámetros aprobados → UNCLASSIFIED (DEC-018)",
-          "AC-018-6: justificación con Train tras SNAP-0001"
+          "Deuda de v1 (DEC-035 §1, anexo p.5): clasificador D1, truncado y parámetros con Train"
         ],
         "qa": "QA independiente focalizada (harness/verification/IMPL-3_QA_engines.md, 2026-11-20); correcciones QA3E aprobadas (commit bca19fc)"
       },
       "inherited_from_impl2": [],
       "depends_on_later_phases": [],
       "notes": "Q42 decidida en DEC-018: alternativas B + D. Parámetros de la clasificación: pendientes de justificación con Train y aprobación (DEC-018).",
-      "blocked_by": [
-        "AC-018-2: clasificación v1 sin parámetros aprobados → UNCLASSIFIED (DEC-018)",
-        "AC-018-6: justificación con Train tras SNAP-0001"
-      ],
+      "blocked_by": [],
       "acceptance_criteria_status": "DEFINITIVOS (aprobados por el propietario, DEC-035 §3.1, 2026-12-03; redacción vigente del contrato v1.14). Historial: DEFINITIVOS PROPUESTOS — pendientes de revisión del propietario (2026-11-20)",
       "authorization": {
         "authorized_by": "Propietario, 2026-11-20: «Autorizo iniciar el código de FEAT-018 a FEAT-022»",
@@ -2325,7 +2322,7 @@
         "date": "2026-12-03",
         "decision": "DEC-035",
         "note": "Criterios definitivos (DEC-035 §3.1). Verificación de registro por criterio: QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE.",
-        "scope_cut": "DEC-035 §1: cierre con UNCLASSIFIED; justificación con Train de parámetros (AC-018-2, parte de parámetros; AC-018-6) diferida como deuda de v1."
+        "scope_cut": "DEC-035 §1 y anexo p.5: cierre con UNCLASSIFIED; diferidos como deuda de v1 la implementación del clasificador de volatilidad D1, su prueba de truncado y la justificación con Train de sus parámetros (AC-018-2, parte de parámetros; AC-018-4, truncado; AC-018-6)."
       }
     },
     {
@@ -2385,8 +2382,7 @@
           "AC-019-6 (sin dependencia de LLM)"
         ],
         "pending": [
-          "AC-019-4 bloqueado por CR-018 (evento ML_INFERENCE_COMPLETED)",
-          "CR-023 (DEC-025, 2026-11-25; contrato v1.11): AC-019-2 ampliado con el recálculo de la elegibilidad confirmatoria en la promoción; implementación y verificación PENDIENTES; la cobertura registrada de AC-019-2 corresponde a la redacción anterior"
+          "CR-023 (DEC-025, 2026-11-25; contrato v1.11): AC-019-2 ampliado con el recálculo de la elegibilidad confirmatoria en la promoción; implementación y verificación PENDIENTES; la cobertura registrada de AC-019-2 corresponde a la redacción anterior — superado: QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md, 2026-12-03, HEAD 73975cf): CONFORME CON OBSERVACIONES"
         ],
         "design_choice": "A lo sumo un modelo ACTIVE; un modelo SUSPENDED no vuelve a ACTIVE (P21)",
         "engines_command": ".venv/bin/pytest -q tests/unit/test_engines.py",
@@ -2400,10 +2396,8 @@
       },
       "inherited_from_impl2": [],
       "depends_on_later_phases": [],
-      "notes": "DEC-017 Q44: solo infraestructura. Infraestructura lista para revisión; la FEAT sigue IN_PROGRESS por AC-019-4.",
-      "contract_gaps_pending": [
-        "Esquema del payload de ML_INFERENCE_COMPLETED: no definido (Q45, CR propuesta) → CR-018 (borrador)"
-      ],
+      "notes": "DEC-017 Q44: solo infraestructura. AC-019-4 cubierto: CR-018 aprobada y aplicada (contrato v1.6, DEC-019); esquema B.3 validado en cada emisión (QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md, 2026-12-03, HEAD 73975cf): CONFORME CON OBSERVACIONES, QAC-03).",
+      "contract_gaps_pending": [],
       "blocked_by": [],
       "acceptance_criteria_status": "DEFINITIVOS (aprobados por el propietario, DEC-035 §3.1, 2026-12-03; redacción vigente del contrato v1.14). Historial: DEFINITIVOS PROPUESTOS — pendientes de revisión del propietario (2026-11-20) CR-024 (contrato v1.12): AC-019-2 ampliado (ET-8 con evaluation_hash); implementación y verificación independiente PENDIENTES. CR-025 (contrato v1.13): AC-019-2 ampliado (V9 en ET-9); implementación y verificación independiente PENDIENTES.",
       "authorization": {
@@ -2434,7 +2428,8 @@
       "closure_reconciliation": {
         "date": "2026-12-03",
         "decision": "DEC-035",
-        "note": "Conciliación 2026-12-03 (DEC-035): implementado y commiteado — CR-023 (2b825b0, e908472, 804880a, 8a50604, a762f72, 8629d0f, c666cae), CR-024 (0f2185c), CR-025 (B8 eb034dc; B9/ET-10 37eb08a); correcciones QA-FINAL-R1 y cierre de D3 en d6830a3 (QA-FINAL-R1 aceptada por el propietario 2026-11-27; su informe original no consta en el repositorio). La verificación de registro por criterio es la QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE."
+        "note": "Conciliación 2026-12-03 (DEC-035): implementado y commiteado — CR-023 (2b825b0, e908472, 804880a, 8a50604, a762f72, 8629d0f, c666cae), CR-024 (0f2185c), CR-025 (B8 eb034dc; B9/ET-10 37eb08a); correcciones QA-FINAL-R1 y cierre de D3 en d6830a3 (QA-FINAL-R1 aceptada por el propietario 2026-11-27; su informe original no consta en el repositorio). La verificación de registro por criterio es la QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE.",
+        "verification": "QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md, 2026-12-03, HEAD 73975cf): CONFORME CON OBSERVACIONES; la nota «implementación y verificación independiente PENDIENTES» de CR-023/024/025 queda superada (QAC-04)."
       }
     },
     {
@@ -2513,11 +2508,12 @@
       ],
       "depends_on_later_phases": [
         "IMPL-4: estados de bloqueo reales del Risk Manager para el control previo a Fase 3",
-        "IMPL-5: ejecución de la señal de salida (TC-FLOW-006, TC-FLOW-008)"
+        "IMPL-5: ejecución de la señal de salida (TC-FLOW-006, TC-FLOW-008)",
+        "IMPL-5: cableado de producción del EvidenceProvider (ET-10 en Paper/Live; raíz de composición de ejecución). Sin proveedor, Paper/Live falla cerrado con ELIGIBILITY_UNDETERMINED (probado)"
       ],
       "notes": "DEC-017 Q43: piloto Trend Following H4 (EMA200, ADX14 > 25, trailing stop ATR) como hipótesis de investigación; IMPL-3 cierra sin estrategia APPROVED.",
       "blocked_by": [],
-      "acceptance_criteria_status": "DEFINITIVOS (aprobados por el propietario, DEC-035 §3.1, 2026-12-03; redacción vigente del contrato v1.14). Historial: DEFINITIVOS PROPUESTOS — pendientes de revisión del propietario (2026-11-20) CR-025 (contrato v1.13): AC-020-2 ampliado (V9 en ET-10); implementación funcional completa (B8 en eb034dc; B9/ET-10 sin commit, 1537 pruebas unit/security OK a 2026-11-27) y verificación independiente PENDIENTE; el cableado de producción del EvidenceProvider sigue PENDIENTE.",
+      "acceptance_criteria_status": "DEFINITIVOS (aprobados por el propietario, DEC-035 §3.1, 2026-12-03; redacción vigente del contrato v1.14). Historial: DEFINITIVOS PROPUESTOS — pendientes de revisión del propietario (2026-11-20) CR-025 (contrato v1.13): AC-020-2 ampliado (V9 en ET-10); implementación funcional completa (B8 en eb034dc; B9/ET-10 sin commit, 1537 pruebas unit/security OK a 2026-11-27) y verificación independiente PENDIENTE; el cableado de producción del EvidenceProvider sigue PENDIENTE. | Corrección (QAC-02): B9/ET-10 commiteado en 37eb08a.",
       "authorization": {
         "authorized_by": "Propietario, 2026-11-20: «Autorizo iniciar el código de FEAT-018 a FEAT-022»",
         "scope": "código conforme al contrato v1.6"
@@ -2527,7 +2523,8 @@
       "closure_reconciliation": {
         "date": "2026-12-03",
         "decision": "DEC-035",
-        "note": "Conciliación 2026-12-03 (DEC-035): implementado y commiteado — CR-023 (2b825b0, e908472, 804880a, 8a50604, a762f72, 8629d0f, c666cae), CR-024 (0f2185c), CR-025 (B8 eb034dc; B9/ET-10 37eb08a); correcciones QA-FINAL-R1 y cierre de D3 en d6830a3 (QA-FINAL-R1 aceptada por el propietario 2026-11-27; su informe original no consta en el repositorio). La verificación de registro por criterio es la QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE."
+        "note": "Conciliación 2026-12-03 (DEC-035): implementado y commiteado — CR-023 (2b825b0, e908472, 804880a, 8a50604, a762f72, 8629d0f, c666cae), CR-024 (0f2185c), CR-025 (B8 eb034dc; B9/ET-10 37eb08a); correcciones QA-FINAL-R1 y cierre de D3 en d6830a3 (QA-FINAL-R1 aceptada por el propietario 2026-11-27; su informe original no consta en el repositorio). La verificación de registro por criterio es la QA consolidada de cierre de IMPL-3 (DEC-035 paso 2), PENDIENTE.",
+        "verification": "QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md, 2026-12-03, HEAD 73975cf): CONFORME CON OBSERVACIONES; la nota «implementación y verificación independiente PENDIENTES» de CR-023/024/025 queda superada (QAC-04)."
       }
     },
     {
@@ -2584,7 +2581,7 @@
           "AC-021-5"
         ],
         "engines_pending": [],
-        "qa": "QA independiente focalizada (harness/verification/IMPL-3_QA_engines.md, 2026-11-20). Correcciones aprobadas (QA3E-02..06 y 10, commit bca19fc). QA3E-01 corregido con CR-019 (DEC-020), pendiente de revisión del propietario."
+        "qa": "QA independiente focalizada (harness/verification/IMPL-3_QA_engines.md, 2026-11-20). Correcciones aprobadas (QA3E-02..06 y 10, commit bca19fc). QA3E-01 corregido con CR-019 (DEC-020), resuelto en sustancia según QA consolidada de cierre (harness/verification/IMPL-3_QA_cierre.md, 2026-12-03, HEAD 73975cf): CONFORME CON OBSERVACIONES (§3 c; QAC-06); visto bueno del propietario con la aprobación de cierre de IMPL-3."
       },
       "inherited_from_impl2": [
         "Decision Synthesis y su contrato §3.3 (FEAT-012)"
@@ -2657,12 +2654,16 @@
           "AC-022-3",
           "AC-022-4",
           "AC-022-5",
-          "AC-022-7"
+          "AC-022-7",
+          "AC-022-6 (DEC-035 §2 y anexo; DEC-036): libro src/swingpilot/ai/ledger.py (tope acumulado USD 0.50, aviso 0.40, reserva atómica por ciclo con peor caso, 8000 tokens solo en ruta controlada, OVERRUN, recuperación autorizada); tests/unit/test_feat022_llm_ledger.py; QA independiente harness/verification/IMPL-3_QA_AC-022-6.md (NO CONFORME → 3 correcciones → CONFORME CON OBSERVACIONES; O-D3-1/O-D3-2 antes de una segunda corrida). Corrida real única FEAT022-R1 (2026-12-03): 4 llamadas, USD 0.0329644 (reserva 0.3988682), E1..E9 encadenados, síntesis INSUFFICIENT_INFO → sin propuesta (Fail-Safe); tests/integration/results/FEAT-022_real_2026-12-03T191926Z.json"
         ],
-        "engines_pending": [
-          "AC-022-6: libro por ciclo (USD 0.50) en implementación autorizada (DEC-035 §2); una corrida real autorizada tras su QA"
-        ],
-        "qa": "QA independiente focalizada (harness/verification/IMPL-3_QA_engines.md, 2026-11-20); correcciones QA3E aprobadas (commit bca19fc). QA3E-01 corregido con CR-019 (DEC-020), pendiente de revisión"
+        "engines_pending": [],
+        "qa": "QA independiente focalizada (harness/verification/IMPL-3_QA_engines.md, 2026-11-20); correcciones QA3E aprobadas (commit bca19fc). QA3E-01 corregido con CR-019 (DEC-020), pendiente de revisión",
+        "integration": "tests/integration/test_feat022_cycle_snap0001_train.py (SNAP-0001 solo Train, agentes con fixtures, sin red)",
+        "open_observations_before_second_run": [
+          "O-D3-1: HTTP 504 tratarlo como timeout (liquidar a la estimación)",
+          "O-D3-2: separator_bytes no es cota superior para exponentes/±Infinity (contenido por 1.25·t y OVERRUN)"
+        ]
       },
       "inherited_from_impl2": [
         "Ciclo de los 5 agentes (FEAT-014)"

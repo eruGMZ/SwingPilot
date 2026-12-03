@@ -97,12 +97,16 @@ class AIOrchestrator:
     def __init__(self, adapter: AIProviderAdapter, store: EventStore | None = None, *,
                  precheck: Callable[[], str | None] | None = None,
                  clock: Callable[[], float] = time.monotonic,
-                 redact: Callable[[str], str] | None = None):
-        """`redact` (p. ej. CredentialVault.redact) se aplica a los mensajes de error antes
+                 redact: Callable[[str], str] | None = None,
+                 cycle_gate: Callable[[dict, list[dict]], str | None] | None = None):
+        """`cycle_gate(request, phase2)` (AC-022-6): se ejecuta justo antes de la Fase 3, tras `precheck`;
+        devuelve el motivo del bloqueo (ciclo BLOCKED, cero llamadas) o None. Lo usa el libro de corridas
+        reales para reservar el peor caso del ciclo antes de cualquier llamada.
+        `redact` (p. ej. CredentialVault.redact) se aplica a los mensajes de error antes
         de registrarlos: pueden contener fragmentos de texto externo o del modelo."""
         self._redact = redact or (lambda s: s)
         self._adapter, self._store = adapter, store
-        self._precheck, self._clock = precheck, clock
+        self._precheck, self._clock, self._cycle_gate = precheck, clock, cycle_gate
 
     # ---------- utilidades ----------
     def _emit(self, res: CycleResult, msg: dict) -> dict:
@@ -200,6 +204,9 @@ class AIOrchestrator:
             res.reason = "NO_SETUP" if "NO_SETUP" in by_type or not candidates else "MULTIPLE_CANDIDATES"
             return res  # cero llamadas a LLM
         if self._precheck and (block := self._precheck()):
+            res.outcome, res.reason = "BLOCKED", block
+            return res
+        if self._cycle_gate and (block := self._cycle_gate(request, phase2)):
             res.outcome, res.reason = "BLOCKED", block
             return res
 
