@@ -1,5 +1,18 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-02) — WP-1: piloto TF H4 parametrizado (DEC-029), borrador NO congelado (sin commit)
+
+**Base:** `0f26fe3` (comprobar con `git log -1` y `git status -sb`). Sin seguimiento: `docs/decisions/DEC-029_wp1-piloto-tf-h4-d5-d7.md`, `harness/plans/WP-1_TF_H4_preregistro_borrador.md`; modificados `progress.md` y `session-handoff.md`.
+**Hecho:** DEC-029: parametrización del piloto TF H4 aprobada (configuraciones A–D; `N_pre` esperado 12), opciones recomendadas aprobadas, FX histórico excluido, P6 obligatorio, **D5 y D7 autorizadas como decisiones**. Borrador de preregistro revisión 2 conciliado. Detalle en `progress.md` (entrada 2026-12-02 — WP-1).
+**Estado:** contrato v1.14; CONF-010 RESOLVED; FEAT-015/016 DONE; FEAT-017..022 IN_PROGRESS; D4 CERRADA; **D6 BLOQUEADA/PENDIENTE**; G0–G4 PASS (G4 alcance IMPL-1/2); G5–G7 PENDING. Pipeline solo Train+Val; el piloto solo accede a Train.
+**Pendiente:** PENDIENTES de DEC-029 p.8 (`label_horizon_months`, mínimo de operaciones, suficiencia de muestra, Sharpe, pruebas estadísticas, línea base ingenua, bootstrap, capital en USDT, D6); plan P6; confirmar fórmulas derivadas y límites de RISK_POLICY; `blocked_by` de FEAT-017 (AC-017-10 cumplido, no actualizado); CR-017 PROPUESTA; IMPL-4/5/6 sin FEATs (plan de IMPL-4 solo tras WP-6).
+**Siguiente acción:** el propietario resuelve los PENDIENTES (DEC) y autoriza FEAT-020 (estrategia RESEARCH TF H4 con QA independiente); después, autorización expresa de congelación. No congelar, no crear EXP-0002, no ejecutar backtests (WP-2), WF, OOS ni LOCKBOX sin autorización separada. Commit pendiente de indicación del propietario.
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes (instrucción del propietario).
+
+---
+
+> **HISTÓRICO:** las cabeceras siguientes se conservan sin cambios para trazabilidad.
+
 ## PUNTO DE REANUDACIÓN (2026-12-02) — WP-0 completado: CONF-010 RESOLVED (commit WP-0, sin push)
 
 **Base:** comprobar con `git log -1` y `git status -sb`.
