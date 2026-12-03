@@ -34,6 +34,10 @@ WF = {"train_months": 24, "embargo_months": 2, "test_months": 6, "step_months": 
 
 # --- Registro de experimentos (REQ-G-104, REQ-G-107, TC-ML-010) ----------------------------
 
+from swingpilot.research.experiments import _USAGE_BINDING_KEY, UsageBinding  # noqa: E402  (DEC-028)
+TEST_BINDING = UsageBinding(_USAGE_BINDING_KEY, reject_certified_repeat=False)   # nivel registro (DEC-028)
+
+
 @pytest.fixture(autouse=True)
 def _legacy_confirmatory_rule(monkeypatch):
     """Estas pruebas heredadas congelan con la clase CONFIRMATORY como simple resguardo de registro y
@@ -76,7 +80,7 @@ def _to_validation(reg, eid="EXP-0101", sha=None):
     reg.transition(eid, "DATA_VALIDATION", actor="orquestador")
     reg.transition(eid, "DEVELOPMENT", actor="orquestador", evidence={"snapshot_verified": True})
     reg.transition(eid, "VALIDATION", actor="orquestador")
-    reg.begin_configuration_evaluation(eid, "A", actor="orquestador")      # CR-020: inicio duradero
+    reg.begin_configuration_evaluation(eid, "A", actor="orquestador", binding=TEST_BINDING)      # CR-020: inicio duradero
 
 
 SELECTION_INPUTS = b'{"experiment_id":"EXP-0101","results":{"A":{"sharpe":1.0}}}'

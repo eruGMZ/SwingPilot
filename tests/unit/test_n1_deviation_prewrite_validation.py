@@ -23,8 +23,13 @@ from swingpilot.research.experiments import (EvaluationRequestRejected, Experime
                                              PersistenceUncertainError)
 from swingpilot.research.partitions import PartitionAccessError  # noqa: E402
 from test_qa_cr020_01 import EID, frozen, kinds, loader_for, reg  # noqa: E402,F401  (fixtures y ayudas)
+from test_cr023_b3_preregistration import used  # noqa: E402  (DEC-028)
 
 ACTOR = "orquestador"
+
+
+from swingpilot.research.experiments import _USAGE_BINDING_KEY, UsageBinding  # noqa: E402  (DEC-028)
+TEST_BINDING = UsageBinding(_USAGE_BINDING_KEY, reject_certified_repeat=False)   # nivel registro (DEC-028)
 
 
 def valid_record(fz, reg, cfg="Z"):
@@ -34,7 +39,7 @@ def valid_record(fz, reg, cfg="Z"):
 
 
 def call(reg, record, cfg="Z"):
-    return reg.begin_configuration_evaluation(EID, cfg, actor=ACTOR, deviation_builder=lambda: copy.deepcopy(record))
+    return reg.begin_configuration_evaluation(EID, cfg, actor=ACTOR, deviation_builder=lambda: copy.deepcopy(record), binding=TEST_BINDING)
 
 
 # Cada caso: (nombre, mutación del registro válido). Los cinco primeros son los reproducidos por la sonda
@@ -93,7 +98,7 @@ def assert_rejected_clean(reg, tmp_path, before, count, exc):
 @pytest.mark.parametrize("name", list(CASES))
 def test_invalid_builder_output_is_rejected_before_any_write(reg, tmp_path, name):
     fz = frozen(reg)
-    fz.begin_evaluation("A", registry=reg)                             # par planificado previo (referencia válida)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)                             # par planificado previo (referencia válida)
     rec = valid_record(fz, reg)
     CASES[name](rec)
     before, count = reg.path.read_bytes(), reg.trials_count()
@@ -108,7 +113,7 @@ def test_non_dict_builder_output_is_rejected(reg, tmp_path, bad):
     frozen(reg)
     before = reg.path.read_bytes()
     with pytest.raises(Exception) as exc:
-        reg.begin_configuration_evaluation(EID, "Z", actor=ACTOR, deviation_builder=lambda: bad)
+        reg.begin_configuration_evaluation(EID, "Z", actor=ACTOR, deviation_builder=lambda: bad, binding=TEST_BINDING)
     assert_rejected_clean(reg, tmp_path, before, 0, exc)
 
 
@@ -119,13 +124,13 @@ def test_builder_that_raises_is_rejected(reg, tmp_path):
     def boom():
         raise ValueError("fallo del constructor")
     with pytest.raises(Exception) as exc:
-        reg.begin_configuration_evaluation(EID, "Z", actor=ACTOR, deviation_builder=boom)
+        reg.begin_configuration_evaluation(EID, "Z", actor=ACTOR, deviation_builder=boom, binding=TEST_BINDING)
     assert_rejected_clean(reg, tmp_path, before, 0, exc)
 
 
 def test_duplicate_deviation_id_of_an_existing_record_is_rejected(reg, tmp_path):
     fz = frozen(reg)
-    fz.begin_evaluation("Y", registry=reg, justification="primera", informed_by=[])
+    fz.begin_evaluation("Y", **used(fz, "Y"), registry=reg, justification="primera", informed_by=[])
     existing = [r for r in reg.records() if r["kind"] == "DEVIATION"][0]
     rec = valid_record(fz, reg)
     rec["deviation_id"] = existing["deviation_id"]
@@ -150,7 +155,7 @@ def test_valid_builder_output_through_the_registry_api_is_accepted(reg, tmp_path
 
 def test_valid_builder_output_with_valid_informed_by_pair_is_accepted(reg):
     fz = frozen(reg)
-    fz.begin_evaluation("A", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     rec = valid_record(fz, reg)
     rec["informed_by"] = [{"experiment_id": EID, "config_id": "A"}]
     call(reg, rec)
@@ -159,8 +164,8 @@ def test_valid_builder_output_with_valid_informed_by_pair_is_accepted(reg):
 
 def test_sanctioned_caller_planned_and_unplanned_unchanged(reg, tmp_path):
     fz = frozen(reg, planned=("A", "B"))
-    fz.begin_evaluation("A", registry=reg)
-    fz.begin_evaluation("Z", registry=reg, justification="exploración", informed_by=[])
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
+    fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="exploración", informed_by=[])
     assert kinds(reg, "A") == ["CONFIGURATION_EVALUATED", "EVALUATION_PERSISTED"]
     assert kinds(reg, "Z") == ["CONFIGURATION_EVALUATED", "DEVIATION", "EVALUATION_PERSISTED"]
     assert reg.trials_count() == 2
@@ -178,7 +183,7 @@ def test_idempotent_retry_does_not_call_the_builder_nor_write(reg):
     def spy():
         calls.append(1)
         return {"kind": "DEVIATION", "config_id": "Z", "experiment_id": "EXP-0999"}   # inválido a propósito
-    reg.begin_configuration_evaluation(EID, "Z", actor=ACTOR, deviation_builder=spy)
+    reg.begin_configuration_evaluation(EID, "Z", actor=ACTOR, deviation_builder=spy, binding=TEST_BINDING)
     assert calls == [] and reg.path.read_bytes() == before and reg.trials_count() == 1
 
 
@@ -200,7 +205,7 @@ def test_existing_deviation_without_marker_recovers_with_identical_copies_and_no
     def spy():
         calls.append(1)
         return None
-    reg.begin_configuration_evaluation(EID, "Z", actor=ACTOR, deviation_builder=spy)
+    reg.begin_configuration_evaluation(EID, "Z", actor=ACTOR, deviation_builder=spy, binding=TEST_BINDING)
     assert calls == [] and reg.trials_count() == 1
     assert kinds(reg) == ["CONFIGURATION_EVALUATED", "DEVIATION", "CONFIGURATION_EVALUATED", "DEVIATION",
                           "EVALUATION_PERSISTED"]

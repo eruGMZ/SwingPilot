@@ -27,6 +27,7 @@ from swingpilot.research.preregistration import (EvaluationPersistenceUncertain,
                                                  PreregistrationError, freeze)
 from swingpilot.research.trials import reconcile  # noqa: E402
 from test_cr023_b3_preregistration import cr023_fields, freeze_in_registry, store_for  # noqa: E402  (CR-023)
+from test_cr023_b3_preregistration import used  # noqa: E402  (DEC-028)
 
 WF = {"train_months": 24, "embargo_months": 2, "test_months": 6, "step_months": 6,
       "roll_frequency": "6M", "n_windows": 2}
@@ -37,6 +38,10 @@ EV_TF = ["trading-bot@21c5f25:backtest/experiments/EXP-0001/preregistration.md"]
 
 
 # --- preparación ----------------------------------------------------------------------------
+
+from swingpilot.research.experiments import _USAGE_BINDING_KEY, UsageBinding  # noqa: E402  (DEC-028)
+TEST_BINDING = UsageBinding(_USAGE_BINDING_KEY, reject_certified_repeat=False)   # nivel registro (DEC-028)
+
 
 @pytest.fixture
 def reg(tmp_path):
@@ -122,7 +127,7 @@ def ready(reg, eid="EXP-0101", planned=("A",), rule="PRIMARY A", results=None, s
     fz = frozen_experiment(reg, eid, planned, rule)
     results = results or {"A": {"sharpe": 1.0}}
     for c in results:
-        fz.begin_evaluation(c, registry=reg)
+        fz.begin_evaluation(c, **used(fz, c), registry=reg)
     inputs = inputs_for(eid, results)
     select(reg, eid, sel, inputs)
     return fz, inputs
@@ -152,9 +157,9 @@ def test_tc_ml_020_historical_conservative_count_is_eight_not_eight_executions(r
 
 def test_tc_ml_020_rejected_and_abandoned_count_reruns_do_not(reg):
     fz = frozen_experiment(reg, planned=("A", "B"), rule="PRIMARY A")
-    fz.begin_evaluation("A", registry=reg)
-    fz.begin_evaluation("B", registry=reg)                        # empezada y abandonada
-    fz.begin_evaluation("A", registry=reg)                        # corrida idéntica: no suma
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
+    fz.begin_evaluation("B", **used(fz, "B"), registry=reg)                        # empezada y abandonada
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)                        # corrida idéntica: no suma
     reg.transition("EXP-0101", "REJECTED", actor="orquestador", reason="rechazada")
     assert reg.trials_count() == 2
     assert sum(r["kind"] == "CONFIGURATION_EVALUATED" for r in reg.records()) == 2
@@ -162,9 +167,9 @@ def test_tc_ml_020_rejected_and_abandoned_count_reruns_do_not(reg):
 
 def test_tc_ml_020_cost_scenario_used_for_selection_is_its_own_configuration(reg):
     fz = frozen_experiment(reg, planned=("A", "A-cost-adverse"), rule="ARGMAX sharpe TIEBREAK A,A-cost-adverse")
-    fz.begin_evaluation("A", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     assert reg.trials_count() == 1                                # escenario puro de costes: no se registra
-    fz.begin_evaluation("A-cost-adverse", registry=reg)           # usado para seleccionar: configuración propia
+    fz.begin_evaluation("A-cost-adverse", **used(fz, "A-cost-adverse"), registry=reg)           # usado para seleccionar: configuración propia
     assert reg.trials_count() == 2
 
 
@@ -173,8 +178,8 @@ def test_tc_ml_020_planned_then_evaluated_counts_once_in_frozen_count(reg):
     fz = frozen_experiment(reg, planned=("A", "B"), rule="PRIMARY A")
     n_pre = fz.content["trials_count"]["N_pre"]
     assert n_pre == 8 + 2
-    fz.begin_evaluation("A", registry=reg)
-    fz.begin_evaluation("B", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
+    fz.begin_evaluation("B", **used(fz, "B"), registry=reg)
     assert reg.trials_count() == 10                               # G: 8 + 2 pares evaluados
     pre = [r for r in reg.records() if r.get("to") == "PREREGISTERED"][0]
     assert pre["evidence"]["trials_accounting"]["N_pre"] == n_pre  # N_pre no se suma dos veces
@@ -191,7 +196,7 @@ def test_tc_ml_020_pair_evaluated_before_freeze_is_not_double_counted(reg):
 def test_tc_ml_020_native_retest_of_antecedent_configuration_is_a_new_pair(reg):
     historical(reg)
     fz = frozen_experiment(reg, planned=("A",))                   # «A» también es config de EXP-0001
-    fz.begin_evaluation("A", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     assert reg.trials_count() == 9                                # par nuevo (R3), no fusión
 
 
@@ -395,17 +400,17 @@ def test_tc_ml_023_request_rejected_in_states_that_do_not_permit_evaluation(reg,
         frozen_experiment(reg, to=state)
     before = reg.path.read_text()
     with pytest.raises(EvaluationRequestRejected, match="solo permite evaluar"):
-        reg.begin_configuration_evaluation("EXP-0101", "A", actor="orquestador")
+        reg.begin_configuration_evaluation("EXP-0101", "A", actor="orquestador", binding=TEST_BINDING)
     assert reg.path.read_text() == before and reg.trials_count() == 0
 
 
 def test_tc_ml_023_non_terminal_state_alone_is_not_authorization(reg):
     fz, _ = ready(reg)                                            # OOS_EVALUATION: no terminal
     with pytest.raises(EvaluationRequestRejected, match="solo permite evaluar"):
-        reg.begin_configuration_evaluation("EXP-0101", "A", actor="orquestador")
+        reg.begin_configuration_evaluation("EXP-0101", "A", actor="orquestador", binding=TEST_BINDING)
     reg.transition("EXP-0101", "REJECTED", actor="propietario", evidence={"decision_ref": "DEC-900_ok.md"})
     with pytest.raises(EvaluationRequestRejected):
-        reg.begin_configuration_evaluation("EXP-0101", "B", actor="orquestador")
+        reg.begin_configuration_evaluation("EXP-0101", "B", actor="orquestador", binding=TEST_BINDING)
 
 
 @pytest.mark.parametrize("eid, cfg", [("EXP-0199", "A"), ("EXP-1", "A"), ("EXP-0101", "bad id"),
@@ -415,7 +420,7 @@ def test_tc_ml_023_invalid_requests_write_nothing(reg, eid, cfg):
     frozen_experiment(reg)
     before = reg.path.read_text()
     with pytest.raises(EvaluationRequestRejected):
-        reg.begin_configuration_evaluation(eid, cfg, actor="orquestador")
+        reg.begin_configuration_evaluation(eid, cfg, actor="orquestador", binding=TEST_BINDING)
     assert reg.path.read_text() == before
 
 
@@ -424,19 +429,19 @@ def test_tc_ml_023_unreadable_registry_rejects_request(reg):
     with open(reg.path, "a") as fh:
         fh.write('{"kind": "CONFIG')
     with pytest.raises(EvaluationRequestRejected, match="ilegible"):
-        reg.begin_configuration_evaluation("EXP-0101", "A", actor="orquestador")
+        reg.begin_configuration_evaluation("EXP-0101", "A", actor="orquestador", binding=TEST_BINDING)
 
 
 def test_tc_ml_023_uncertain_write_blocks_start_record_present_counts(reg, monkeypatch):
     frozen_experiment(reg)
     monkeypatch.setattr(X.os, "fsync", lambda fd: (_ for _ in ()).throw(OSError("fsync simulado")))
     with pytest.raises(PersistenceUncertainError, match="no empieza"):
-        reg.begin_configuration_evaluation("EXP-0101", "A", actor="orquestador")
+        reg.begin_configuration_evaluation("EXP-0101", "A", actor="orquestador", binding=TEST_BINDING)
     monkeypatch.undo()
     assert reg.evaluation_recorded("EXP-0101", "A") and reg.trials_count() == 1     # cuenta aunque no se ejecutó
     # CR-021 §D.4 (DEC-023; sustituye la idempotencia sin escritura de CR-020 §C.3.2 paso 1): sin marcador,
     # el reintento escribe una copia byte a byte idéntica y el marcador; la evaluación lógica sigue siendo una.
-    reg.begin_configuration_evaluation("EXP-0101", "A", actor="orquestador")
+    reg.begin_configuration_evaluation("EXP-0101", "A", actor="orquestador", binding=TEST_BINDING)
     ce = [ln for ln, r in zip(reg.path.read_bytes().splitlines(), reg.records())
           if r["kind"] == "CONFIGURATION_EVALUATED"]
     assert len(ce) == 2 and ce[0] == ce[1] and reg.trials_count() == 1
@@ -450,10 +455,10 @@ def test_tc_ml_023_failed_write_before_bytes_is_uncertain_and_does_not_count(reg
         raise OSError("disco lleno simulado")
     monkeypatch.setattr(ExperimentRegistry, "_write_lines", failing)
     with pytest.raises(EvaluationPersistenceUncertain):
-        fz.begin_evaluation("A", registry=reg)
+        fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     monkeypatch.undo()
     assert not reg.evaluation_recorded("EXP-0101", "A") and reg.trials_count() == 0
-    fz.begin_evaluation("A", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     assert reg.trials_count() == 1
     assert len(reg.certified("EXP-0101", "A")) == 1                                   # CR-021 §D.3: marcador
 
@@ -461,14 +466,14 @@ def test_tc_ml_023_failed_write_before_bytes_is_uncertain_and_does_not_count(reg
 def test_tc_ml_023_unplanned_configuration_counts_with_deviation_and_is_inconclusive(reg):
     fz = frozen_experiment(reg, planned=("A",))
     with pytest.raises(EvaluationRequestRejected, match="no está planificada"):
-        reg.begin_configuration_evaluation("EXP-0101", "Z", actor="orquestador")   # sin desviación: rechazo
+        reg.begin_configuration_evaluation("EXP-0101", "Z", actor="orquestador", binding=TEST_BINDING)   # sin desviación: rechazo
     with pytest.raises(PreregistrationError, match="justificar"):
-        fz.begin_evaluation("Z", registry=reg, informed_by=[])
+        fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, informed_by=[])
     with pytest.raises(PreregistrationError, match="informed_by"):
-        fz.begin_evaluation("Z", registry=reg, justification="exploración")
+        fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="exploración")
     assert reg.trials_count() == 0
-    fz.begin_evaluation("A", registry=reg)
-    fz.begin_evaluation("Z", registry=reg, justification="exploración no planificada", informed_by=[])
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
+    fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="exploración no planificada", informed_by=[])
     devs = [r for r in reg.records() if r["kind"] == "DEVIATION"]
     assert reg.trials_count() == 2 and len(devs) == 1 and devs[0]["config_id"] == "Z"
     inputs = inputs_for("EXP-0101", {"A": {"sharpe": 1.0}, "Z": {"sharpe": 2.0}})
@@ -495,9 +500,9 @@ def test_tc_ml_023_loader_requires_registered_pair(reg, tmp_path):
 def _two_experiments(reg):
     """X = EXP-0101 congelado; Y = EXP-0102 congelado después y evaluado (prueba posterior T)."""
     fx = frozen_experiment(reg, "EXP-0101", planned=("A",))
-    fx.begin_evaluation("A", registry=reg)
+    fx.begin_evaluation("A", **used(fx, "A"), registry=reg)
     fy = frozen_experiment(reg, "EXP-0102", planned=("Y1",), rule="PRIMARY Y1")
-    fy.begin_evaluation("Y1", registry=reg)
+    fy.begin_evaluation("Y1", **used(fy, "Y1"), registry=reg)
     return fx
 
 
@@ -567,7 +572,7 @@ def test_tc_ml_024_insufficient_selection_evidence_is_inconclusive(reg, case):
 
 def test_tc_ml_024_missing_selection_record_is_inconclusive(reg):
     fz = frozen_experiment(reg)
-    fz.begin_evaluation("A", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     v = A.evaluate(evidence(), reg, preregistration=fz, selection_inputs=inputs_for("EXP-0101", {"A": {"sharpe": 1}}))
     assert v.outcome == "INCONCLUSIVE" and _reason(v, "SELECTION_MISSING")
 
@@ -619,10 +624,10 @@ YB = {"experiment_id": "EXP-0102", "config_id": "YB"}
 def _x_and_two_later_y_configs(reg):
     """X = EXP-0101 congelado y evaluado; después Y = EXP-0102 evalúa YA y YB (dos pruebas posteriores)."""
     fx = frozen_experiment(reg, "EXP-0101", planned=("A",))
-    fx.begin_evaluation("A", registry=reg)
+    fx.begin_evaluation("A", **used(fx, "A"), registry=reg)
     fy = frozen_experiment(reg, "EXP-0102", planned=("YA", "YB"), rule="PRIMARY YA")
-    fy.begin_evaluation("YA", registry=reg)
-    fy.begin_evaluation("YB", registry=reg)
+    fy.begin_evaluation("YA", **used(fy, "YA"), registry=reg)
+    fy.begin_evaluation("YB", **used(fy, "YB"), registry=reg)
     return fx
 
 
@@ -711,3 +716,117 @@ def test_tc_ml_006_inconclusive_verdict_does_not_change_experiment_state(reg):
     before = reg.state("EXP-0101")
     v = A.evaluate(evidence(), reg, preregistration=fz, selection_inputs=None)
     assert v.outcome == "INCONCLUSIVE" and reg.state("EXP-0101") == before == "OOS_EVALUATION"
+
+
+# --- CONF-010 O3/O4: vinculación de lo usado con lo congelado (DEC-028, anexo 5–6) ---------------
+def _o34_reject(fz, reg, c, **kw):
+    before = Path(reg.path).read_bytes()
+    with pytest.raises(EvaluationRequestRejected, match="nada escrito"):
+        fz.begin_evaluation(c, registry=reg, **{**used(fz, c), **kw})
+    assert Path(reg.path).read_bytes() == before                              # nada escrito
+
+
+def test_o4_content_mismatch_rejected_nothing_written(reg):
+    fz = frozen_experiment(reg, planned=("A",))
+    _o34_reject(fz, reg, "A", config_content={"config_id": "A", "params": {"lookback": 21}})
+    assert reg.trials_count() == 0
+
+
+def test_o4_identical_repeat_with_hash_accepted_not_counted(reg):
+    fz = frozen_experiment(reg, planned=("A",))
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
+    assert reg.trials_count() == 1
+
+
+def test_o4_undeclared_hash_repeat_rejected_nothing_written(reg):
+    fz = frozen_experiment(reg, planned=("A",))
+    fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="exploración", informed_by=[])
+    _o34_reject(fz, reg, "Z", justification="exploración", informed_by=[])
+    assert reg.trials_count() == 1
+
+
+@pytest.mark.parametrize("field", ["execution_model", "costs"])
+def test_o3_non_frozen_cost_model_rejected_nothing_written(reg, field):
+    fz = frozen_experiment(reg, planned=("A",))
+    _o34_reject(fz, reg, "A", **{field: {"commission_rate": 0.002, "slippage": 0.001}})
+    assert reg.trials_count() == 0
+
+
+# --- QA WP-0-FIX (Opus): credencial UsageBinding, decisión (b) y modelo de ejecución real ----------------
+
+@pytest.mark.parametrize("bad", [None, object(), "binding", True])
+def test_o34_direct_registry_call_without_binding_rejected_nothing_written(reg, bad):
+    frozen_experiment(reg, planned=("A",))
+    before = Path(reg.path).read_bytes()
+    with pytest.raises(EvaluationRequestRejected, match="nada escrito"):
+        reg.begin_configuration_evaluation("EXP-0101", "A", actor="orquestador", binding=bad)
+    with pytest.raises(EvaluationRequestRejected, match="nada escrito"):
+        reg.begin_configuration_evaluation("EXP-0101", "A", actor="orquestador")
+    assert Path(reg.path).read_bytes() == before and reg.trials_count() == 0
+
+
+def test_o34_usage_binding_only_minted_with_private_key_and_immutable():
+    for key in (None, object(), "_USAGE_BINDING_KEY"):
+        with pytest.raises(ExperimentError):
+            X.UsageBinding(key, reject_certified_repeat=True)
+    with pytest.raises(ExperimentError):
+        X.UsageBinding(X._USAGE_BINDING_KEY, reject_certified_repeat="yes")
+    b = X.UsageBinding(X._USAGE_BINDING_KEY, reject_certified_repeat=True)
+    with pytest.raises(AttributeError):
+        b.reject_certified_repeat = False
+
+
+def test_o34_static_guard_usage_binding_only_in_registry_and_preregistration():
+    root = Path(__file__).resolve().parents[2]
+    allowed = {root / "src/swingpilot/research/experiments.py", root / "src/swingpilot/research/preregistration.py"}
+    offenders = [str(f.relative_to(root)) for base in (root / "src", root / "scripts") for f in base.rglob("*.py")
+                 if f not in allowed and ("_USAGE_BINDING_KEY" in (t := f.read_text(encoding="utf-8"))
+                                          or "UsageBinding(" in t)]
+    assert offenders == []
+
+
+def test_o4_decision_b_uncertified_reconciliation_allowed_then_certified_repeat_rejected(reg, monkeypatch):
+    """DEC-028 anexo 6, decisión (b): sin hash declarado, la reconciliación de una persistencia incierta
+    (par sin certificar, datos bloqueados) se permite aunque el contenido difiera, porque no se ha evaluado
+    nada; una vez certificado, la repetición se rechaza sin escribir."""
+    fz = frozen_experiment(reg, planned=("A",))
+    real, calls = X.os.fsync, {"n": 0}
+
+    def fsync(fd):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise OSError(5, "EIO simulado")
+        return real(fd)
+    monkeypatch.setattr(X.os, "fsync", fsync)
+    with pytest.raises(EvaluationPersistenceUncertain):
+        fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="exploración", informed_by=[])
+    monkeypatch.undo()
+    from swingpilot.research.preregistration import evaluation_evidence_error
+    assert sum(r["kind"] == "CONFIGURATION_EVALUATED" for r in reg.records()) == 1      # sin certificar
+    assert not any(r["kind"] == "EVALUATION_PERSISTED" for r in reg.records())
+    assert evaluation_evidence_error(reg, "EXP-0101", "Z") is not None                 # datos denegados
+    other = {**used(fz, "Z"), "config_content": {"config_id": "Z", "params": {"lookback": 99}}}
+    fz.begin_evaluation("Z", **other, registry=reg, justification="exploración", informed_by=[])
+    assert reg.trials_count() == 1
+    _o34_reject(fz, reg, "Z", justification="exploración", informed_by=[])
+    assert reg.trials_count() == 1
+
+
+def test_o3_real_execution_model_dataclass_matches_frozen_and_mismatch_rejected(reg):
+    from dataclasses import asdict
+    from swingpilot.research.backtest import ExecutionModel
+    from test_cr023_b3_preregistration import cfg_content
+    eid = "EXP-0101"
+    reg.create(eid, "x", actor="orquestador")
+    reg.transition(eid, "DESIGN", actor="orquestador")
+    p = content(reg, eid, ("A",), "PRIMARY A")
+    p["execution_model"] = asdict(ExecutionModel())
+    fz = freeze(p)
+    freeze_in_registry(reg, fz)
+    for st, ev in (("DATA_VALIDATION", {}), ("DEVELOPMENT", {"snapshot_verified": True}), ("VALIDATION", {})):
+        reg.transition(eid, st, actor="orquestador", evidence=ev)
+    _o34_reject(fz, reg, "A", execution_model=ExecutionModel(commission_rate=ExecutionModel().commission_rate * 2))
+    fz.begin_evaluation("A", config_content=cfg_content("A"), execution_model=ExecutionModel(),
+                        costs=fz.content["costs"], registry=reg)
+    assert reg.trials_count() == 1

@@ -15,6 +15,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(__file__))
 from test_cr023_b3_preregistration import _confirmatory_in, dev_snap, env  # noqa: E402,F401
+from test_cr023_b3_preregistration import used  # noqa: E402  (DEC-028)
 from test_cr023_b4_independence import EID, _lines  # noqa: E402
 from swingpilot.market_data import BinancePublicClient, interval_ms  # noqa: E402
 from swingpilot.research import evaluation_snapshot as E  # noqa: E402
@@ -96,7 +97,7 @@ def _consume_oos(env, sid, last):
     from test_cr023_b3_preregistration import ACTOR, _oos_ev
     if env.reg.state(EID) == "PREREGISTERED":                               # registro coherente (QA3R2-07)
         env.to_validation(EID)
-        env._fz.begin_evaluation("A", registry=env.reg)
+        env._fz.begin_evaluation("A", **used(env._fz, "A"), registry=env.reg)
         env.reg.transition(EID, "OOS_EVALUATION", actor="propietario", evidence=_oos_ev(EID))
     env.reg.claim_partition(snapshot_id=sid, partition="oos", experiment_id=EID, snapshot_last_open_time=last,
                             decision_ref="DEC-900_ok.md", consumption_check=ok_consumption_check())

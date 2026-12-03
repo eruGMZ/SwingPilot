@@ -27,6 +27,7 @@ from swingpilot.research.experiments import ExperimentRegistry  # noqa: E402
 from swingpilot.research.preregistration import (ConfirmatoryStatusUnverifiable,  # noqa: E402
                                                  PreregistrationError, confirmatory_status, freeze)
 from test_cr023_b3_preregistration import cr023_fields, freeze_in_registry  # noqa: E402  (CR-023)
+from test_cr023_b3_preregistration import used  # noqa: E402  (DEC-028)
 
 WF = {"train_months": 24, "embargo_months": 2, "test_months": 6, "step_months": 6,
       "roll_frequency": "6M", "n_windows": 2}
@@ -106,7 +107,7 @@ def compliant(reg):
     """Control: dos planificadas, selección conforme a la regla congelada."""
     fz = frozen(reg, planned=("A", "B"), rule=ARGMAX)
     for c in RES:
-        fz.begin_evaluation(c, registry=reg)
+        fz.begin_evaluation(c, **used(fz, c), registry=reg)
     inputs = inputs_for(RES)
     select(reg, "B", inputs)
     return fz, inputs
@@ -126,7 +127,7 @@ def test_control_compliant_selection_is_confirmatory_and_eligible(reg):
 
 def test_before_selection_status_is_verifiable_from_the_registry_alone(reg):
     fz = frozen(reg)
-    fz.begin_evaluation("A", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     st = confirmatory_status(reg, X)
     assert st["confirmatory"] is True and st["selection"] is None and st["unverified"] == []
     assert fz.confirmatory_status(reg)["confirmatory"] is True
@@ -136,8 +137,8 @@ def test_before_selection_status_is_verifiable_from_the_registry_alone(reg):
 
 def test_p2_unplanned_configuration_with_deviation_is_not_confirmatory(reg):
     fz = frozen(reg)
-    fz.begin_evaluation("A", registry=reg)
-    fz.begin_evaluation("Z", registry=reg, justification="j", informed_by=[])
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
+    fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="j", informed_by=[])
     st = confirmatory_status(reg, X)                                  # antes de la selección
     assert st["confirmatory"] is False and st["unplanned_config_ids"] == ["Z"]
     assert fz.confirmatory_status(reg)["confirmatory"] is False
@@ -152,7 +153,7 @@ def test_p2_unplanned_configuration_with_deviation_is_not_confirmatory(reg):
 def test_p2_unplanned_pair_without_its_deviation_is_still_not_confirmatory(reg):
     """Persistencia parcial (residuo de QA-CR020-01): el par consta y la DEVIATION no."""
     fz = frozen(reg)
-    fz.begin_evaluation("A", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     a = next(r for r in reg.records() if r["kind"] == "CONFIGURATION_EVALUATED")
     reg._append({k: v for k, v in {**a, "config_id": "Z"}.items() if k != "at_utc"})
     assert [d for d in confirmatory_status(reg, X)["deviations"]] == []
@@ -165,7 +166,7 @@ def test_p2_unplanned_pair_without_its_deviation_is_still_not_confirmatory(reg):
 def test_p3_selection_against_frozen_rule_is_not_confirmatory(reg):
     fz = frozen(reg, planned=("A", "B"), rule=ARGMAX)
     for c in RES:
-        fz.begin_evaluation(c, registry=reg)
+        fz.begin_evaluation(c, **used(fz, c), registry=reg)
     inputs = inputs_for(RES)
     select(reg, "A", inputs)                                          # la regla da B
     st = confirmatory_status(reg, X, preregistration=fz, selection_inputs=inputs)
@@ -204,9 +205,9 @@ def test_evidentiary_inconclusive_is_not_loss_of_confirmatory_status(reg):
     """Prueba posterior de Y con influencia indeterminable (C.4.2 caso 3): INCONCLUSIVE, pero X
     sigue siendo confirmatorio (no hay desviación de diseño ni incumplimiento de la regla)."""
     fz = frozen(reg)
-    fz.begin_evaluation("A", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     fy = frozen(reg, eid=Y)
-    fy.begin_evaluation("A", registry=reg)                            # T, posterior a la congelación de X
+    fy.begin_evaluation("A", **used(fy, "A"), registry=reg)                            # T, posterior a la congelación de X
     fz.record_deviation("limitations", "nota", "aclaración", registry=reg, informed_by=[])
     inputs = inputs_for({"A": {"sharpe": 1.0}})
     select(reg, "A", inputs)
@@ -219,8 +220,8 @@ def test_evidentiary_inconclusive_is_not_loss_of_confirmatory_status(reg):
 
 def test_established_violation_is_not_concealed_by_missing_evidence(reg):
     fz = frozen(reg)
-    fz.begin_evaluation("A", registry=reg)
-    fz.begin_evaluation("Z", registry=reg, justification="j", informed_by=[])
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
+    fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="j", informed_by=[])
     select(reg, "A", inputs_for({"A": {"sharpe": 1.0}, "Z": {"sharpe": 2.0}}))
     st = confirmatory_status(reg, X)                                  # sin preregistro ni entradas
     assert st["confirmatory"] is False and st["unplanned_config_ids"] == ["Z"]
@@ -230,7 +231,7 @@ def test_established_violation_is_not_concealed_by_missing_evidence(reg):
 
 def test_design_deviation_after_oos_with_missing_selection_evidence_is_false(reg):
     fz = frozen(reg)
-    fz.begin_evaluation("A", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     select(reg, "A", inputs_for({"A": {"sharpe": 1.0}}))
     consume_oos(reg)
     d = fz.record_deviation("metrics", ["sharpe", "pf"], "tras OOS", registry=reg, informed_by=[])
@@ -244,7 +245,7 @@ def test_design_deviation_after_oos_with_missing_selection_evidence_is_false(reg
 def test_selection_rule_change_before_exposure_is_not_confirmatory(reg):
     fz = frozen(reg, planned=("A", "B"), rule=ARGMAX)
     for c in RES:
-        fz.begin_evaluation(c, registry=reg)
+        fz.begin_evaluation(c, **used(fz, c), registry=reg)
     d = fz.record_deviation("candidate_selection_rule", "PRIMARY A", "cambio de regla", registry=reg,
                             informed_by=[])
     assert d["after_oos"] is False

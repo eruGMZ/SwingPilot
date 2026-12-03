@@ -23,6 +23,7 @@ from swingpilot.research import independence as I  # noqa: E402
 from swingpilot.research import window_evaluation as W  # noqa: E402
 from swingpilot.research.experiments import ExperimentRegistry  # noqa: E402
 from swingpilot.research.partitions import FinalEvaluationData, PartitionAccessError  # noqa: E402
+from test_cr023_b3_preregistration import used  # noqa: E402  (DEC-028)
 
 SEL = json.dumps({"experiment_id": EID, "results": {"A": {"sharpe": 1.0}}}).encode()
 REF = "DEC-999_eval.md"
@@ -33,7 +34,7 @@ def advance(reg):
     fz = _GENUINE[str(reg.path)]
     for st, ev in (("DATA_VALIDATION", {}), ("DEVELOPMENT", {"snapshot_verified": True}), ("VALIDATION", {})):
         reg.transition(EID, st, actor="orquestador", evidence=ev)
-    fz.begin_evaluation("A", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     reg.transition(EID, "OOS_EVALUATION", actor="propietario",
                    evidence={"decision_ref": REF, "selected_config_id": "A",
                              "selection_inputs_sha256": hashlib.sha256(SEL).hexdigest(), "informed_by": []})

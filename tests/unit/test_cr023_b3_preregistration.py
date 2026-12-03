@@ -27,7 +27,7 @@ from swingpilot.research import snapshot as SN  # noqa: E402
 from swingpilot.research.experiments import (_FREEZE_CHECK_KEY, ExperimentError, ExperimentRegistry,  # noqa: E402
                                           FreezeCheck)
 from swingpilot.research.partitions import PartitionAccessError, PartitionLoader  # noqa: E402
-from swingpilot.research.preregistration import (PreregistrationError, build_freeze_check, freeze_evidence,  # noqa: E402
+from swingpilot.research.preregistration import (PreregistrationError, canonical_json, build_freeze_check, freeze_evidence,  # noqa: E402
                                                  check_min_history, confirmatory_findings, freeze,
                                                  min_history_months, preregister)
 from swingpilot.research.prereg_store import (PreregistrationStore, PreregStoreError,  # noqa: E402
@@ -44,6 +44,10 @@ ACTOR = "orquestador"
 
 # --- ayudantes públicos (también los usan las pruebas heredadas) ------------------------------------
 
+from swingpilot.research.experiments import _USAGE_BINDING_KEY, UsageBinding  # noqa: E402  (DEC-028)
+TEST_BINDING = UsageBinding(_USAGE_BINDING_KEY, reject_certified_repeat=False)   # nivel registro (DEC-028)
+
+
 def inventory(deviation_ids=(), extra=()):
     """Inventario mínimo obligatorio (decisión 4 del propietario) más entradas adicionales opcionales."""
     entries = [dict(m, evidence=list(m["evidence"]), note="prueba sintética") for m in B.MANDATORY_EXPOSURES]
@@ -58,6 +62,21 @@ def confirmatory_boundary(b=B_DEFAULT, l_oos=12, l_lb=12, k=1, deviation_ids=())
             "open_positions_rule": "FORCED_CLOSE_AT_LAST_CLOSED_CANDLE", "scope": "BTC/USDT",
             "exposure_inventory": inventory(deviation_ids)}
 
+
+
+def cfg_content(c):
+    """Contenido sintético de la configuración `c` (CONF-010 O4, DEC-028)."""
+    return {"config_id": c, "params": {"lookback": 20}}
+
+
+def cfg_sha(c):
+    return hashlib.sha256(canonical_json(cfg_content(c)).encode("utf-8")).hexdigest()
+
+
+def used(fz, c):
+    """Argumentos de uso que coinciden con lo congelado (CONF-010 O3/O4, DEC-028)."""
+    return {"config_content": cfg_content(c), "execution_model": fz.content["execution_model"],
+            "costs": fz.content["costs"]}
 
 def cr023_fields(planned=("A",), *, pilot=False, pilot_id=PILOT_ID, snapshot_id="SNAP-0001", tv_sha=SHA_A,
                  d_dev="2021-06-17", b=B_DEFAULT, rate=3.0, k=1, l_oos=12, l_lb=12, available=100.0,
@@ -78,7 +97,7 @@ def cr023_fields(planned=("A",), *, pilot=False, pilot_id=PILOT_ID, snapshot_id=
             "min_history": {"required_months": round(max(38, 100 / rate), 2),
                             "window_min_months": round(k * 30 / rate, 2), "available_months": available, "ok": True},
             "model_config": {"strategy_id": "mean_reversion_h4", "strategy_sha256": SHA_A,
-                             "config_sha256": {c: SHA_B for c in planned}}}
+                             "config_sha256": {c: cfg_sha(c) for c in planned}}}
 
 
 def base_content(eid, trials_count, planned=("A",), *, rule=None, metrics=("sharpe",), **fields):
@@ -982,14 +1001,14 @@ def _oos_ev(eid, cfg="A"):
 def test_pilot_cannot_enter_oos_evaluation_but_confirmatory_can(env):
     pilot = env.pilot()
     env.to_validation(PILOT_ID)
-    pilot.begin_evaluation("A", registry=env.reg)
+    pilot.begin_evaluation("A", **used(pilot, "A"), registry=env.reg)
     with pytest.raises(ExperimentError, match="CONFIRMATORY"):
         env.reg.transition(PILOT_ID, "OOS_EVALUATION", actor="propietario", evidence=_oos_ev(PILOT_ID))
     assert env.reg.state(PILOT_ID) == "VALIDATION"
     env.reg.transition(PILOT_ID, "INCONCLUSIVE", actor=ACTOR)       # el piloto termina por decisión (aquí estado)
     conf = env.confirmatory("EXP-0201")
     env.to_validation("EXP-0201")
-    conf.begin_evaluation("A", registry=env.reg)
+    conf.begin_evaluation("A", **used(conf, "A"), registry=env.reg)
     env.reg.transition("EXP-0201", "OOS_EVALUATION", actor="propietario", evidence=_oos_ev("EXP-0201"))
     assert env.reg.state("EXP-0201") == "OOS_EVALUATION"
 
@@ -1001,7 +1020,7 @@ def test_experiment_frozen_without_class_cannot_enter_oos_evaluation(env):
                                                   "trials_accounting": env.reg.trials_accounting("EXP-0300", ["A"])},
                      "reason": ""})
     env.to_validation("EXP-0300")
-    env.reg.begin_configuration_evaluation("EXP-0300", "A", actor=ACTOR)
+    env.reg.begin_configuration_evaluation("EXP-0300", "A", actor=ACTOR, binding=TEST_BINDING)
     with pytest.raises(ExperimentError, match="CONFIRMATORY"):
         env.reg.transition("EXP-0300", "OOS_EVALUATION", actor="propietario", evidence=_oos_ev("EXP-0300"))
 
@@ -1024,7 +1043,7 @@ def _spy(loader):
 def _evaluating(env, eid, pilot):
     fz = env.pilot(eid) if pilot else env.confirmatory(eid)
     env.to_validation(eid)
-    fz.begin_evaluation("A", registry=env.reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=env.reg)
     return fz
 
 
@@ -1087,7 +1106,7 @@ def test_loader_denies_unknown_missing_or_inconsistent_independence_class(env):
                      "actor": ACTOR, "evidence": {"preregistration_sha256": fz.sha256,
                                                   "trials_accounting": fz.content["trials_count"]}, "reason": ""})
     env.to_validation("EXP-0300")
-    env.reg.begin_configuration_evaluation("EXP-0300", "A", actor=ACTOR)
+    env.reg.begin_configuration_evaluation("EXP-0300", "A", actor=ACTOR, binding=TEST_BINDING)
     # clase CONFIRMATORY declarada sobre contenido de piloto: incoherente
     env.design("EXP-0301")
     fz2 = env.frozen("EXP-0301", pilot=True)
@@ -1096,7 +1115,7 @@ def test_loader_denies_unknown_missing_or_inconsistent_independence_class(env):
                        evidence={"preregistration_sha256": fz2.sha256, "independence_class": "CONFIRMATORY",
                                  "min_history_ok": True, "trials_accounting": fz2.content["trials_count"]})
     env.to_validation("EXP-0301")
-    env.reg.begin_configuration_evaluation("EXP-0301", "A", actor=ACTOR)
+    env.reg.begin_configuration_evaluation("EXP-0301", "A", actor=ACTOR, binding=TEST_BINDING)
     loader = _loader(env)
     reads = _spy(loader)
     for eid, match in (("EXP-0300", "clase"), ("EXP-0301", "clase")):
@@ -1133,7 +1152,7 @@ def _confirmatory_in(env, state):
         env.reg.transition("EXP-0201", "REJECTED", actor=ACTOR)
     elif state == "APPROVED":
         env.to_validation("EXP-0201")
-        fz.begin_evaluation("A", registry=env.reg)
+        fz.begin_evaluation("A", **used(fz, "A"), registry=env.reg)
         env.reg.transition("EXP-0201", "OOS_EVALUATION", actor="propietario", evidence=_oos_ev("EXP-0201"))
         env.reg.transition("EXP-0201", "AUDIT", actor=ACTOR)
         env.reg.transition("EXP-0201", "HUMAN_REVIEW", actor=ACTOR)
@@ -1283,7 +1302,7 @@ def test_replay_rejects_independence_record_whose_old_is_not_a_valid_confirmator
 def test_independence_deviation_does_not_change_cr020_accounting_or_status(env):
     fz = _confirmatory_in(env, "PREREGISTERED")
     env.to_validation("EXP-0201")
-    fz.begin_evaluation("A", registry=env.reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=env.reg)
     acc_before, count_before = env.reg.accounting(), env.reg.trials_count()
     status_before = confirmatory_findings(env.reg, "EXP-0201")
     state_before = env.reg.experiments()["EXP-0201"]["state"]
@@ -1472,3 +1491,19 @@ def test_fixa_confirmatory_access_with_matching_snapshot_still_works(env):
     _evaluating(env, "EXP-0201", pilot=False)
     df = _loader(env).load_train_val_for_configuration("EXP-0201", "A")
     assert df["open_time"].max() >= env.manifest["cuts_ms"]["train_end"]
+
+
+def test_o4_exploratory_pilot_planned_pair_without_hash_repeat_rejected(env):
+    """QA WP-0-FIX (Opus): preregistro exploratorio (TRADE_RATE_PILOT) sin `config_sha256`: la repetición de
+    un par planificado ya certificado se rechaza sin escribir (DEC-028 anexo 6)."""
+    from swingpilot.research.experiments import EvaluationRequestRejected
+    fz = env.pilot()
+    mc = fz.content.get("model_config")
+    assert not (isinstance(mc, dict) and "A" in (mc.get("config_sha256") or {}))     # sin hash declarado
+    env.to_validation(PILOT_ID)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=env.reg, actor=ACTOR)
+    before = env.records_bytes()
+    with pytest.raises(EvaluationRequestRejected, match="O4"):
+        fz.begin_evaluation("A", **used(fz, "A"), registry=env.reg, actor=ACTOR)
+    assert env.records_bytes() == before
+    assert env.reg.trials_accounting(PILOT_ID, ["A"])["planned_new"] == 0

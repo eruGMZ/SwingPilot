@@ -23,6 +23,7 @@ solo acepta un `FreezeCheck` de `build_freeze_check`, nunca un invocable de quie
 escribir y en cada reproducción (D.2). NO implementados aquí (bloques posteriores): `independence_status`,
 la regla endurecida de cualquier `DEVIATION`, V1, V3–V6, V8 y el acceso final.
 """
+import dataclasses
 import hashlib
 import json
 import math
@@ -34,8 +35,8 @@ from datetime import datetime, timezone
 import pandas as pd
 
 from . import boundary as B
-from .experiments import (_FREEZE_CHECK_KEY, REGISTRY_ORIGIN, ExperimentError, ExperimentRegistry, FreezeCheck,
-                          PersistenceUncertainError, accounting_shape_error, valid_config_id, valid_experiment_id)
+from .experiments import (_FREEZE_CHECK_KEY, _USAGE_BINDING_KEY, UsageBinding, REGISTRY_ORIGIN, EvaluationRequestRejected, ExperimentError,
+                          ExperimentRegistry, FreezeCheck, PersistenceUncertainError, accounting_shape_error, valid_config_id, valid_experiment_id)
 from .prereg_store import PreregistrationStore, PreregStoreError
 from .snapshot import (KIND_DEVELOPMENT, SEALED, SnapshotError, exclusion_binding, load_manifest_with_sha,
                        verify_snapshot)
@@ -137,6 +138,13 @@ def apply_selection_rule(parsed: dict, results: dict) -> str:
     if best is None:
         raise PreregistrationError("sin resultados a los que aplicar la regla")
     return best
+
+
+def _plain(obj):
+    """Dataclass (p. ej. ExecutionModel) → dict; otros valores sin cambios."""
+    if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+        return dataclasses.asdict(obj)
+    return obj
 
 
 def canonical_json(obj) -> str:
@@ -372,21 +380,59 @@ class FrozenPreregistration:
         build.deviation_id = deviation_id
         return build
 
+    def _usage_binding_error(self, config_id, registry, config_content, execution_model, costs) -> str | None:
+        """O3/O4 (DEC-028): None si lo usado coincide con lo congelado; si no, el motivo."""
+        try:
+            used_sha = hashlib.sha256(canonical_json(config_content).encode("utf-8")).hexdigest()
+            used_exec, used_costs = canonical_json(_plain(execution_model)), canonical_json(_plain(costs))
+        except (TypeError, ValueError) as exc:
+            return f"contenido, modelo de ejecución o costes no serializables: {exc!r}"
+        if used_exec != canonical_json(_plain(self.content.get("execution_model"))):
+            return "el modelo de ejecución usado no coincide con «execution_model» congelado (O3)"
+        if used_costs != canonical_json(_plain(self.content.get("costs"))):
+            return "los costes usados no coinciden con «costs» congelados (O3)"
+        mc = self.content.get("model_config")
+        declared = mc.get("config_sha256") if isinstance(mc, dict) else None
+        if isinstance(declared, dict) and config_id in declared and used_sha != declared[config_id]:
+            return "el SHA-256 del contenido evaluado no coincide con «model_config.config_sha256» (O4)"
+        # Sin hash declarado: la repetición de un par certificado se rechaza bajo el bloqueo del registro
+        # (begin_configuration_evaluation, reject_certified_repeat), no aquí: sin carrera (DEC-028 anexo 6).
+        return None
+
+    def _has_declared_hash(self, config_id) -> bool:
+        mc = self.content.get("model_config")
+        declared = mc.get("config_sha256") if isinstance(mc, dict) else None
+        return isinstance(declared, dict) and config_id in declared
+
     def planned_config_ids(self) -> list[str]:
         return list(self.content["trials_count"]["planned_config_ids"])
 
-    def begin_evaluation(self, config_id: str, *, registry, actor: str = "orquestador",
-                         informed_by: list | None = None, justification: str | None = None,
-                         access_history: list[dict] | None = None) -> dict:
+    def begin_evaluation(self, config_id: str, *, registry, config_content, execution_model, costs,
+                         actor: str = "orquestador", informed_by: list | None = None,
+                         justification: str | None = None, access_history: list[dict] | None = None) -> dict:
         """Inicio duradero de la evaluación de una configuración (CR-020 §C.3.2). Debe llamarse
         ANTES de evaluar. Configuración no planificada: cuenta y se registra su DEVIATION (exige
         justificación e `informed_by`); el experimento deja de ser confirmatorio (REQ-G-103 v1.8).
-        Rechazo previo → EvaluationRequestRejected; escritura incierta → EvaluationPersistenceUncertain."""
+        Rechazo previo → EvaluationRequestRejected; escritura incierta → EvaluationPersistenceUncertain.
+
+        Vinculación O3/O4 de CONF-010 (DEC-028, anexo 5–6), validada en memoria ANTES de escribir:
+        `config_content` es el contenido de la configuración usada; `execution_model` y `costs`, el
+        modelo de ejecución y los costes usados. Se rechaza (EvaluationRequestRejected, nada escrito) si
+        el SHA-256 de `canonical_json(config_content)` difiere de `model_config.config_sha256[config_id]`
+        declarado; si no hay hash declarado y el par ya consta certificado (repetición no verificable;
+        se comprueba bajo el bloqueo del registro; la reconciliación CR-021 de un par sin certificar sigue
+        permitida); o si
+        `execution_model`/`costs` (comparados por JSON canónico) difieren de los congelados. Repetición
+        con hash declarado y contenido idéntico: idempotente, no cuenta de nuevo."""
         if not isinstance(registry, ExperimentRegistry):
             raise PreregistrationError("se requiere un ExperimentRegistry válido")
         self.verify()
         if _preregistered_sha(registry, self.experiment_id) != self.sha256:
             raise PreregistrationError("el SHA-256 de este preregistro no coincide con el de PREREGISTERED")
+        why = self._usage_binding_error(config_id, registry, config_content, execution_model, costs)
+        if why:
+            raise EvaluationRequestRejected(f"{self.experiment_id}/{config_id}: {why}; solicitud rechazada, "
+                                            "nada escrito (CONF-010 O3/O4, DEC-028)")
         builder = None
         if config_id not in self.planned_config_ids():
             if not isinstance(justification, str) or not justification.strip():
@@ -395,8 +441,10 @@ class FrozenPreregistration:
                                               justification, informed_by, access_history, actor,
                                               extra={"config_id": config_id})
         try:
-            rec = registry.begin_configuration_evaluation(self.experiment_id, config_id, actor=actor,
-                                                          deviation_builder=builder)
+            rec = registry.begin_configuration_evaluation(
+                self.experiment_id, config_id, actor=actor, deviation_builder=builder,
+                binding=UsageBinding(_USAGE_BINDING_KEY,
+                                     reject_certified_repeat=not self._has_declared_hash(config_id)))
         except PersistenceUncertainError as exc:
             raise EvaluationPersistenceUncertain(str(exc)) from exc
         return rec

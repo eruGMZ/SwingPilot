@@ -36,6 +36,7 @@ from swingpilot.research.experiments import ExperimentRegistry  # noqa: E402
 from swingpilot.research.partitions import FinalEvaluationGrant, PartitionAccessError, PartitionLoader  # noqa: E402
 from swingpilot.research.preregistration import confirmatory_status, freeze  # noqa: E402
 from test_cr023_b3_preregistration import bind_synthetic_loader, cr023_fields, freeze_in_registry, store_for  # noqa: E402  (CR-023)
+from test_cr023_b3_preregistration import used  # noqa: E402  (DEC-028)
 from swingpilot.research.trials import reconcile  # noqa: E402
 
 WF = {"train_months": 24, "embargo_months": 2, "test_months": 6, "step_months": 6,
@@ -44,6 +45,10 @@ X1, Y1 = "EXP-0101", "EXP-0102"
 
 
 # --- preparación -------------------------------------------------------------------------------
+
+from swingpilot.research.experiments import _USAGE_BINDING_KEY, UsageBinding  # noqa: E402  (DEC-028)
+TEST_BINDING = UsageBinding(_USAGE_BINDING_KEY, reject_certified_repeat=False)   # nivel registro (DEC-028)
+
 
 @pytest.fixture
 def reg(tmp_path):
@@ -168,7 +173,7 @@ def test_p4_repeated_fsync_failures_never_report_success_nor_grant_access(reg, t
     outcomes = []
     for _ in range(3):
         try:
-            reg.begin_configuration_evaluation(X1, "A", actor="orquestador")
+            reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)
             outcomes.append("SUCCESS")
         except Exception as exc:
             outcomes.append(type(exc).__name__)
@@ -185,7 +190,7 @@ def test_readable_record_after_fsync_failure_counts_once_but_grants_no_access(re
     frozen(reg)
     fsync_policy(monkeypatch, lambda n: n == 1)
     with pytest.raises(Exception, match="incierta"):
-        reg.begin_configuration_evaluation(X1, "A", actor="orquestador")
+        reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)
     monkeypatch.undo()
     assert reg.trials_count() == 1 and len(lines_of(reg, "CONFIGURATION_EVALUATED")) == 1
     result, reason, reads = gate(ExperimentRegistry(reg.path, reg.decisions_dir), tmp_path)
@@ -200,9 +205,9 @@ def test_durable_reconciliation_writes_identical_copy_and_marker_without_double_
     fsync_policy(monkeypatch, lambda n: n <= 2)                   # dos intentos fallidos
     for _ in range(2):
         with pytest.raises(Exception):
-            reg.begin_configuration_evaluation(X1, "A", actor="orquestador")
+            reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)
     monkeypatch.undo()
-    reg.begin_configuration_evaluation(X1, "A", actor="orquestador")             # reintento con éxito
+    reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)             # reintento con éxito
     ce = lines_of(reg, "CONFIGURATION_EVALUATED")
     assert len(ce) == 3 and len(set(ce)) == 1                     # copias byte a byte idénticas
     assert reg.trials_count() == 1 and kinds(reg).count("EVALUATION_PERSISTED") == 1
@@ -212,7 +217,7 @@ def test_durable_reconciliation_writes_identical_copy_and_marker_without_double_
     assert gate(ExperimentRegistry(reg.path, reg.decisions_dir), tmp_path)[0] == "DELIVERED"
     assert proc_gate(reg) == "DELIVERED"
     before = reg.path.read_bytes()
-    reg.begin_configuration_evaluation(X1, "A", actor="orquestador")             # certificado: sin escribir
+    reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)             # certificado: sin escribir
     assert reg.path.read_bytes() == before
 
 
@@ -222,12 +227,12 @@ def test_uncertain_mandatory_deviation_blocks_access_until_both_are_certified(re
     fz = frozen(reg)
     fsync_policy(monkeypatch, lambda n: n == 1)
     with pytest.raises(Exception, match="incierta"):
-        fz.begin_evaluation("Z", registry=reg, justification="exploración", informed_by=[])
+        fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="exploración", informed_by=[])
     monkeypatch.undo()
     assert kinds(reg, cfg="Z") == ["CONFIGURATION_EVALUATED", "DEVIATION"]       # legibles, no confirmadas
     assert gate(reg, tmp_path, cfg="Z")[0] == "DENIED" and proc_gate(reg, cfg="Z") == "DENIED"
     dev_id = [r for r in reg.records() if r["kind"] == "DEVIATION"][0]["deviation_id"]
-    fz.begin_evaluation("Z", registry=reg, justification="conciliación", informed_by=[])
+    fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="conciliación", informed_by=[])
     devs = lines_of(reg, "DEVIATION", cfg="Z")
     assert len(devs) == 2 and devs[0] == devs[1]                  # copia idéntica, mismo deviation_id
     assert [d["deviation_id"] for d in confirmatory_status(reg, X1)["deviations"]] == [dev_id]   # una lógica
@@ -243,13 +248,13 @@ def test_r2_marker_fsync_failure_reports_uncertainty_but_certified_evidence_gran
     frozen(reg)
     fsync_policy(monkeypatch, lambda n: n == 2)                   # evidencia correcta; falla el del marcador
     with pytest.raises(Exception, match="marcador"):
-        reg.begin_configuration_evaluation(X1, "A", actor="orquestador")
+        reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)
     monkeypatch.undo()
     assert kinds(reg) == ["CONFIGURATION_EVALUATED", "EVALUATION_PERSISTED"]     # marcador legible y válido
     assert gate(ExperimentRegistry(reg.path, reg.decisions_dir), tmp_path)[0] == "DELIVERED"   # otro objeto
     assert proc_gate(reg) == "DELIVERED"                                                      # otro proceso
     before = reg.path.read_bytes()
-    reg.begin_configuration_evaluation(X1, "A", actor="orquestador")             # reintento: éxito sin escribir
+    reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)             # reintento: éxito sin escribir
     assert reg.path.read_bytes() == before
 
 
@@ -257,12 +262,12 @@ def test_r2_lost_marker_denies_access_keeps_count_and_retry_recertifies(reg, tmp
     frozen(reg)
     fsync_policy(monkeypatch, lambda n: n == 2)
     with pytest.raises(Exception):
-        reg.begin_configuration_evaluation(X1, "A", actor="orquestador")
+        reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)
     monkeypatch.undo()
     lost = copy_without(reg, tmp_path, "lost-marker.jsonl", lambda i, r: r["kind"] == "EVALUATION_PERSISTED")
     assert lost.trials_count() == 1                                # la evaluación duradera sigue contando
     assert gate(lost, tmp_path)[0] == "DENIED" and proc_gate(lost) == "DENIED"
-    lost.begin_configuration_evaluation(X1, "A", actor="orquestador")
+    lost.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)
     assert kinds(lost) == ["CONFIGURATION_EVALUATED", "CONFIGURATION_EVALUATED", "EVALUATION_PERSISTED"]
     assert lost.trials_count() == 1 and gate(lost, tmp_path)[0] == "DELIVERED"
 
@@ -273,7 +278,7 @@ def test_i2b_unconfirmed_attempt_lost_before_any_freeze_is_not_detected(reg, tmp
     frozen(reg)
     fsync_policy(monkeypatch, lambda n: True)
     with pytest.raises(Exception):
-        reg.begin_configuration_evaluation(X1, "A", actor="orquestador")
+        reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)
     monkeypatch.undo()
     assert reg.trials_count() == 1
     lost = copy_without(reg, tmp_path, "lost-attempt.jsonl", lambda i, r: r["kind"] == "CONFIGURATION_EVALUATED")
@@ -284,7 +289,7 @@ def test_i2b_unconfirmed_attempt_lost_after_a_freeze_counted_it_is_inconclusive(
     frozen(reg)
     fsync_policy(monkeypatch, lambda n: True)
     with pytest.raises(Exception):
-        reg.begin_configuration_evaluation(X1, "A", actor="orquestador")
+        reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)
     monkeypatch.undo()
     fy = frozen(reg, Y1, ("B",))                                   # Y congela contando el intento de X
     assert fy.content["trials_count"]["E"] == 1
@@ -298,9 +303,9 @@ def test_i2a_authorized_evaluation_survives_loss_of_its_unconfirmed_original(reg
     frozen(reg)
     fsync_policy(monkeypatch, lambda n: n == 1)
     with pytest.raises(Exception):
-        reg.begin_configuration_evaluation(X1, "A", actor="orquestador")
+        reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)
     monkeypatch.undo()
-    reg.begin_configuration_evaluation(X1, "A", actor="orquestador")             # copia certificada
+    reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)             # copia certificada
     first = next(i for i, r in enumerate(reg.records()) if r["kind"] == "CONFIGURATION_EVALUATED")
     lost = copy_without(reg, tmp_path, "lost-original.jsonl", lambda i, r: i == first)
     assert lost.trials_count() == 1 and gate(lost, tmp_path)[0] == "DELIVERED"
@@ -310,9 +315,10 @@ def test_i2a_authorized_evaluation_survives_loss_of_its_unconfirmed_original(reg
 
 def _race(reg, n=6):
     code = (f"import sys;sys.path.insert(0,{str(SRC)!r});from pathlib import Path;"
-            "from swingpilot.research.experiments import ExperimentRegistry as R;"
+            "from swingpilot.research.experiments import ExperimentRegistry as R, UsageBinding as U, "
+            "_USAGE_BINDING_KEY as K;"
             f"R(Path({str(reg.path)!r}),Path({str(reg.decisions_dir)!r})).begin_configuration_evaluation("
-            f"{X1!r},'A',actor='p')")
+            f"{X1!r},'A',actor='p',binding=U(K,reject_certified_repeat=False))")
     procs = [subprocess.Popen([sys.executable, "-I", "-B", "-c", code]) for _ in range(n)]
     return [p.wait(timeout=60) for p in procs]
 
@@ -328,7 +334,7 @@ def test_concurrent_recovery_writes_one_copy_and_one_marker(reg, tmp_path, monke
     frozen(reg)
     fsync_policy(monkeypatch, lambda n: True)
     with pytest.raises(Exception):
-        reg.begin_configuration_evaluation(X1, "A", actor="orquestador")
+        reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)
     monkeypatch.undo()
     assert _race(reg) == [0] * 6
     assert kinds(reg) == ["CONFIGURATION_EVALUATED", "CONFIGURATION_EVALUATED", "EVALUATION_PERSISTED"]
@@ -343,7 +349,7 @@ def _base(tmp_path, reg):
                                    configurations=[{"config_id": "A", "evidence_class": "DOCUMENTED_EVALUATED"}],
                                    evidence=["tb@abc1234:a.md"], decision_ref="DEC-950_p.md", supersedes=None)
     fz = frozen(reg)
-    fz.begin_evaluation("A", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     fz.record_deviation("limitations", "nota", "aclaración", registry=reg, informed_by=[])
     inputs = inputs_for(X1, {"A": {"sharpe": 1.0}})
     select(reg, X1, "A", inputs)
@@ -419,7 +425,7 @@ def _paths(reg, fz, inputs, prov, tmp_path, monkeypatch):
             "ANT-QA", documentary_status="DOCUMENTED", execution_status="DOCUMENTED_EXECUTED",
             configurations=[{"config_id": "A", "evidence_class": "DOCUMENTED_NOT_EVALUATED"}],
             evidence=["tb@abc1234:a.md"], decision_ref="DEC-950_p.md", supersedes=prov["provenance_id"])),
-        "write.begin_evaluation": raised(lambda: reg.begin_configuration_evaluation(X1, "A", actor="o")),
+        "write.begin_evaluation": raised(lambda: reg.begin_configuration_evaluation(X1, "A", actor="o", binding=TEST_BINDING)),
         "write.record_deviation": raised(lambda: fz.record_deviation("limitations", "y", "z", registry=reg,
                                                                      informed_by=[])),
         "write.claim_partition": raised(lambda: reg.claim_partition(
@@ -455,7 +461,7 @@ def test_p1_corruption_blocks_every_path_skips_no_line_and_preserves_the_file(re
 
 def test_identical_evaluation_copy_is_one_logical_record(reg):
     frozen(reg)
-    reg.begin_configuration_evaluation(X1, "A", actor="orquestador")
+    reg.begin_configuration_evaluation(X1, "A", actor="orquestador", binding=TEST_BINDING)
     line = lines_of(reg, "CONFIGURATION_EVALUATED")[0]
     with open(reg.path, "ab") as fh:
         fh.write(line + b"\n")

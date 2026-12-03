@@ -1,5 +1,18 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-02) — WP-0 completado: CONF-010 RESOLVED (commit WP-0, sin push)
+
+**Base:** comprobar con `git log -1` y `git status -sb`.
+**Hecho:** DEC-028 (v1 = Paper Trading + G7; SOW vigente). WP-0: O3/O4 verificadas NO SATISFECHAS; WP-0-FIX las satisface por construcción en proceso (QA independiente CONFORME CON OBSERVACIONES; 1898 pruebas). **CONF-010 RESOLVED** con riesgos residuales R1/R2 aceptados. Detalle en `progress.md` (entrada 2026-12-02 — WP-0).
+**Estado:** contrato v1.14; FEAT-015/016 DONE; FEAT-017..022 IN_PROGRESS; D4 CERRADA; **D5/D6 BLOQUEADAS**; G0–G4 PASS (G4 alcance IMPL-1/2); G5–G7 PENDING. Pipeline de evaluación de investigación habilitado **solo Train+Val**.
+**Pendiente:** CR-017 PROPUESTA; IMPL-4/5/6 sin FEATs (plan de IMPL-4 solo tras WP-6, DEC-028 punto 3); origen del recuento de 29 dependencias (no bloqueante).
+**Siguiente acción:** el propietario autoriza WP-1 (preregistro piloto TF H4) y/o WP-2 (FEAT-017 Train + Walk-Forward). OOS, LOCKBOX, D5/D6, preregistro confirmatorio y Live requieren autorización separada.
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes (instrucción del propietario).
+
+---
+
+> **HISTÓRICO:** las cabeceras siguientes se conservan sin cambios para trazabilidad.
+
 ## PUNTO DE REANUDACIÓN (2026-11-30) — SOW-V1-OPERATIVA: propuesta de final operativo Paper + G7 (sin commit)
 
 **Base:** comprobar con `git log -1` y `git status -sb`. El SOW es documental y no forma parte de un commit.

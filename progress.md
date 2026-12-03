@@ -2251,3 +2251,13 @@ Condiciones del propietario:
 - **Evidencia:** `progress.md:1208, 1251, 1295`; `session-handoff.md:775`; autorización del propietario para iniciar FEAT-018..022. Lo que persiste son bloqueos de criterios de aceptación en `blocked_by` (AC-018-2, AC-018-6, AC-020-8, AC-022-6; FEAT-021 sin ninguno), no un estado BLOCKED de funcionalidad.
 - **Cambio:** solo el fragmento obsoleto de la línea 7 («IN_PROGRESS» con nota sobre `blocked_by`); `version` 1.27.0 → **1.27.1** (parche solo documental, según precedente v1.21.1/v1.21.2); `last_updated` 2026-11-30; nota de versión añadida a `metadata.note`.
 - **Sin cambios:** ningún `status`, `blocked_by` ni otra funcionalidad. Autorizado por el propietario (2026-11-29, ediciones (c)+(d)). Sin commit ni push.
+
+## 2026-12-02 — WP-0: DEC-028, verificación O3/O4, WP-0-FIX y cierre de CONF-010
+- **Autoridad:** DEC-028 (v1 = Paper Trading + G7; WP-0 autorizado; corrección O3/O4 sin CR; cierre de CONF-010; commit sin push). Base `6fc60cc`; contrato v1.14.
+- **Orquestación:** sesión Sonnet como orquestador (swingpilot-61) con tres sesiones independientes vía Remote Control, por instrucción del propietario (sin spawn de subagentes): Haiku explorer (evidencia de solo lectura), Sonnet implementer (WP-0-FIX), Opus decision manager (QA independiente).
+- **WP-0:** O3 y O4 de CONF-010 (`conflict_register.md`, decisión 2026-11-25) **NO SATISFECHAS** en `6fc60cc`, confirmado por QA independiente.
+- **WP-0-FIX:** `preregistration.py` (`begin_evaluation` vincula contenido, `execution_model` y `costs`); `experiments.py` (credencial `UsageBinding`; repetición sin hash de par certificado rechazada bajo bloqueo; reconciliación CR-021 sin certificar permitida, decisión (b)); `partitions.py` (docstring). Sin campos nuevos en `CONFIGURATION_EVALUATED`. Cambio de comportamiento: tras éxito, repetir sin hash declarado se rechaza (antes, éxito idempotente; CR-021 §D.4).
+- **Evidencia:** `pytest tests/unit tests/security` 1898 passed; validadores exit 0; mutaciones detectadas. QA: ronda 1 NO CONFORME (elusión por llamada directa), ronda 2 CONFORME CON OBSERVACIONES. Detalle: `harness/verification/WP-0_CONF-010_O3_O4_evidencia.md`.
+- **Decisión del propietario:** **CONF-010 RESOLVED**; riesgos residuales R1 (control en proceso) y R2 (evaluación posterior a la compuerta no vinculada por código) aceptados. Pipeline habilitado solo para Train+Val.
+- **Sin cambios:** contrato v1.14, gates, `feature_list.json`, D5/D6 BLOQUEADAS, OOS/LOCKBOX sellados, FEAT-017..022 IN_PROGRESS. Sin push.
+- **Siguiente:** WP-1 (preregistro del piloto TF H4) y WP-2 (FEAT-017 evidencia Train) requieren autorización del propietario.

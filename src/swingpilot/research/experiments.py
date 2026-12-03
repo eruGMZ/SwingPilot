@@ -151,6 +151,31 @@ class FreezeCheck:
 
     def __call__(self, records, experiment_id, evidence):
         return self._fn(records, experiment_id, evidence)
+# DEC-028 (CONF-010 O3/O4): credencial en proceso del inicio de evaluación. Solo la usa
+# `preregistration.begin_evaluation`, tras vincular contenido, modelo de ejecución y costes usados; una guarda
+# estática impide referenciarla en otro módulo de `src/` o `scripts/`.
+_USAGE_BINDING_KEY = object()
+
+
+class UsageBinding:
+    """Vinculación O3/O4 (DEC-028 anexo 5-6) que `begin_configuration_evaluation` exige. Solo la construye
+    `preregistration.begin_evaluation` después de validar en memoria el contenido de la configuración, el
+    modelo de ejecución y los costes usados. `reject_certified_repeat`: sin hash declarado, rechazar la
+    repetición de un par ya certificado. Inmutable. Control en proceso, como el resto del registro: impide el
+    uso accidental o no trazable desde el código, no la elusión deliberada con la credencial privada."""
+    __slots__ = ("reject_certified_repeat",)
+
+    def __init__(self, key, *, reject_certified_repeat: bool):
+        if key is not _USAGE_BINDING_KEY:
+            raise ExperimentError("UsageBinding solo lo construye preregistration.begin_evaluation (DEC-028 O3/O4)")
+        if not isinstance(reject_certified_repeat, bool):
+            raise ExperimentError("UsageBinding exige reject_certified_repeat booleano")
+        object.__setattr__(self, "reject_certified_repeat", reject_certified_repeat)
+
+    def __setattr__(self, name, value):
+        raise AttributeError("UsageBinding es inmutable")
+
+
 # B6.3 (CR-023, decisión 3, condición 1): credencial en proceso de la comprobación de consumo. Solo la usa
 # `partitions.build_consumption_check`; una guarda estática impide referenciarla en otro módulo de `src/`
 # o `scripts/`.
@@ -1358,7 +1383,7 @@ class ExperimentRegistry:
 
     # --- inicio de evaluación de una configuración (CR-020 §C.3.2) ------------------------------
     def begin_configuration_evaluation(self, experiment_id: str, config_id: str, *, actor: str,
-                                       deviation_builder=None) -> dict:
+                                       deviation_builder=None, binding=None) -> dict:
         """Inicio autorizado de la evaluación de un par (CR-020 §C.3.2; CR-021 §D.4, DEC-023).
 
         - Validaciones previas fallidas → EvaluationRequestRejected: nada escrito, no cuenta.
@@ -1375,6 +1400,10 @@ class ExperimentRegistry:
           autoriza el acceso (R2); esta llamada sigue informando incertidumbre.
         - Solo se informa éxito tras releer y encontrar un marcador válido.
         Las copias no suman: el conteo es por par lógico, con la cronología de la primera aparición."""
+        if not isinstance(binding, UsageBinding):
+            raise EvaluationRequestRejected(
+                "inicio de evaluación sin vinculación O3/O4: solo preregistration.begin_evaluation puede "
+                "iniciarlo; solicitud rechazada, nada escrito (CONF-010, DEC-028)")
         if not valid_experiment_id(experiment_id):
             raise EvaluationRequestRejected(f"experimento no válido: {experiment_id!r} (formato EXP-NNNN)")
         if not valid_config_id(config_id):
@@ -1407,6 +1436,15 @@ class ExperimentRegistry:
                     "(preregistration.begin_evaluation)")
             ce_idx = _first_index(records, "CONFIGURATION_EVALUATED", experiment_id, config_id)
             dev_idx = None if planned else _first_index(records, "DEVIATION", experiment_id, config_id)
+            if binding.reject_certified_repeat and ce_idx is not None and (planned or dev_idx is not None) and \
+                    self._certifies_all(records, experiment_id, config_id,
+                                        records[dev_idx] if dev_idx is not None else None):
+                # O4 (CONF-010, DEC-028 anexo 6): sin hash declarado, una repetición de un par ya certificado
+                # (datos ya liberables) no es verificable. Bajo el bloqueo: sin carrera. La reconciliación de
+                # una persistencia incierta (sin certificar, datos bloqueados; CR-021) sigue permitida.
+                raise EvaluationRequestRejected(
+                    f"{experiment_id}/{config_id}: par ya certificado sin hash de configuración declarado: "
+                    "repetición no verificable; solicitud rechazada, nada escrito (CONF-010 O4, DEC-028)")
             new_dev = None
             if not planned and dev_idx is None:
                 # QA-CR020-01: la DEVIATION obligatoria se construye y valida ANTES de escribir nada.

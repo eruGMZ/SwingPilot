@@ -29,6 +29,7 @@ from swingpilot.research.experiments import ExperimentError, ExperimentRegistry 
 from swingpilot.research.partitions import (FinalEvaluationGrant, PartitionAccessError,  # noqa: E402
                                             PartitionLoader)
 from test_cr023_b3_preregistration import register_confirmatory, store_for  # noqa: E402  (CR-023 B3)
+from test_cr023_b3_preregistration import used  # noqa: E402  (DEC-028)
 from swingpilot.research.snapshot import (COLUMNS, DAY_MS, ReservedWindow, SnapshotError, _date_ms,  # noqa: E402
                                           build_snapshot, canonical_content_digest, compute_train_end,
                                           load_manifest, validate_manifest, verify_snapshot)
@@ -43,6 +44,10 @@ D_DEV = "2018-06-13"                             # = START + 300 días
 LISTING = START + 4 * H                          # 1h y 4h empiezan a las 04:00 del primer día
 MISSING = {("1h", START + 30 * DAY_MS + 3 * H), ("4h", START + 200 * DAY_MS)}
 ROOT = os.geteuid() == 0
+
+
+from swingpilot.research.experiments import _USAGE_BINDING_KEY, UsageBinding  # noqa: E402  (DEC-028)
+TEST_BINDING = UsageBinding(_USAGE_BINDING_KEY, reject_certified_repeat=False)   # nivel registro (DEC-028)
 
 
 class SmallBinance:
@@ -551,7 +556,7 @@ def _advance_to_oos(reg, eid="EXP-0900"):
             return
         for st, ev in (("DATA_VALIDATION", {}), ("DEVELOPMENT", {"snapshot_verified": True}), ("VALIDATION", {})):
             reg.transition(eid, st, actor="orquestador", evidence=ev)
-        fz.begin_evaluation("A", registry=reg)
+        fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
         reg.transition(eid, "OOS_EVALUATION", actor="propietario",
                        evidence={"decision_ref": "DEC-999_eval.md", "selected_config_id": "A",
                                  "selection_inputs_sha256": hashlib.sha256(eid.encode()).hexdigest(),
@@ -566,7 +571,7 @@ def _advance_to_oos(reg, eid="EXP-0900"):
     reg.transition(eid, "DATA_VALIDATION", actor="orquestador")
     reg.transition(eid, "DEVELOPMENT", actor="orquestador", evidence={"snapshot_verified": True})
     reg.transition(eid, "VALIDATION", actor="orquestador")
-    reg.begin_configuration_evaluation(eid, "A", actor="orquestador")                    # CR-020
+    reg.begin_configuration_evaluation(eid, "A", actor="orquestador", binding=TEST_BINDING)                    # CR-020
     reg.transition(eid, "OOS_EVALUATION", actor="propietario",
                    evidence={"decision_ref": "DEC-999_eval.md", "selected_config_id": "A",
                              "selection_inputs_sha256": "0" * 64, "informed_by": []})
@@ -1113,7 +1118,7 @@ def test_tc_ml_023_loader_delivers_train_val_only_for_registered_pair(snap):
     loader = _loader(res, tmp, reg)
     with pytest.raises(PartitionAccessError, match="sin inicio de evaluación"):
         loader.load_train_val_for_configuration("EXP-0900", "A", "1d")
-    reg.begin_configuration_evaluation("EXP-0900", "A", actor="orquestador")
+    reg.begin_configuration_evaluation("EXP-0900", "A", actor="orquestador", binding=TEST_BINDING)
     df = loader.load_train_val_for_configuration("EXP-0900", "A", "1d")
     assert len(df) > 0 and set(df["interval"]) == {"1d"}
     assert [(r["partition"], r["allowed"]) for r in loader.access_history()] == [("train_val", False), ("train_val", True)]
@@ -1194,7 +1199,7 @@ def test_a2_malformed_evaluation_record_does_not_unlock_data(snap):
 def test_a2_pair_must_match_exactly(snap):
     res, tmp = snap
     reg = _dev_registry(tmp, ("EXP-0900", "EXP-0901"), manifest=res.manifest)
-    reg.begin_configuration_evaluation("EXP-0900", "A", actor="orquestador")
+    reg.begin_configuration_evaluation("EXP-0900", "A", actor="orquestador", binding=TEST_BINDING)
     loader = _loader(res, tmp, reg)
     reads = _no_read(loader)
     for eid, cfg in (("EXP-0900", "B"), ("EXP-0901", "A")):
@@ -1207,7 +1212,7 @@ def test_a2_pair_must_match_exactly(snap):
 def test_a2_unreadable_or_inconsistent_registry_denies_and_logs(snap, case):
     res, tmp = snap
     reg = _dev_registry(tmp, manifest=res.manifest)
-    reg.begin_configuration_evaluation("EXP-0900", "A", actor="orquestador")
+    reg.begin_configuration_evaluation("EXP-0900", "A", actor="orquestador", binding=TEST_BINDING)
     if case == "corrupt_json":
         with open(reg.path, "a") as fh:
             fh.write('{"kind": "CONFIG')
@@ -1418,7 +1423,7 @@ def test_evaluation_manifest_schema_accepts_valid_and_rejects_malformed(tmp_path
 def test_development_loaders_reject_evaluation_snapshot_logged_without_reading(esnap):
     res, tmp = esnap
     reg = _dev_registry(tmp)
-    reg.begin_configuration_evaluation("EXP-0900", "A", actor="orquestador")        # el par SÍ está registrado
+    reg.begin_configuration_evaluation("EXP-0900", "A", actor="orquestador", binding=TEST_BINDING)        # el par SÍ está registrado
     loader = _loader(res, tmp, reg)
     reads = _no_read(loader)
     calls = [lambda: loader.load_train_val_for_configuration("EXP-0900", "A", "1d"),
@@ -1437,7 +1442,7 @@ def test_development_loaders_reject_manifest_without_kind_fail_closed(snap):
     """Un manifiesto sin `kind` (p. ej. un doble que elude `load_manifest`) no es de desarrollo."""
     res, tmp = snap
     reg = _dev_registry(tmp, manifest=res.manifest)
-    reg.begin_configuration_evaluation("EXP-0900", "A", actor="orquestador")
+    reg.begin_configuration_evaluation("EXP-0900", "A", actor="orquestador", binding=TEST_BINDING)
     loader = _loader(res, tmp, reg)
     loader.manifest = {k: v for k, v in loader.manifest.items() if k != "kind"}
     reads = _no_read(loader)

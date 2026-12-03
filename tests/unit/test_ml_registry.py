@@ -21,6 +21,10 @@ SRC = Path(__file__).resolve().parents[2] / "src" / "swingpilot"
 D, C = "d" * 64, "c" * 64
 
 
+from swingpilot.research.experiments import _USAGE_BINDING_KEY, UsageBinding  # noqa: E402  (DEC-028)
+TEST_BINDING = UsageBinding(_USAGE_BINDING_KEY, reject_certified_repeat=False)   # nivel registro (DEC-028)
+
+
 @pytest.fixture
 def env(tmp_path):
     dec = tmp_path / "decisions"
@@ -168,7 +172,7 @@ def _cr020_freeze_ev(exps, eid, sha="a" * 64):
 def _cr020_oos_ev(exps, eid, ref):
     """CR-020: inicio duradero de la evaluación de «A» y registro de la selección de candidata."""
     import hashlib
-    exps.begin_configuration_evaluation(eid, "A", actor="orquestador")
+    exps.begin_configuration_evaluation(eid, "A", actor="orquestador", binding=TEST_BINDING)
     inputs = ('{"experiment_id":"%s","results":{"A":{"sharpe":1.0}}}' % eid).encode()
     return {"decision_ref": ref, "selected_config_id": "A",
             "selection_inputs_sha256": hashlib.sha256(inputs).hexdigest(), "informed_by": []}

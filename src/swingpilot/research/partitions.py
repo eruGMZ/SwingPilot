@@ -267,7 +267,16 @@ class PartitionLoader:
                                          interval: str | None = None) -> pd.DataFrame:
         """Train+Val para evaluar una configuración (CR-020 §C.3.2): solo si el inicio de su
         evaluación consta de forma duradera en el registro (relectura). Si no consta, o el
-        registro falta o es ilegible, no se entregan datos y se anota el rechazo."""
+        registro falta o es ilegible, no se entregan datos y se anota el rechazo.
+
+        Vinculación O3/O4 (CONF-010, DEC-028): esta compuerta no recibe el contenido ni el modelo de
+        ejecución usados y no los comprueba. La vinculación se apoya en
+        `FrozenPreregistration.begin_evaluation`, única vía que escribe el inicio duradero exigido aquí:
+        `ExperimentRegistry.begin_configuration_evaluation` exige una `UsageBinding` que solo ella construye
+        (credencial en proceso con guarda estática) y rechaza, sin escribir, un contenido o modelo de
+        ejecución/costes distintos de los congelados. Control en proceso: no impide la elusión deliberada.
+        Riesgo procedimental aceptado (DEC-028, 7): toda evaluación posterior a esta compuerta, incluidas
+        llamadas a `run_backtest`, no queda vinculada por código al contenido ni al modelo declarados."""
         self._require_development(experiment_id)
         reason = None
         if self.registry is None:

@@ -23,10 +23,15 @@ from swingpilot.research.experiments import (EvaluationRequestRejected, Experime
 from swingpilot.research.partitions import PartitionAccessError, PartitionLoader  # noqa: E402
 from swingpilot.research.preregistration import EvaluationPersistenceUncertain, freeze  # noqa: E402
 from test_cr023_b3_preregistration import bind_synthetic_loader, cr023_fields, freeze_in_registry, store_for  # noqa: E402  (CR-023)
+from test_cr023_b3_preregistration import used  # noqa: E402  (DEC-028)
 
 WF = {"train_months": 24, "embargo_months": 2, "test_months": 6, "step_months": 6,
       "roll_frequency": "6M", "n_windows": 2}
 EID = "EXP-0101"
+
+
+from swingpilot.research.experiments import _USAGE_BINDING_KEY, UsageBinding  # noqa: E402  (DEC-028)
+TEST_BINDING = UsageBinding(_USAGE_BINDING_KEY, reject_certified_repeat=False)   # nivel registro (DEC-028)
 
 
 @pytest.fixture
@@ -86,10 +91,10 @@ def kinds(reg, cfg="Z"):
 ])
 def test_invalid_unplanned_request_appends_nothing_counts_nothing_grants_nothing(reg, tmp_path, bad):
     fz = frozen(reg)
-    fz.begin_evaluation("A", registry=reg)                        # par planificado previo (referencia válida)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)                        # par planificado previo (referencia válida)
     before, count = reg.path.read_bytes(), reg.trials_count()
     with pytest.raises(Exception) as rejected:
-        fz.begin_evaluation("Z", registry=reg, justification="exploración", informed_by=bad)
+        fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="exploración", informed_by=bad)
     assert reg.path.read_bytes() == before and reg.trials_count() == count          # comportamiento primero
     assert isinstance(rejected.value, EvaluationRequestRejected) and "informed_by" in str(rejected.value)
     loader = loader_for(reg, tmp_path)
@@ -103,7 +108,7 @@ def test_builder_returning_a_wrong_record_is_rejected_before_writing(reg):
     before = reg.path.read_bytes()
     with pytest.raises(Exception) as rejected:
         reg.begin_configuration_evaluation(EID, "Z", actor="orquestador",
-                                           deviation_builder=lambda: {"kind": "DEVIATION", "config_id": "OTHER"})
+                                           deviation_builder=lambda: {"kind": "DEVIATION", "config_id": "OTHER"}, binding=TEST_BINDING)
     assert reg.path.read_bytes() == before                                             # comportamiento primero
     assert isinstance(rejected.value, EvaluationRequestRejected)
 
@@ -112,7 +117,7 @@ def test_builder_returning_a_wrong_record_is_rejected_before_writing(reg):
 
 def test_valid_unplanned_configuration_is_recorded_with_its_deviation_and_unlocks_data(reg, tmp_path):
     fz = frozen(reg)
-    fz.begin_evaluation("Z", registry=reg, justification="exploración", informed_by=[])
+    fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="exploración", informed_by=[])
     # CR-021 §D.3: el marcador certifica la evaluación y la DEVIATION obligatoria
     assert kinds(reg) == ["CONFIGURATION_EVALUATED", "DEVIATION", "EVALUATION_PERSISTED"] and reg.trials_count() == 1
     dev = [r for r in reg.records() if r["kind"] == "DEVIATION"][0]
@@ -123,9 +128,12 @@ def test_valid_unplanned_configuration_is_recorded_with_its_deviation_and_unlock
 
 def test_retry_after_success_duplicates_neither_count_nor_deviation(reg):
     fz = frozen(reg)
-    fz.begin_evaluation("Z", registry=reg, justification="exploración", informed_by=[])
+    fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="exploración", informed_by=[])
     before = reg.path.read_bytes()
-    fz.begin_evaluation("Z", registry=reg, justification="reintento", informed_by=[])
+    # DEC-028 anexo 6 (O4): sin hash declarado, repetir un par ya certificado se rechaza sin escribir;
+    # sigue sin duplicar conteo ni DEVIATION.
+    with pytest.raises(EvaluationRequestRejected, match="O4"):
+        fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="reintento", informed_by=[])
     assert reg.path.read_bytes() == before and reg.trials_count() == 1
 
 
@@ -150,7 +158,7 @@ def test_partial_persistence_counts_conservatively_and_denies_data_until_reconci
     fz = frozen(reg)
     _fail_deviation_writes(monkeypatch)
     with pytest.raises(EvaluationPersistenceUncertain):
-        fz.begin_evaluation("Z", registry=reg, justification="exploración", informed_by=[])
+        fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="exploración", informed_by=[])
     monkeypatch.undo()
     assert kinds(reg) == ["CONFIGURATION_EVALUATED"] and reg.trials_count() == 1      # conservador
     loader = loader_for(reg, tmp_path)
@@ -160,14 +168,14 @@ def test_partial_persistence_counts_conservatively_and_denies_data_until_reconci
     # reintento inválido: rechazado, nada escrito, sigue denegado
     before = reg.path.read_bytes()
     with pytest.raises(EvaluationRequestRejected):
-        fz.begin_evaluation("Z", registry=reg, justification="x", informed_by=[{"experiment_id": "EXP-0199",
+        fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="x", informed_by=[{"experiment_id": "EXP-0199",
                                                                                  "config_id": "Q"}])
     assert reg.path.read_bytes() == before
     with pytest.raises(PartitionAccessError):
         loader.load_train_val_for_configuration(EID, "Z")
     # reintento válido: completa la DEVIATION sin duplicar la evaluación lógica; el acceso se concede.
     # CR-021 §D.4: la evaluación se reescribe como copia byte a byte idéntica y se añade el marcador.
-    fz.begin_evaluation("Z", registry=reg, justification="conciliación", informed_by=[])
+    fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="conciliación", informed_by=[])
     assert kinds(reg) == ["CONFIGURATION_EVALUATED", "CONFIGURATION_EVALUATED", "DEVIATION",
                           "EVALUATION_PERSISTED"] and reg.trials_count() == 1
     assert len(loader.load_train_val_for_configuration(EID, "Z")) == 1
@@ -177,7 +185,7 @@ def test_malformed_deviation_does_not_unlock_unplanned_pair(reg, tmp_path, monke
     fz = frozen(reg)
     _fail_deviation_writes(monkeypatch)
     with pytest.raises(EvaluationPersistenceUncertain):
-        fz.begin_evaluation("Z", registry=reg, justification="exploración", informed_by=[])
+        fz.begin_evaluation("Z", **used(fz, "Z"), registry=reg, justification="exploración", informed_by=[])
     monkeypatch.undo()
     with open(reg.path, "a") as fh:                                # edición manual: DEVIATION sin campos
         fh.write(json.dumps({"kind": "DEVIATION", "experiment_id": EID, "config_id": "Z"}) + "\n")
@@ -191,13 +199,13 @@ def test_malformed_deviation_does_not_unlock_unplanned_pair(reg, tmp_path, monke
 
 def test_planned_configuration_behavior_is_unchanged(reg, tmp_path):
     fz = frozen(reg, planned=("A", "B"))
-    fz.begin_evaluation("A", registry=reg)
+    fz.begin_evaluation("A", **used(fz, "A"), registry=reg)
     assert kinds(reg, "A") == ["CONFIGURATION_EVALUATED", "EVALUATION_PERSISTED"] and reg.trials_count() == 1  # CR-021
     assert not any(r["kind"] == "DEVIATION" for r in reg.records())
     loader = loader_for(reg, tmp_path)
     assert len(loader.load_train_val_for_configuration(EID, "A")) == 1
     with pytest.raises(EvaluationRequestRejected, match="no está planificada"):        # sin desviación
-        reg.begin_configuration_evaluation(EID, "Z", actor="orquestador")
+        reg.begin_configuration_evaluation(EID, "Z", actor="orquestador", binding=TEST_BINDING)
     with pytest.raises(ExperimentError):
-        reg.begin_configuration_evaluation(EID, "Z", actor="orquestador", deviation_builder=lambda: None)
+        reg.begin_configuration_evaluation(EID, "Z", actor="orquestador", deviation_builder=lambda: None, binding=TEST_BINDING)
     assert kinds(reg) == []
