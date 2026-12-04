@@ -2401,3 +2401,13 @@ Condiciones del propietario:
 
 **Estado:** FEAT-023..026 DONE (`52d9607`). FEAT-027 (Telegram Bot, transporte falso) implementada y sin commit, pendiente de suite completa, QA independiente y de la decisión del propietario sobre el envío sin evaluación del Risk Analyst. Desarrollo en pausa por indicación del propietario; ver `session-handoff.md`.
 
+---
+
+## 2026-12-03 | FASE 2 / IMPL-4 | Reanudación; FEAT-027 DONE; DEC-041 | EN CURSO
+
+**Actividad:** el propietario reanuda el desarrollo. QA independiente de FEAT-027 («Opus decision manager»): autoridad y token conformes; GAP-1..3 menores y OBS-1..6, corregidos por «Sonnet implementer». El propietario decide que sin evaluación del Risk Analyst no se envía la solicitud (DEC-041).
+
+**Resultado:** `src/swingpilot/telegram/` (transporte abstracto y HTTP no alcanzable, render, bot con bandeja de salida durable, botones Aprobar/Rechazar/Revocar con nonce, verificación del remitente y del chat, avisos de modo seguro, bloqueos y AI_BUDGET_WARNING). `pytest -q tests/unit tests/security tests/integration` → 2270 passed, 5 skipped. FEAT-027 DONE (`feature_list.json` v1.33.0).
+
+**Siguiente:** FEAT-028 (ciclo Fase 4 → 6, criterio de salida de IMPL-4).
+

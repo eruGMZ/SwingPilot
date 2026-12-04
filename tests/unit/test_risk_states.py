@@ -34,7 +34,7 @@ class Clock:
 def env(tmp_path):
     audit = RiskAuditStore(tmp_path / "audit.db")
     clock = Clock()
-    sm = RiskStateMachine(tmp_path / "var" / "state.db", audit_store=audit, clock=clock)
+    sm = RiskStateMachine(tmp_path / "var" / "state.db", owner_id="owner", audit_store=audit, clock=clock)
     yield sm, audit, clock, tmp_path
     sm.close()
     audit.close()
@@ -109,7 +109,7 @@ def test_baseline_frozen_within_month_and_new_month_freezes_new(env):     # TC-R
 
 def test_drawdown_lock_triggers_pending_entry_hook(tmp_path):
     calls = []
-    sm = RiskStateMachine(tmp_path / "s.db", audit_store=RiskAuditStore(tmp_path / "a.db"), clock=Clock(),
+    sm = RiskStateMachine(tmp_path / "s.db", owner_id="owner", audit_store=RiskAuditStore(tmp_path / "a.db"), clock=Clock(),
                           cancel_pending_entries=lambda: calls.append(1))
     ready(sm)
     sm.on_equity_update(D("2800"))
@@ -153,7 +153,9 @@ def test_tc_param_005_monthly_limit_auto_release_on_month_change(env):  # TC-RM-
     clock.now = datetime(2027, 1, 1, 0, 0, 1, tzinfo=timezone.utc)
     assert sm.states() == ["EXCHANGE_DESYNC"]           # los demás bloqueos se mantienen
     assert sm.monthly_trade_count() == 0
-    assert sm.pending_notifications()[-1] == {"type": "MONTHLY_TRADE_LIMIT_RELEASED", "month": "2027-01"}
+    last = sm.pending_notifications()[-1]
+    assert last["id"] and {k: v for k, v in last.items() if k != "id"} == {"type": "MONTHLY_TRADE_LIMIT_RELEASED",
+                                                                         "month": "2027-01"}
     assert "DEC-010" in _events(audit, "LOCK_RELEASED")[-1]["reason"]
 
 
@@ -207,7 +209,7 @@ def test_state_survives_restart_and_safe_mode_returns(env):
     close_trades(sm, [-1, -1, -1])
     sm.record_loss_streak_step(LOSS_STREAK_STEPS[0], "owner")
     sm.close()
-    sm2 = RiskStateMachine(tmp / "var" / "state.db", audit_store=audit, clock=clock)
+    sm2 = RiskStateMachine(tmp / "var" / "state.db", owner_id="owner", audit_store=audit, clock=clock)
     assert set(sm2.states()) == {"MONTHLY_DRAWDOWN_LOCK", "LOSS_STREAK_LOCK"}
     assert sm2.safe_mode and sm2.monthly_trade_count() == 3 and sm2.monthly_baseline_mxn() == D("3000")
     sm2.record_loss_streak_step(LOSS_STREAK_STEPS[1], "owner")              # continúa los pasos
@@ -373,7 +375,7 @@ def test_second_open_activates_manual_review_and_unknown_close_rejected(env):  #
 
 def test_naive_clock_rejected(tmp_path):                                # fix 7
     with pytest.raises(RiskStateError, match="aware"):
-        RiskStateMachine(tmp_path / "s.db", audit_store=RiskAuditStore(tmp_path / "a.db"),
+        RiskStateMachine(tmp_path / "s.db", owner_id="owner", audit_store=RiskAuditStore(tmp_path / "a.db"),
                          clock=lambda: datetime(2026, 12, 3, 12, 0))
 
 
@@ -398,9 +400,9 @@ def test_initialization_vs_restart_distinguishable(env):               # fix 9
     first = [e["result"]["stage"] for e in _events(audit, "LOCK_ACTIVATED") if "stage" in e["result"]]
     assert first == ["STATE_INITIALIZED"]
     sm.close()
-    RiskStateMachine(tmp / "var" / "state.db", audit_store=audit, clock=clock).close()
+    RiskStateMachine(tmp / "var" / "state.db", owner_id="owner", audit_store=audit, clock=clock).close()
     stages = [e["result"]["stage"] for e in _events(audit, "LOCK_ACTIVATED") if "stage" in e["result"]]
     assert stages == ["STATE_INITIALIZED", "SAFE_MODE"]
-    RiskStateMachine(tmp / "other.db", audit_store=audit, clock=clock).close()   # base perdida/vacía
+    RiskStateMachine(tmp / "other.db", owner_id="owner", audit_store=audit, clock=clock).close()   # base perdida/vacía
     stages = [e["result"]["stage"] for e in _events(audit, "LOCK_ACTIVATED") if "stage" in e["result"]]
     assert stages[-1] == "STATE_INITIALIZED"

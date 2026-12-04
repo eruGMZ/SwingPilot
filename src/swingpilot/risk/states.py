@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -40,6 +41,10 @@ _DDL = "CREATE TABLE IF NOT EXISTS risk_state (id INTEGER PRIMARY KEY CHECK (id 
 
 class RiskStateError(RuntimeError):
     pass
+
+
+class RiskOwnerMismatch(RiskStateError):
+    """Confirmación o liberación de un remitente distinto del propietario configurado."""
 
 
 def _aware(dt) -> datetime:
@@ -72,10 +77,15 @@ def _check_evidence(evidence) -> dict:
 class RiskStateMachine:
     """Implementa LockSet y MonthlyState (interfaces.py) con estado real y durable."""
 
-    def __init__(self, db_path: str | Path, *, audit_store, clock: Callable[[], datetime],
+    def __init__(self, db_path: str | Path, *, audit_store, clock: Callable[[], datetime], owner_id: str,
                  cancel_pending_entries: Callable[[], None] | None = None):
+        """`owner_id`: propietario configurado (misma regla que FEAT-026); toda confirmación o
+        liberación humana se compara con él (obligación FEAT-024 → FEAT-027)."""
         if audit_store is None:
             raise ValueError("audit_store obligatorio")
+        if not isinstance(owner_id, str) or not owner_id.strip():
+            raise ValueError("owner_id configurado obligatorio")
+        self._owner_id = owner_id
         self._audit = audit_store
         self._clock = clock
         # REQ-G-022 acción (2): gancho para IMPL-5 (AC-024-8); no cuenta como cobertura.
@@ -92,6 +102,8 @@ class RiskStateMachine:
                  "loss_streak": 0, "loss_streak_steps": [], "initial_stops": {}, "paper_started": False,
                  "notifications": [], "desync_release": {}}
         s.setdefault("desync_release", {})
+        for n in s["notifications"]:              # avisos previos al acuse por id (FEAT-027)
+            n.setdefault("id", uuid.uuid4().hex)
         self._s = json.loads(json.dumps(s))
         s["safe_mode"] = True          # REQ-G-038: siempre arranca en modo seguro
         # Evento de arranque: una fila perdida (STATE_INITIALIZED) se distingue de un reinicio (SAFE_MODE).
@@ -160,7 +172,7 @@ class RiskStateMachine:
         if "MONTHLY_TRADE_LIMIT_LOCK" in s["causes"]:      # DEC-010 Q28: liberación automática
             self._release(s, "MONTHLY_TRADE_LIMIT_LOCK", "cambio de mes calendario (DEC-010 Q28)", ev,
                           {"new_month": m})
-            s["notifications"].append({"type": "MONTHLY_TRADE_LIMIT_RELEASED", "month": m})  # aviso Telegram: FEAT-027
+            s["notifications"].append({"id": uuid.uuid4().hex, "type": "MONTHLY_TRADE_LIMIT_RELEASED", "month": m})  # aviso Telegram: FEAT-027
         self._commit(s, ev)
 
     # ------------------------------------------------------------ consultas
@@ -191,8 +203,36 @@ class RiskStateMachine:
                 return "OPEN_POSITION" if c == "POSITION_OPEN" else c
         return "SAFE_MODE" if self._s["safe_mode"] else None
 
+    @property
+    def owner_id(self) -> str:
+        return self._owner_id
+
+    def loss_streak_next_step(self) -> str | None:
+        """Siguiente paso de liberación de LOSS_STREAK_LOCK, o None si no está activo."""
+        if "LOSS_STREAK_LOCK" not in self._s["causes"]:
+            return None
+        return LOSS_STREAK_STEPS[len(self._s["loss_streak_steps"])]
+
     def pending_notifications(self) -> list[dict]:
         return list(self._s["notifications"])
+
+    def ack_notifications(self, ids: list[str]) -> None:
+        """Retira de la cola, por `id`, las notificaciones entregadas por Telegram (FEAT-027): un
+        aviso añadido entre el envío y el acuse no se pierde. Un id ya retirado se ignora
+        (re-entrega tolerada). Si el envío falla no se llama."""
+        if not isinstance(ids, list) or not all(isinstance(i, str) and i for i in ids):
+            raise RiskStateError(f"acuse de notificaciones no válido: {ids!r}")
+        s = self._copy()
+        keep = [n for n in s["notifications"] if n.get("id") not in set(ids)]
+        if len(keep) != len(s["notifications"]):
+            s["notifications"] = keep
+            self._commit(s, [])
+
+    def _require_owner(self, owner_id, action: str) -> None:
+        if not isinstance(owner_id, str) or not owner_id.strip():
+            raise RiskStateError(f"{action} sin propietario")
+        if owner_id != self._owner_id:
+            raise RiskOwnerMismatch(f"{action}: remitente distinto del propietario configurado")
 
     # LockSet (verificación 11): bloqueos que impiden entradas, sin POSITION_OPEN (verificación 7)
     def active_locks(self) -> list[str]:
@@ -327,8 +367,7 @@ class RiskStateMachine:
         self._desync_progress("reconciliation", ev_ok)
 
     def confirm_desync_release(self, owner_id: str) -> None:
-        if not isinstance(owner_id, str) or not owner_id.strip():
-            raise RiskStateError("confirmación sin propietario")
+        self._require_owner(owner_id, "confirmación de EXCHANGE_DESYNC")
         self._desync_progress("owner_id", owner_id)
 
     def _desync_progress(self, key: str, value) -> None:
@@ -359,15 +398,15 @@ class RiskStateMachine:
         """DEC-038 Q57: AWAITING_AUTH ya persistido → INVALIDATED, sin bloqueo nuevo; aviso en el
         siguiente envío correcto. No activa MANUAL_REVIEW."""
         s = self._copy()
-        s["notifications"].append({"type": "AUTHORIZATION_SEND_FAILED", "operation_id": operation_id})
+        s["notifications"].append({"id": uuid.uuid4().hex, "type": "AUTHORIZATION_SEND_FAILED",
+                                   "operation_id": operation_id})
         self._commit(s, [])
         return "INVALIDATED"
 
     # ------------------------------------------------------------ liberaciones humanas
     def confirm_startup(self, owner_id: str) -> None:
         """Confirmación del propietario tras la reconciliación de arranque (REQ-G-038)."""
-        if not owner_id:
-            raise RiskStateError("confirmación sin propietario")
+        self._require_owner(owner_id, "confirmación de salida del modo seguro")
         if not self._s["safe_mode"]:
             raise RiskStateError("el modo seguro no está activo")
         s = self._copy()
@@ -377,15 +416,13 @@ class RiskStateMachine:
                           {"cause": "SAFE_MODE", "stage": "SAFE_MODE_EXIT"}, f"confirmación ({owner_id})", None)])
 
     def release_monthly_drawdown_lock(self, owner_id: str) -> None:
-        if not owner_id:
-            raise RiskStateError("liberación sin autorización humana")
+        self._require_owner(owner_id, "liberación de MONTHLY_DRAWDOWN_LOCK")
         s, ev = self._copy(), []
         self._release(s, "MONTHLY_DRAWDOWN_LOCK", f"revisión y autorización humana ({owner_id})", ev)
         self._commit(s, ev)
 
     def release_manual_review(self, owner_id: str) -> None:
-        if not owner_id:
-            raise RiskStateError("liberación sin revisión humana")
+        self._require_owner(owner_id, "liberación de MANUAL_REVIEW")
         s, ev = self._copy(), []
         self._release(s, "MANUAL_REVIEW", f"revisión del propietario ({owner_id})", ev)
         self._commit(s, ev)
@@ -394,8 +431,7 @@ class RiskStateMachine:
         """4 pasos en orden; el cuarto (autorización explícita) libera LOSS_STREAK_LOCK."""
         if "LOSS_STREAK_LOCK" not in self._s["causes"]:
             raise RiskStateError("LOSS_STREAK_LOCK no está activo")
-        if not owner_id:
-            raise RiskStateError("paso sin propietario")
+        self._require_owner(owner_id, "paso de liberación de LOSS_STREAK_LOCK")
         done = self._s["loss_streak_steps"]
         if len(done) >= len(LOSS_STREAK_STEPS) or step != LOSS_STREAK_STEPS[len(done)]:
             raise RiskStateError(f"paso fuera de orden: {step}")

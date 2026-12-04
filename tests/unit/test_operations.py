@@ -52,8 +52,8 @@ class Env:
         self.tmp, self.clock = tmp, Clock()
         self.audit = RiskAuditStore(tmp / "audit.db")
         self.messages = EventStore(tmp / "messages.db")
-        self.states = RiskStateMachine(tmp / "var" / "state.db", audit_store=self.audit, clock=self.clock)
-        self.states.confirm_startup("owner")
+        self.states = RiskStateMachine(tmp / "var" / "state.db", owner_id=OWNER, audit_store=self.audit, clock=self.clock)
+        self.states.confirm_startup(OWNER)
         self.states.start_paper(D("20"))
         self.store = OperationStore(tmp / "var" / "ops.db")
         self.transport = FakeTransport(fail)
@@ -198,7 +198,8 @@ def test_send_failure_invalidates_without_lock_and_notifies(tmp_path):
     e.transport.fail = False
     oid2 = e.svc.submit(proposal(stop_loss_price=53000))["operation_id"]
     e.svc.request_authorization(oid2)
-    assert {"type": "AUTHORIZATION_SEND_FAILED", "operation_id": oid} in e.transport.sent[0]["notifications"]
+    assert any({k: v for k, v in n.items() if k != "id"} == {"type": "AUTHORIZATION_SEND_FAILED", "operation_id": oid}
+               for n in e.transport.sent[0]["notifications"])
 
 
 def test_tc_rec_003_write_failure_before_send_no_send(env):

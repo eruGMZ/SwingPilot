@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.32.0",
+    "version": "1.33.0",
     "phase": "FASE 2",
     "status": "IMPL-4_EN_CURSO",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad).",
     "last_updated": "2026-12-03",
-    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia. v1.27.5 (DEC-035 anexo, 2026-12-03): conciliaciones QAC-02..06 de la QA consolidada de cierre; ningún status cambia. v1.27.6 (DEC-036, 2026-12-03): evidencia de AC-022-6 (libro, QA, corrida real FEAT022-R1 USD 0.033); ningún status cambia. v1.28.0 (DEC-037, 2026-12-03): IMPL-3 CERRADA; FEAT-017..022 IN_PROGRESS → DONE; G4 PASS con alcance IMPL-1..3; correcciones O-G4-1/2/4. v1.29.0 (DEC-038, 2026-12-03): IMPL-4 (FEAT-023..028) registrada con status PENDING; plan aprobado e inicio autorizado; FEAT-002 y FEAT-010 DONE por conciliación (cubiertos por FEAT-020/FEAT022-R1). v1.30.0 (2026-12-03): FEAT-023 y FEAT-025 DONE tras QA independiente y corrección de G1/O1/O2/O3. v1.31.0 (2026-12-03): FEAT-024 DONE tras QA independiente y correcciones; DEC-039 (liberación de DATA_UNAVAILABLE y EXCHANGE_DESYNC). v1.32.0 (2026-12-03): FEAT-026 DONE tras QA independiente en dos rondas; DEC-040; CONF-013 OPEN."
+    "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia. v1.27.5 (DEC-035 anexo, 2026-12-03): conciliaciones QAC-02..06 de la QA consolidada de cierre; ningún status cambia. v1.27.6 (DEC-036, 2026-12-03): evidencia de AC-022-6 (libro, QA, corrida real FEAT022-R1 USD 0.033); ningún status cambia. v1.28.0 (DEC-037, 2026-12-03): IMPL-3 CERRADA; FEAT-017..022 IN_PROGRESS → DONE; G4 PASS con alcance IMPL-1..3; correcciones O-G4-1/2/4. v1.29.0 (DEC-038, 2026-12-03): IMPL-4 (FEAT-023..028) registrada con status PENDING; plan aprobado e inicio autorizado; FEAT-002 y FEAT-010 DONE por conciliación (cubiertos por FEAT-020/FEAT022-R1). v1.30.0 (2026-12-03): FEAT-023 y FEAT-025 DONE tras QA independiente y corrección de G1/O1/O2/O3. v1.31.0 (2026-12-03): FEAT-024 DONE tras QA independiente y correcciones; DEC-039 (liberación de DATA_UNAVAILABLE y EXCHANGE_DESYNC). v1.32.0 (2026-12-03): FEAT-026 DONE tras QA independiente en dos rondas; DEC-040; CONF-013 OPEN. v1.33.0 (2026-12-03): FEAT-027 DONE tras QA independiente; DEC-041."
   },
   "features": [
     {
@@ -582,7 +582,10 @@
         "depends_on": [
           "IMPL-4 Integración con riesgo (Risk Manager, autorizaciones, Telegram)"
         ]
-      }
+      },
+      "impl4_debt_progress": [
+        "FEAT-027 (2026-12-03): parte de Telegram cubierta en el adaptador (ver FEAT-027); conciliación de status al cierre de IMPL-4 tras FEAT-028"
+      ]
     },
     {
       "id": "FEAT-007",
@@ -679,7 +682,10 @@
           "IMPL-6 Live Trading (permisos Binance)"
         ],
         "resolution": "Punto de arranque implementado en IMPL-1 por recomendación de la QA ronda 4 (src/swingpilot/bootstrap.py; tests/unit/test_bootstrap.py, 10 pruebas). Implementado después de esa auditoría: cubierto por pruebas, sin re-auditoría."
-      }
+      },
+      "impl4_debt_progress": [
+        "FEAT-027 (2026-12-03): parte de Telegram cubierta en el adaptador (ver FEAT-027); conciliación de status al cierre de IMPL-4 tras FEAT-028"
+      ]
     },
     {
       "id": "FEAT-008",
@@ -971,7 +977,10 @@
         "verified_by": "QA Agent independiente ronda 1 (2026-11-20) + evaluación cualitativa del propietario",
         "status": "DONE-PARTIAL",
         "approved": "Propietario, 2026-11-20: «Apruebo el cierre de IMPL-2 con esos estados»"
-      }
+      },
+      "impl4_debt_progress": [
+        "FEAT-027 (2026-12-03): parte de Telegram cubierta en el adaptador (ver FEAT-027); conciliación de status al cierre de IMPL-4 tras FEAT-028"
+      ]
     },
     {
       "id": "FEAT-012",
@@ -1050,7 +1059,10 @@
         "verified_by": "QA Agent independiente ronda 1 (2026-11-20) + evaluación cualitativa del propietario",
         "status": "DONE-PARTIAL",
         "approved": "Propietario, 2026-11-20: «Apruebo el cierre de IMPL-2 con esos estados»"
-      }
+      },
+      "impl4_debt_progress": [
+        "FEAT-027 (2026-12-03): parte de Telegram cubierta en el adaptador (ver FEAT-027); conciliación de status al cierre de IMPL-4 tras FEAT-028"
+      ]
     },
     {
       "id": "FEAT-013",
@@ -2902,6 +2914,9 @@
         "FEAT-027: consumo y vaciado de la cola de notificaciones de la máquina de estados",
         "IMPL-5: REQ-G-022 acción (2) cancel_pending_entries (hoy no-op); re-ejecutar TC-RM SINTÉTICO 09, 10, 12 y 13 con la fuente real",
         "Documentado: si falla la escritura de auditoría tras persistir el estado, el estado cambia sin evento LOCK_* (comportamiento Fail-Closed aceptado)"
+      ],
+      "obligations_fulfilled": [
+        "FEAT-027 (2026-12-03): identidad del propietario en confirm_startup, release_*, confirm_desync_release y record_loss_streak_step; consumo de la cola de notificaciones con ack por id"
       ]
     },
     {
@@ -3071,7 +3086,8 @@
       "contract_sections": [
         "architecture.md §3.6",
         "DEC-004 Q5",
-        "DEC-038 Q51"
+        "DEC-038 Q51",
+        "DEC-041"
       ],
       "acceptance_criteria": [
         "AC-027-1 Solicitud con propuesta, cálculos de riesgo, estrategia y evaluación del Risk Analyst con desacuerdos; botones Aprobar/Rechazar y revocación (TC-FLOW-003, TC-AC-06 parte Telegram)",
@@ -3087,16 +3103,41 @@
         "TC-AC-06"
       ],
       "implementation_paths": [
-        "src/swingpilot/telegram/"
+        "src/swingpilot/telegram/",
+        "src/swingpilot/risk/states.py"
       ],
       "test_paths": [
         "tests/unit/test_telegram_bot.py",
         "tests/security/test_telegram_auth.py"
       ],
-      "status": "PENDING",
-      "evidence": {},
+      "status": "DONE",
+      "evidence": {
+        "command": ".venv/bin/pytest -q tests/unit tests/security tests/integration",
+        "result": "2270 passed, 5 skipped",
+        "executed_at": "2026-12-03",
+        "transport": "solo transporte falso; HttpTelegramTransport no alcanzable desde ninguna ruta por defecto (prueba AST); sin bot real (DEC-038 Q51)"
+      },
       "authorization": "DEC-038 (2026-12-03): plan aprobado e inicio autorizado; sin corridas LLM reales, sin bot real sin DEC, sin Binance privado, órdenes, Paper ni Live; sin push",
-      "notes": ""
+      "notes": "",
+      "qa_reviews": [
+        {
+          "reviewer": "Opus decision manager",
+          "date": "2026-12-03",
+          "verdict": "ACEPTAR CON CORRECCIONES (GAP-1 avisos en memoria; GAP-2 eventos de seguridad falsos con actualizaciones sin remitente; GAP-3 remitente no verificado antes de analizar el botón; OBS-1..6)"
+        },
+        {
+          "reviewer": "Lead (verificación de correcciones)",
+          "date": "2026-12-03",
+          "verdict": "CONFORME CON OBSERVACIONES",
+          "notes": "bandeja de salida durable, remitente verificado primero, DEC-041 en request_authorization y send_request; suite completa"
+        }
+      ],
+      "obligations": [
+        "FEAT-028: punto de cableado público entre OperationService y TelegramBot (sin asignar svc._transport); método público report_unauthorized en lugar de _check_owner/_emit",
+        "FEAT-028: invocar bot.request_authorization (no el servicio directamente) y cablear analysis_lookup desde el almacén de mensajes (DEC-041)",
+        "FEAT-028: cablear budget_warning_notifier en la ruta de presupuesto de IA (deuda FEAT-006)",
+        "DEC futura del bot real: la autenticidad de entrada (getUpdates o webhook con secret_token) pasa a ser la raíz de confianza de from.id"
+      ]
     },
     {
       "id": "FEAT-028",
@@ -3522,7 +3563,8 @@
       "Q57": "A",
       "FEAT-024 Q3": "B (DEC-039)",
       "FEAT-026 A1": "B (DEC-040; CONF-013)",
-      "FEAT-026 D3": "B (DEC-040)"
+      "FEAT-026 D3": "B (DEC-040)",
+      "FEAT-027 P1": "Bloquear sin evaluación del Risk Analyst (DEC-041)"
     },
     "llm_real_runs": "ninguna planificada"
   }

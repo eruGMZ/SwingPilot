@@ -1,0 +1,344 @@
+"""Telegram Bot: autorización y avisos (FEAT-027; REQ-G-033, 038, 039; architecture.md §3.6; DEC-004 Q5).
+
+El bot es un adaptador sobre `TelegramTransport`: Telegram NO es fuente de autoridad. Toda acción
+se reenvía al backend (OperationService, RiskStateMachine), que vuelve a validar identidad, estado
+y vigencia con su propia hora. Reglas del adaptador:
+
+- Solo actúa el identificador de usuario del propietario configurado (el mismo `owner_id` que
+  OperationService y RiskStateMachine), en su chat privado (chat.id == owner_id). El remitente se
+  comprueba ANTES de interpretar nada: otro remitente → UNAUTHORIZED_APPROVAL_ATTEMPT, sin efecto.
+  Una actualización sin remitente o de un tipo no tratado (edited_message, my_chat_member,
+  channel_post…) se ignora sin evento.
+- Los botones (Aprobar, Rechazar, Revocar) llevan el `operation_id`; el `message_id` del botón
+  pulsado es el nonce y ESTE ADAPTADOR lo compara con el `authorization_reference` almacenado antes
+  de llamar al backend (owner_response/revoke no lo reciben). Un botón de otro mensaje, de una
+  operación en otro estado o pulsado tras la vigencia no tiene efecto de autorización.
+- DEC-041 (Fail-Closed): sin evaluación del Risk Analyst bien formada no se envía solicitud;
+  la operación pasa RISK_APPROVED → INVALIDATED y se avisa al propietario (sin MANUAL_REVIEW).
+- Avisos: confirmación de salida del modo seguro, solicitudes de liberación de bloqueos (incl. la
+  confirmación de EXCHANGE_DESYNC de DEC-039 y los 4 pasos de LOSS_STREAK_LOCK), liberación del
+  límite mensual (cola del Risk Manager, acuse por id) y AI_BUDGET_WARNING.
+- Un fallo de envío nunca pierde un aviso: todo aviso del bot se escribe primero en una bandeja
+  SQLite durable (`outbox_path`) y solo se borra, por id, tras un envío correcto; sobrevive a un
+  reinicio y se reintenta en `flush_notifications`.
+"""
+from __future__ import annotations
+
+import logging
+import sqlite3
+from pathlib import Path
+from typing import Callable
+
+from swingpilot.operations.service import OperationError, OperationService, UnauthorizedOwner
+from swingpilot.risk.states import RiskOwnerMismatch, RiskStateError
+from swingpilot.telegram import render
+
+_log = logging.getLogger(__name__)
+
+APPROVE, REJECT, REVOKE = "A", "R", "V"
+_ACTIONS = {APPROVE: "APPROVE", REJECT: "REJECT", REVOKE: "REVOKE"}
+RA_FIELDS = ("hidden_risks", "entry_stop_target_inconsistencies", "external_event_exposure",
+             "operational_data_risks", "challenged_assumptions")
+RA_UNAVAILABLE = "evaluación del Risk Analyst no disponible"
+
+# Comando → (método del RiskStateMachine, descripción). Todos exigen el propietario configurado.
+RISK_COMMANDS = {
+    "/confirm_startup": ("confirm_startup", "salir del modo seguro"),
+    "/release_manual_review": ("release_manual_review", "liberar MANUAL_REVIEW"),
+    "/release_drawdown": ("release_monthly_drawdown_lock", "liberar MONTHLY_DRAWDOWN_LOCK"),
+    "/confirm_desync": ("confirm_desync_release", "confirmar la liberación de EXCHANGE_DESYNC"),
+}
+_LOCK_PROMPTS = {"MANUAL_REVIEW": "/release_manual_review", "MONTHLY_DRAWDOWN_LOCK": "/release_drawdown",
+                 "EXCHANGE_DESYNC": "/confirm_desync"}
+_OUTBOX_DDL = "CREATE TABLE IF NOT EXISTS telegram_outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL)"
+
+
+def risk_analysis_ok(analysis) -> bool:
+    """DEC-041: evaluación del Risk Analyst presente y bien formada (cinco listas de texto)."""
+    ra = analysis.get("risk_analysis") if isinstance(analysis, dict) else None
+    return isinstance(ra, dict) and all(
+        isinstance(ra.get(f), list) and all(isinstance(x, str) for x in ra[f]) for f in RA_FIELDS)
+
+
+class TelegramBot:
+    def __init__(self, *, service: OperationService, transport, owner_user_id: str, chat_id: str,
+                 outbox_path: str | Path, analysis_lookup: Callable[[str], dict | None] | None = None):
+        """`analysis_lookup(correlation_id)` devuelve {"risk_analysis": cuerpo del Risk Analyst,
+        "synthesis": cuerpo de Decision Synthesis} (cableado de FEAT-028). Sin él, o sin evaluación
+        del Risk Analyst, no hay solicitud (DEC-041); la síntesis ausente se muestra «NO DISPONIBLE».
+        `outbox_path`: base SQLite de la bandeja durable de avisos (bajo var/)."""
+        if not isinstance(owner_user_id, str) or not owner_user_id.strip():
+            raise ValueError("owner_user_id configurado obligatorio")
+        if owner_user_id != service.owner_id or owner_user_id != service.risk_states.owner_id:
+            raise ValueError("el propietario del bot difiere del configurado en el backend")
+        self._svc, self._states, self._transport = service, service.risk_states, transport
+        self._owner, self._chat = owner_user_id, str(chat_id)
+        self._analysis = analysis_lookup
+        Path(outbox_path).parent.mkdir(parents=True, exist_ok=True)
+        self._db = sqlite3.connect(str(outbox_path))
+        with self._db:
+            self._db.execute(_OUTBOX_DDL)
+
+    def __repr__(self) -> str:
+        return f"TelegramBot(chat={self._chat})"
+
+    def close(self) -> None:
+        self._db.close()
+
+    # ------------------------------------------------------------ solicitud (DEC-041)
+    def _lookup(self, correlation_id: str):
+        return self._analysis(correlation_id) if self._analysis is not None else None
+
+    def request_authorization(self, op_id: str) -> dict:
+        """Punto de entrada de la solicitud: exige la evaluación del Risk Analyst ANTES de pasar a
+        AWAITING_AUTH. Sin ella: RISK_APPROVED → INVALIDATED, aviso al propietario, sin MANUAL_REVIEW."""
+        op = self._svc.store.get(op_id)
+        if op is not None and op["state"] == "RISK_APPROVED":
+            cid = op["record"]["risk_approval"]["correlation_id"]
+            if not risk_analysis_ok(self._lookup(cid)):
+                res = self._svc.transition(op_id, "INVALIDATED", RA_UNAVAILABLE)
+                self._send(f"Operación {op_id}: INVALIDATED ({RA_UNAVAILABLE}); no se envió solicitud.")
+                return res
+        return self._svc.request_authorization(op_id)     # el backend valida el estado
+
+    # ------------------------------------------------------------ AuthorizationTransport
+    def send_request(self, request: dict) -> str:
+        """Lo llama OperationService con AWAITING_AUTH ya persistido. Lanza si el envío falla
+        (DEC-038 Q57 lo resuelve el servicio). Defensa en profundidad de DEC-041: sin evaluación
+        del Risk Analyst no envía (una llamada directa al servicio también queda bloqueada)."""
+        op_id = request["operation_id"]
+        rec = self._svc.store.get(op_id)["record"]
+        analysis = self._lookup(request["correlation_id"])
+        if not risk_analysis_ok(analysis):
+            raise OperationError(RA_UNAVAILABLE)
+        text = render.authorization_request(request, rec["proposal"], analysis)
+        ref = self._transport.send_message(self._chat, text, [("Aprobar", f"{APPROVE}:{op_id}"),
+                                                              ("Rechazar", f"{REJECT}:{op_id}"),
+                                                              ("Revocar", f"{REVOKE}:{op_id}")])
+        # Envío correcto: un fallo del acuse no es un fallo de envío. Los avisos siguen en la cola
+        # del Risk Manager y se re-entregan en flush_notifications (re-entrega tolerada).
+        try:
+            self._ack([n.get("id") for n in request.get("notifications") or [] if n.get("id")])
+        except Exception as exc:                                  # noqa: BLE001
+            _log.warning("acuse de avisos tras la solicitud %s falló: %s", op_id, type(exc).__name__)
+        return ref
+
+    # ------------------------------------------------------------ entrada
+    def handle_update(self, update: dict) -> dict:
+        """Procesa una actualización de la Bot API (callback_query o message). Devuelve el efecto."""
+        cq = update.get("callback_query") if isinstance(update, dict) else None
+        msg = cq if isinstance(cq, dict) else (update.get("message") if isinstance(update, dict) else None)
+        if not isinstance(msg, dict):
+            return self._none("actualización no tratada: ignorada")
+        frm = msg.get("from")
+        sender_raw = frm.get("id") if isinstance(frm, dict) else None
+        if sender_raw is None or str(sender_raw) == "":
+            return self._none("actualización sin remitente: ignorada")
+        sender = str(sender_raw)
+        # 1) remitente, antes de interpretar nada (datos malformados incluidos)
+        if sender != self._owner:
+            return self._unauthorized(sender, *self._describe(cq, msg))
+        # 2) chat privado del propietario (defensa en profundidad)
+        chat = ((cq.get("message") or {}) if cq else msg).get("chat") or {}
+        if str(chat.get("id", "")) != self._owner:
+            return self._none("chat distinto del privado del propietario: ignorada")
+        if cq:
+            kind, _, op_id = str(cq.get("data", "")).partition(":")
+            ref = str((cq.get("message") or {}).get("message_id", ""))
+            if kind not in _ACTIONS or not op_id:
+                return self._none("botón desconocido")
+            return self._button(sender, op_id, kind, ref)
+        cmd, *args = (str(msg.get("text", "")).split() or [""])
+        if cmd == "/revoke" and len(args) == 1:
+            return self._revoke(sender, args[0])
+        if cmd in RISK_COMMANDS and not args:
+            return self._call_risk(cmd, RISK_COMMANDS[cmd][1],
+                                   lambda: getattr(self._states, RISK_COMMANDS[cmd][0])(sender))
+        if cmd == "/loss_step" and len(args) == 1:
+            return self._call_risk("/loss_step", f"paso {args[0]} de LOSS_STREAK_LOCK",
+                                   lambda: self._states.record_loss_streak_step(args[0], sender))
+        return self._none("comando no reconocido")
+
+    @staticmethod
+    def _describe(cq, msg) -> tuple[str | None, str]:
+        """Operación y acción de una actualización ajena, solo para el evento de seguridad."""
+        if cq:
+            kind, _, op_id = str(cq.get("data", "")).partition(":")
+            return (op_id or None), _ACTIONS.get(kind, "CALLBACK")
+        cmd, *args = (str(msg.get("text", "")).split() or [""])
+        if cmd == "/revoke" and len(args) == 1:
+            return args[0], "REVOKE"
+        return None, (cmd or "MESSAGE")
+
+    def _button(self, sender: str, op_id: str, kind: str, ref: str) -> dict:
+        action = _ACTIONS[kind]
+        op = self._svc.store.get(op_id)
+        req = (op or {}).get("record", {}).get("auth_request") or {}
+        valid = ("AWAITING_AUTH", "AUTHORIZED") if kind == REVOKE else ("AWAITING_AUTH",)
+        if op is None or op["state"] not in valid or str(req.get("authorization_reference")) != ref:
+            self._try_disable(ref)
+            return self._none("botón vencido o de otro mensaje: sin efecto")
+        if kind == REVOKE:
+            return self._do_revoke(sender, op_id, ref)
+        try:
+            res = self._svc.owner_response(op_id, sender, kind == APPROVE)   # el backend re-valida todo
+        except UnauthorizedOwner:
+            return {"effect": "none", "reason": "UNAUTHORIZED_APPROVAL_ATTEMPT"}
+        except OperationError as exc:
+            return self._none(f"rechazado por el backend: {exc}")
+        if res["state"] == "AUTH_EXPIRED":
+            self._try_disable(ref)
+            self._send(f"La solicitud de {op_id} venció; la respuesta no tuvo efecto (AUTH_EXPIRED).")
+            return {"effect": "none", "reason": "AUTH_EXPIRED", "state": "AUTH_EXPIRED"}
+        if res["state"] != "AUTHORIZED":
+            self._try_disable(ref)                # AUTHORIZED conserva el botón Revocar
+        self._send(f"Operación {op_id}: {res['state']}.")
+        return {"effect": action, "state": res["state"]}
+
+    def _revoke(self, sender: str, op_id: str) -> dict:
+        op = self._svc.store.get(op_id)
+        if op is None or op["state"] not in ("AWAITING_AUTH", "AUTHORIZED"):
+            return self._none("nada que revocar")
+        return self._do_revoke(sender, op_id,
+                               str((op["record"].get("auth_request") or {}).get("authorization_reference", "")))
+
+    def _do_revoke(self, sender: str, op_id: str, ref: str) -> dict:
+        try:
+            res = self._svc.revoke(op_id, sender)
+        except (UnauthorizedOwner, OperationError) as exc:
+            return self._none(f"rechazado por el backend: {exc}")
+        self._try_disable(ref)
+        self._send(f"Operación {op_id} revocada: {res['state']}.")
+        return {"effect": "REVOKE", "state": res["state"]}
+
+    def _call_risk(self, cmd: str, what: str, fn) -> dict:
+        try:
+            fn()
+        except RiskOwnerMismatch:
+            return {"effect": "none", "reason": "UNAUTHORIZED_APPROVAL_ATTEMPT"}
+        except RiskStateError as exc:
+            self._send(f"{what}: rechazado por el backend ({exc}).")
+            return self._none(str(exc))
+        self._send(f"Hecho: {what}.")
+        return {"effect": cmd}
+
+    def _unauthorized(self, sender: str, op_id: str | None, action: str) -> dict:
+        """REQ-G-033 / TC-SEC-007: sin efecto y un evento de seguridad. Con operación existente, el
+        backend (OperationService._check_owner) emite y audita; si no, se emite aquí."""
+        if op_id is not None and self._svc.store.get(op_id) is not None:
+            try:
+                self._svc._check_owner(op_id, sender, action)
+            except UnauthorizedOwner:
+                pass
+        else:
+            self._svc._emit("UNAUTHORIZED_APPROVAL_ATTEMPT", {"proposal": {}},
+                            {"operation_id": op_id, "action": action, "sender_id": sender})
+        return {"effect": "none", "reason": "UNAUTHORIZED_APPROVAL_ATTEMPT"}
+
+    @staticmethod
+    def _none(reason: str) -> dict:
+        return {"effect": "none", "reason": reason}
+
+    # ------------------------------------------------------------ avisos salientes
+    def expire_and_notify(self) -> list[str]:
+        """REQ-G-039: vence con la hora del backend, desactiva botones y avisa al propietario.
+        AWAITING_AUTH → AUTH_EXPIRED y AUTHORIZED → INVALIDATED llevan avisos distintos."""
+        refs = {o: str((self._svc.store.get(o)["record"].get("auth_request") or {})
+                       .get("authorization_reference", ""))
+                for o in self._svc.store.in_states(("AWAITING_AUTH", "AUTHORIZED"))}
+        expired = self._svc.expire_due()
+        for op_id in expired:
+            self._try_disable(refs.get(op_id, ""))
+            if self._svc.store.get(op_id)["state"] == "AUTH_EXPIRED":
+                self._send(f"La solicitud de {op_id} venció sin respuesta; los botones ya no tienen efecto.")
+            else:
+                self._send(f"Operación {op_id}: autorización vencida sin ejecutarse (INVALIDATED).")
+        return expired
+
+    def request_safe_mode_exit(self) -> bool:
+        if not self._states.safe_mode:
+            return False
+        return self._send("Arranque en modo seguro (REQ-G-038). Tras revisar la reconciliación, "
+                          "confirma con /confirm_startup.")
+
+    def request_lock_releases(self) -> list[str]:
+        """Solicitudes de liberación de los bloqueos que exigen al propietario."""
+        sent = []
+        states = self._states.states()
+        for cause, cmd in _LOCK_PROMPTS.items():
+            if cause in states and self._send(f"{cause} activo. Para liberarlo: {cmd}"):
+                sent.append(cause)
+        step = self._states.loss_streak_next_step()
+        if step and self._send(f"LOSS_STREAK_LOCK activo. Siguiente paso: /loss_step {step}"):
+            sent.append("LOSS_STREAK_LOCK")
+        return sent
+
+    def notify_budget_warning(self, month: str, spent: float, threshold: float, cap: float) -> bool:
+        return self._send(render.budget_warning(month, spent, threshold, cap))
+
+    def pending_outbox(self) -> list[str]:
+        return [r[0] for r in self._db.execute("SELECT text FROM telegram_outbox ORDER BY id")]
+
+    def flush_notifications(self) -> int:
+        """Envía los avisos pendientes (bandeja durable y cola del Risk Manager). Cada aviso se
+        retira, por id, solo tras su envío correcto. Devuelve cuántos avisos se entregaron."""
+        delivered = 0
+        for row_id, text in self._db.execute("SELECT id, text FROM telegram_outbox ORDER BY id").fetchall():
+            if not self._deliver(text):
+                return delivered
+            self._outbox_ack(row_id)
+            delivered += 1
+        pending = self._states.pending_notifications()
+        if pending and self._deliver("\n".join(render.notification(n) for n in pending)):
+            self._ack([n["id"] for n in pending if n.get("id")])
+            delivered += len(pending)
+        return delivered
+
+    # ------------------------------------------------------------ utilidades
+    def _ack(self, ids: list[str]) -> None:
+        if ids:
+            self._states.ack_notifications(ids)
+
+    def _outbox_ack(self, row_id: int) -> None:
+        with self._db:
+            self._db.execute("DELETE FROM telegram_outbox WHERE id=?", (row_id,))
+
+    def _deliver(self, text: str) -> bool:
+        try:
+            self._transport.send_message(self._chat, text)
+            return True
+        except Exception:                                         # noqa: BLE001
+            return False
+
+    def _send(self, text: str) -> bool:
+        """Escribe el aviso en la bandeja durable ANTES de enviarlo; lo borra por id tras el envío
+        correcto. Un fallo (o una caída entre ambos pasos) lo deja para flush_notifications."""
+        with self._db:
+            row_id = self._db.execute("INSERT INTO telegram_outbox(text) VALUES (?)", (text,)).lastrowid
+        if not self._deliver(text):
+            return False
+        self._outbox_ack(row_id)
+        return True
+
+    def _try_disable(self, ref: str) -> None:
+        if ref:
+            try:
+                self._transport.disable_buttons(self._chat, ref)
+            except Exception:                                     # noqa: BLE001
+                pass                      # sin efecto en la autoridad: el backend ignora el botón
+
+
+def budget_warning_notifier(store, bot: TelegramBot) -> Callable[[str, float], None]:
+    """Callback para AIBudget.on_warning: registra AI_BUDGET_WARNING en el EventStore (como antes)
+    y lo envía por Telegram (deuda FEAT-006). Un fallo de envío deja el aviso para reintento."""
+    from swingpilot.ai.budget import MONTHLY_CAP_USD, WARNING_THRESHOLD_USD, budget_warning_emitter
+
+    record = budget_warning_emitter(store)
+
+    def emit(month: str, spent: float) -> None:
+        record(month, spent)
+        bot.notify_budget_warning(month, spent, WARNING_THRESHOLD_USD, MONTHLY_CAP_USD)
+    return emit
+
+
+__all__ = ["TelegramBot", "budget_warning_notifier", "risk_analysis_ok", "RISK_COMMANDS", "RA_UNAVAILABLE"]
