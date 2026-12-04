@@ -1,6 +1,6 @@
 # session-handoff.md — SwingPilot Harness
 
-## PUNTO DE REANUDACIÓN (2026-12-03) — IMPL-4 EN CURSO (DEC-038); FEAT-023..026 DONE; siguiente: FEAT-027
+## PUNTO DE REANUDACIÓN (2026-12-03) — IMPL-4 EN CURSO (DEC-038); FEAT-023..026 DONE; FEAT-027 implementada SIN QA (pausa del propietario)
 
 **Base:** commit de DEC-038 (sin push; comprobar con `git log -1` y `git status -sb`).
 **Hecho:** Q48–Q57 resueltas (DEC-038; todas las recomendaciones, Q52 = B). FEAT-023..028 registradas PENDING en `feature_list.json` v1.29.0. FEAT-002/010 DONE por conciliación. Inicio de IMPL-4 autorizado.
@@ -9,7 +9,8 @@
 **Hecho después:** FEAT-023 + FEAT-025 DONE (2076 passed, 5 skipped); obligaciones en `feature_list.json` (`obligations` de FEAT-023/025).
 **Hecho después:** FEAT-024 DONE (2117 passed, 5 skipped); DEC-039 (DATA_UNAVAILABLE se libera al re-verificar; EXCHANGE_DESYNC exige reconciliación + confirmación del propietario).
 **Hecho después:** FEAT-026 DONE (2185 passed, 5 skipped); DEC-040 (PROPOSED → INVALIDATED solo al arrancar; segunda aprobación concurrente → INVALIDATED); CONF-013 OPEN (tabla de REQ-G-037, siguiente lote de CR).
-**Siguiente acción:** FEAT-027 (plan §5 paso 6).
+**PAUSA (2026-12-03, a petición del propietario):** FEAT-027 implementada por «Sonnet implementer» y **sin commit**: `src/swingpilot/telegram/` (transport, render, bot), `tests/unit/test_telegram_bot.py`, `tests/security/test_telegram_auth.py`; modificados `src/swingpilot/risk/states.py` (identidad del propietario, `ack_notifications`), `tests/unit/test_risk_states.py`, `tests/unit/test_operations.py`. El implementador informa `pytest -q tests/unit tests/security` → 2234 passed (sin verificar por el Lead; falta la suite de integración).
+**Al reanudar:** (1) suite completa; (2) QA independiente de FEAT-027 («Opus decision manager»); (3) decisiones pendientes del informe del implementador: **P1 (propietario):** si falta la evaluación del Risk Analyst, ¿bloquear el envío (Fail-Closed) o enviar con «NO DISPONIBLE»?; P6: identidad única owner_id = usuario de Telegram (DEC-004 Q5), por confirmar; P2/P3 (cableado circular servicio ↔ bot y uso de métodos privados del servicio) → FEAT-028; P5: prueba de TC-SEC-006 que parchea `urlopen` sin red, por confirmar; (4) commit de FEAT-027; (5) FEAT-028.
 
 ---
 

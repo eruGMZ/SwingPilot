@@ -2395,3 +2395,9 @@ Condiciones del propietario:
 
 **Siguiente:** FEAT-027 (Telegram Bot, transporte falso).
 
+---
+
+## 2026-12-03 | FASE 2 / IMPL-4 | PAUSA tras implementar FEAT-027 | EN PAUSA
+
+**Estado:** FEAT-023..026 DONE (`52d9607`). FEAT-027 (Telegram Bot, transporte falso) implementada y sin commit, pendiente de suite completa, QA independiente y de la decisión del propietario sobre el envío sin evaluación del Risk Analyst. Desarrollo en pausa por indicación del propietario; ver `session-handoff.md`.
+
