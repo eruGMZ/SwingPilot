@@ -2501,3 +2501,13 @@ Condiciones del propietario:
 **Resultado:** 2579 passed, 5 skipped. SINTÉTICO; sin composición de producción. Sin push.
 
 **Archivos:** `src/swingpilot/execution/engine.py`, `src/swingpilot/operations/`, `src/swingpilot/risk/states.py`, `tests/unit/test_execution_entry.py`, `docs/decisions/DEC-046_validacion-precio-y-cantidad-al-enviar.md`, `feature_list.json` v1.40.0.
+
+---
+
+## 2026-12-08 | IMPL-5 | FEAT-033 stops y cierre protector | DONE
+
+**Actividad:** implementación («Sonnet implementer»), QA independiente y re-verificación («Opus decision manager»), decisiones del propietario (DEC-047), dos correcciones y verificación del Lead.
+
+**Resultado:** 2629 passed, 5 skipped. TC-STOP SINTÉTICO. CONF-014 OPEN. Sin push.
+
+**Archivos:** `src/swingpilot/execution/protection.py`, `src/swingpilot/operations/`, `src/swingpilot/risk/states.py`, `tests/unit/test_execution_stops.py`, `tests/unit/test_execution_entry.py`, `implementation/conflict_register.md`, `docs/decisions/DEC-047_reglas-de-stops-y-cierre-protector.md`, `feature_list.json` v1.41.0.

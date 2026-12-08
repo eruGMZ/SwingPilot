@@ -64,6 +64,18 @@ CREATE TABLE IF NOT EXISTS order_intents (
     created_utc     TEXT NOT NULL,
     UNIQUE (correlation_id, seq)
 );
+-- FEAT-033: nivel y pareja OCO de cada intención de salida, escritos junto con su order_intents.
+CREATE TABLE IF NOT EXISTS exit_intent_details (
+    client_order_id TEXT PRIMARY KEY, level_price TEXT, pair_id TEXT
+);
+CREATE TABLE IF NOT EXISTS cancel_intents (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, operation_id TEXT NOT NULL,
+    client_order_id TEXT NOT NULL, created_utc TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS protection (
+    operation_id TEXT PRIMARY KEY, entry_quantity TEXT NOT NULL, stop_price TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reported_fills (fill_id INTEGER PRIMARY KEY);
 """
 
 
@@ -190,11 +202,60 @@ class OperationStore:
         return {"operation_id": operation_id, "state": row[0], "record": json.loads(row[1]), "last_error": row[2]}
 
     def order_intents(self, operation_id: str) -> list[dict]:
-        """Intenciones de orden de una operación (consulta para la recuperación, FEAT-035)."""
+        """Intenciones de ENTRADA de una operación (recuperación, FEAT-035); las de salida, en
+        `exit_intents`."""
         cur = self._db.execute("SELECT client_order_id, seq, side, order_type, quantity, created_utc "
-                               "FROM order_intents WHERE operation_id=? ORDER BY seq", (operation_id,))
+                               "FROM order_intents WHERE operation_id=? AND side='BUY' ORDER BY seq", (operation_id,))
         names = [c[0] for c in cur.description]
         return [dict(zip(names, row)) for row in cur.fetchall()]
+
+    # ---------------------------------------------------------------- protección (FEAT-033)
+    def add_exit_intents(self, operation_id: str, orders: list[tuple], ts: str) -> list[str]:
+        """`orders`: (order_type, cantidad, nivel | None). Dos órdenes forman una OCO. Atómico."""
+        with self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            cid = self._db.execute("SELECT correlation_id FROM operations WHERE operation_id=?",
+                                   (operation_id,)).fetchone()[0]
+            first = self._db.execute("SELECT COALESCE(MAX(seq),0)+1 FROM order_intents WHERE correlation_id=?",
+                                     (cid,)).fetchone()[0]
+            ids = [client_order_id(cid, first + i) for i in range(len(orders))]
+            for i, (order_type, quantity, level) in enumerate(orders):
+                self._db.execute("INSERT INTO order_intents VALUES (?,?,?,?,?,?,?,?)",
+                                 (ids[i], operation_id, cid, first + i, "SELL", order_type, str(quantity), ts))
+                self._db.execute("INSERT INTO exit_intent_details VALUES (?,?,?)",
+                                 (ids[i], None if level is None else str(level),
+                                  ids[1 - i] if len(ids) == 2 else None))
+        return ids
+
+    def exit_intents(self, operation_id: str) -> list[dict]:
+        cur = self._db.execute(
+            "SELECT i.client_order_id, i.seq, i.side, i.order_type, i.quantity, d.level_price, d.pair_id "
+            "FROM order_intents i JOIN exit_intent_details d USING (client_order_id) "
+            "WHERE i.operation_id=? ORDER BY i.seq", (operation_id,))
+        names = [c[0] for c in cur.description]
+        return [dict(zip(names, row)) for row in cur.fetchall()]
+
+    def add_cancel_intent(self, operation_id: str, client_order_id_: str, ts: str) -> None:
+        with self._db:
+            self._db.execute("INSERT INTO cancel_intents(operation_id,client_order_id,created_utc) VALUES (?,?,?)",
+                             (operation_id, client_order_id_, ts))
+
+    def protection(self, operation_id: str) -> tuple[str, str] | None:
+        """(cantidad de la entrada, stop vigente)."""
+        return self._db.execute("SELECT entry_quantity, stop_price FROM protection WHERE operation_id=?",
+                                (operation_id,)).fetchone()
+
+    def set_protection(self, operation_id: str, entry_quantity: str, stop_price: str) -> None:
+        with self._db:
+            self._db.execute("INSERT OR REPLACE INTO protection VALUES (?,?,?)",
+                             (operation_id, entry_quantity, stop_price))
+
+    def fill_reported(self, fill_id: int) -> bool:
+        return self._db.execute("SELECT 1 FROM reported_fills WHERE fill_id=?", (fill_id,)).fetchone() is not None
+
+    def mark_fill_reported(self, fill_id: int) -> None:
+        with self._db:
+            self._db.execute("INSERT OR IGNORE INTO reported_fills VALUES (?)", (fill_id,))
 
     def in_states(self, states) -> list[str]:
         q = ",".join("?" * len(states))

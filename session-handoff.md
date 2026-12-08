@@ -1,5 +1,16 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-08) — IMPL-5 EN CURSO; FEAT-029..033 DONE; siguiente: FEAT-034
+
+**Base:** commit de FEAT-033 en `develop` (sin push; comprobar con `git log -1` y `git status -sb`). Árbol limpio; ninguna tarea en curso en las sesiones del equipo.
+**Hecho:** FEAT-033 DONE (2629 passed, 5 skipped); DEC-047; CONF-014 OPEN; obligaciones en `feature_list.json` v1.41.0.
+**Siguiente acción:** FEAT-034 (salidas y resultado): brief a «Sonnet implementer» con AC-034-* y las obligaciones «FEAT-034» de FEAT-029, 031, 032 y 033 → QA → corrección → suite completa → commit. Después FEAT-035 (crítica) y FEAT-036; QA de cierre y G4 con alcance IMPL-1..5.
+**Pendiente del propietario (antes de FEAT-035):** qué hacer si una vela de 1 min con cierre anticipado bloquea la reproducción de precios (obligación de FEAT-030).
+**Ciclo:** una ronda de corrección tras la QA; en componentes críticos, re-verificación focalizada antes del commit. Los informes del implementador han contado los omitidos como pasados: fiarse de la ejecución del Lead.
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-08) — IMPL-5 EN CURSO; FEAT-029..032 DONE; siguiente: FEAT-033
 
 **Base:** commit de FEAT-032 en `develop` (sin push; comprobar con `git log -1` y `git status -sb`).

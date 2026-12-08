@@ -223,3 +223,13 @@
 - **Severidad:** LOW (resuelto provisionalmente por DEC-040 A1 sin efecto en la seguridad).
 - **Estado:** OPEN — regla provisional DEC-040 A1 (transición permitida solo en la ruta de arranque, auditada); enmienda de la tabla de REQ-G-037 en el siguiente lote de CR.
 
+
+### CONF-014
+
+- **Fecha de detección:** 2026-12-08 (QA independiente de FEAT-033)
+- **Documentos en conflicto:** `implementation/test_plan.md` TC-STOP-012(b) vs. `implementation/requirements.md` REQ-G-031 (CR-012).
+- **Sección doc1:** TC-STOP-012(b): el reemplazo de la lista OCO se hace «sin ventana sin stop».
+- **Sección doc2:** REQ-G-031: modificar el stop = cancelar y reemplazar la lista OCO completa.
+- **Naturaleza del conflicto:** en spot, la orden vigente bloquea el activo y no existe reemplazo atómico de una OCO: cancelar y colocar implica un instante sin stop.
+- **Severidad:** LOW en Paper; revisar antes de Live.
+- **Estado:** OPEN — regla provisional DEC-047 punto 1 (ventana mínima; restauración o cierre protector si falla); enmienda de TC-STOP-012(b) en un lote posterior de CR. Para Live, evaluar el reemplazo atómico de un `STOP_LOSS` individual.

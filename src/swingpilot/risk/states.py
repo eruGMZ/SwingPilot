@@ -456,14 +456,14 @@ class RiskStateMachine:
         self._commit(s, ev)
 
     # ------------------------------------------------------------ stop (INV-009)
-    def validate_stop_adjustment(self, operation_id: str, requested_stop: Decimal) -> bool:
+    def validate_stop_adjustment(self, operation_id: str, requested_stop: Decimal, *, apply: bool = True) -> bool:
         """STOP_ADJUSTMENT_REQUESTED: P_stop_nuevo ≥ P_stop_inicial (Long). Siempre auditado.
         Disponible en todo estado (acción de protección)."""
         init = self._s["initial_stops"].get(operation_id)
         ok = (init is not None and isinstance(requested_stop, Decimal) and requested_stop.is_finite()
               and requested_stop >= Decimal(init))
         s = self._copy()
-        if ok:
+        if ok and apply:      # apply=False: se registra como vigente solo con confirm_stop
             s.setdefault("current_stops", {})[operation_id] = str(requested_stop)
         self._commit(s, [("STOP_LOSS_MODIFICATION",
                           {"operation_id": operation_id, "initial_stop": init, "requested_stop": requested_stop},
@@ -471,3 +471,15 @@ class RiskStateMachine:
                           "aceptada" if ok else "rechazada: amplía el riesgo inicial o stop no verificable",
                           operation_id)])
         return ok
+
+    def confirm_stop(self, operation_id: str, stop: Decimal, *, applied: bool = True) -> None:
+        """Resultado de la colocación de un stop: solo `applied` lo deja como vigente. No valida:
+        úsese solo tras `validate_stop_adjustment(apply=False)`. Única excepción, deliberada: la
+        protección adopta un stop propio abierto MÁS ALTO que el registrado (nunca lo baja)."""
+        s = self._copy()
+        if applied:
+            s.setdefault("current_stops", {})[operation_id] = str(stop)
+        self._commit(s, [("STOP_LOSS_MODIFICATION", {"operation_id": operation_id, "requested_stop": stop},
+                          "stop vigente solo tras verificar su colocación", {"applied": applied},
+                          "aplicada" if applied else "no aplicada: la colocación no se verificó",
+                          operation_id)])

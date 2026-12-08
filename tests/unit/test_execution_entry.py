@@ -575,6 +575,8 @@ def senders(src: str) -> list[tuple[str, str]]:
             fn = node.name
         if isinstance(node, ast.Attribute) and node.attr in SENDERS:
             out.append((fn, node.attr))
+        if isinstance(node, ast.Attribute) and node.attr == "cancel" and "exchange" in ast.unparse(node.value):
+            out.append((fn, "cancel"))
         if isinstance(node, ast.Attribute) and node.attr in MUTATORS and (
                 reaches or not (isinstance(node.value, ast.Name) and node.value.id == "self")):
             out.append((fn, node.attr))
@@ -593,10 +595,14 @@ def test_single_send_function():
     for f in [*(ROOT / "src").rglob("*.py"), *(ROOT / "scripts").rglob("*.py")]:
         if f.relative_to(ROOT).as_posix() != "src/swingpilot/paper/exchange.py":
             found += [(f.name, *hit) for hit in senders(f.read_text())]
-    assert found == [("engine.py", "_send", "submit_market")]
+    # entrada: un envío y la cancelación del remanente; protección: todo en su `_send`
+    assert sorted(found) == [
+        ("engine.py", "_send", "submit_market"), ("engine.py", "_settle", "cancel"),
+        ("protection.py", "_send", "cancel"), ("protection.py", "_send", "submit_market"),
+        ("protection.py", "_send", "submit_oco"), ("protection.py", "_send", "submit_stop_loss")]
     assert senders("def x():\n e.submit_oco()\n getattr(e, 'submit_market')\n") == [
         ("x", "submit_oco"), ("x", "submit_market")]
-    for bad in ("getattr(self._exchange, n)(1)", "attrgetter(n)(e)", "methodcaller(n)(e)",
+    for bad in ("self._exchange.cancel(c)", "getattr(self._exchange, n)(1)", "attrgetter(n)(e)", "methodcaller(n)(e)",
                 "ex._execute(o)", "ex._save_wallet(w)",
                 "from swingpilot.execution.engine import x\ngetattr(a, n)"):
         assert senders(bad), bad

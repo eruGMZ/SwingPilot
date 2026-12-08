@@ -28,7 +28,11 @@ _SOURCES = {"OPERATION_STATE_CHANGED": ("execution_engine", "audit"),
             "ORDER_PARTIALLY_FILLED": ("execution_engine", "portfolio_manager"),
             "ORDER_FILLED": ("execution_engine", "portfolio_manager"),
             "ORDER_CANCELLED": ("execution_engine", "portfolio_manager"),
-            "ORDER_REJECTED": ("execution_engine", "audit")}
+            "ORDER_REJECTED": ("execution_engine", "audit"),
+            "STOP_ORDER_PLACED": ("execution_engine", "audit"),
+            "STOP_ORDER_REPLACED": ("execution_engine", "audit"),
+            "STOP_ORDER_FAILED": ("execution_engine", "telegram_bot"),
+            "PROTECTIVE_CLOSE_SUBMITTED": ("execution_engine", "audit")}
 
 
 class OperationError(RuntimeError):
