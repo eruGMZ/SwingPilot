@@ -2411,3 +2411,13 @@ Condiciones del propietario:
 
 **Siguiente:** FEAT-028 (ciclo Fase 4 → 6, criterio de salida de IMPL-4).
 
+
+---
+
+## 2026-12-08 | IMPL-4 | FEAT-028 ciclo Fase 4 → Fase 6 | DONE
+
+**Actividad:** implementación («Sonnet implementer»), QA independiente y re-verificación focalizada («Opus decision manager»), correcciones y verificación del Lead.
+
+**Resultado:** TRADE_PROPOSAL → Risk Manager → Risk Analyst → solicitud → autorización → puerta de ejecución, con punto de composición `build_production` y guarda de arranque. Defectos corregidos antes del cierre: cadena presente solo en las pruebas, equity sin BTC al congelar MonthlyBaseline, fallos a mitad de cadena sin la ruta de DEC-041, prueba encadenada con fallback y cadena causal incompleta. Suite: 2318 passed, 5 skipped. Pruebas clasificadas SINTÉTICO. Sin red, LLM real, Telegram real, órdenes ni push.
+
+**Archivos:** `src/swingpilot/engines/production.py`, `operations/service.py`, `telegram/bot.py`, `risk/manager.py`, `ai/budget.py`, `tests/integration/test_feat028_cycle.py`, `feature_list.json` v1.34.0.

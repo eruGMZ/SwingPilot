@@ -1,5 +1,15 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-08) — FEAT-023..028 DONE; siguiente: QA de cierre de IMPL-4
+
+**Base:** commit de FEAT-028 en `develop` (sin push; comprobar con `git log -1` y `git status -sb`).
+**Hecho:** FEAT-028 DONE (2318 passed, 5 skipped): orquestación Fase 4 → 6 en `engines/production.py`; pruebas SINTÉTICO. Obligaciones de IMPL-5 en `feature_list.json` v1.34.0.
+**Siguiente acción:** QA independiente de cierre de IMPL-4, reevaluación de G4 con alcance IMPL-1..4, conciliación de la deuda de FEAT-006/007/011/012 y aprobación del propietario. El G4 vigente cubre solo IMPL-1..3.
+**Abierto:** CONF-012, CONF-013.
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-03) — IMPL-4 EN CURSO (DEC-038); FEAT-023..027 DONE; siguiente: FEAT-028
 
 **Base:** commit de DEC-038 (sin push; comprobar con `git log -1` y `git status -sb`).

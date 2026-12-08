@@ -87,6 +87,10 @@ class AIBudget:
         self._inflight: dict[int, tuple[float, str, int, int]] = {}
         self._next_rid = 0
 
+    def wire_on_warning(self, callback: "Callable[[str, float], None]") -> None:
+        """O4 FEAT-028: reemplaza el notificador del presupuesto tras la construcción."""
+        self._on_warning = callback
+
     def close(self) -> None:
         self._db.close()
 

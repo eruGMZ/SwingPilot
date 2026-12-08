@@ -51,10 +51,11 @@ def _parse(ts: str) -> datetime:
 
 class OperationService:
     def __init__(self, *, store: OperationStore, risk_manager_factory: Callable, risk_states, audit_store,
-                 message_store, transport: AuthorizationTransport, clock: Callable[[], datetime],
-                 owner_id: str, run_mode: str):
+                 message_store, transport: AuthorizationTransport | None = None,
+                 clock: Callable[[], datetime], owner_id: str, run_mode: str):
         """`risk_manager_factory(operation_store_view)` construye el RiskManager de una evaluación;
-        debe recibir siempre run_mode (obligación FEAT-023/025, desviación 10)."""
+        debe recibir siempre run_mode (obligación FEAT-023/025, desviación 10).
+        `transport`: puede quedar None y cablearse después con `wire_bot` (O1 FEAT-028)."""
         if run_mode not in ("PAPER", "LIVE"):
             raise ValueError(f"modo no admitido para operaciones: {run_mode!r}")
         if not isinstance(owner_id, str) or not owner_id.strip():
@@ -64,6 +65,18 @@ class OperationService:
         self.store, self._rm_factory, self.risk_states = store, risk_manager_factory, risk_states
         self._audit, self._messages, self._transport = audit_store, message_store, transport
         self._clock, self.owner_id, self.run_mode = clock, owner_id, run_mode
+
+    def wire_bot(self, bot: AuthorizationTransport) -> None:
+        """Cablea el TelegramBot como transporte; solo llamable antes del primer uso (O1 FEAT-028)."""
+        if self._transport is not None:
+            raise OperationError("transporte ya cableado; wire_bot solo puede llamarse una vez")
+        if getattr(bot, "_svc", None) is not self:
+            raise OperationError("wire_bot: el bot está cableado a un servicio distinto")
+        self._transport = bot
+
+    def report_unauthorized(self, op_id: str | None, owner_id: str, action: str) -> None:
+        """Punto de acceso público para registrar intentos de autorización no autorizados (O2 FEAT-028)."""
+        self._check_owner(op_id, owner_id, action)
 
     # ------------------------------------------------------------ transiciones
     def _transition(self, op_id: str, to_state: str, reason: str, update: dict | None = None,
@@ -97,9 +110,14 @@ class OperationService:
     def _emit(self, mtype: str, rec: dict, payload: dict) -> None:
         p = rec.get("proposal", {})
         source, destination = _SOURCES[mtype]
+        cid = p.get("correlation_id")
+        # REQ-G-061/062: los eventos de la operación cuelgan de su TRADE_PROPOSAL, si está registrado
+        chain = self._messages.get_chain(cid).messages if cid else []
+        cause = next((m["message_id"] for m in chain if m["message_type"] == "TRADE_PROPOSAL"
+                      and m["payload"].get("proposal_id") == p.get("proposal_id")), None)
         msg = new_message(source=source, destination=destination, message_type=mtype,
                           data_timestamp_utc=_iso(self._clock()), payload=payload, status="COMPLETED",
-                          correlation_id=p.get("correlation_id"))
+                          correlation_id=cid, causation_id=cause)
         self._messages.append(msg)
 
     def _audit_human(self, op_id, rec, decision, reason, inputs, result):
@@ -124,7 +142,9 @@ class OperationService:
 
     # ------------------------------------------------------------ flujo
     def submit(self, proposal: dict) -> dict:
-        """TRADE_PROPOSAL → operación PROPOSED → evaluación del Risk Manager con operation_id real."""
+        """TRADE_PROPOSAL → operación PROPOSED → evaluación del Risk Manager con operation_id real.
+        Verifica divergencia de posición antes de crear la operación (O7 FEAT-028)."""
+        self.check_position_divergence()
         op_id = str(uuid.uuid4())
         self.store.create(op_id, proposal, _iso(self._clock()))
         rm = self._rm_factory(EvaluationView(self.store, op_id))
@@ -136,7 +156,10 @@ class OperationService:
         return self._transition(op_id, "RISK_REJECTED", out["reasons"][0]["description"], {"risk_rejection": out})
 
     def request_authorization(self, op_id: str) -> dict:
-        """RISK_APPROVED → AWAITING_AUTH (persistido) → envío. Hora del backend leída justo antes."""
+        """RISK_APPROVED → AWAITING_AUTH (persistido) → envío. Hora del backend leída justo antes.
+        No llamar directamente: usar bot.request_authorization (O3 FEAT-028)."""
+        if self._transport is None:
+            raise OperationError("transporte no cableado; usa wire_bot antes de request_authorization")
         op = self.store.get(op_id)
         if op is None or op["state"] != "RISK_APPROVED":
             self._reject_transition(op_id, op and op["state"], "AWAITING_AUTH", _iso(self._clock()))

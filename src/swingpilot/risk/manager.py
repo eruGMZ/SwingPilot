@@ -80,6 +80,47 @@ def _f(d: Decimal) -> float:
     return float(d)
 
 
+def _check_account(account_provider, now: datetime, run_mode: str | None,
+                   config: "RiskConfig") -> AccountState:
+    """Carga y valida el AccountState. Lanza _Reject en cualquier problema (reutilizable en producción)."""
+    if account_provider is None:
+        raise _Reject(1, "INV-012", "FAIL_CLOSED: DATA_UNAVAILABLE: sin proveedor de AccountState",
+                      fail_closed=True)
+    try:
+        a = account_provider.get_account_state()
+    except Exception as exc:
+        raise _Reject(1, "INV-012", f"FAIL_CLOSED: DATA_UNAVAILABLE: {exc}", fail_closed=True)
+    if not isinstance(a, AccountState) or a.account_source not in ACCOUNT_SOURCES:
+        raise _Reject(1, "INV-012", "FAIL_CLOSED: DATA_UNAVAILABLE: AccountState no verificable",
+                      fail_closed=True)
+    if run_mode is not None and a.account_source != MODE_ACCOUNT_SOURCE[run_mode]:
+        raise _Reject(1, "INV-012", f"FAIL_CLOSED: cuenta {a.account_source} no permitida en modo "
+                      f"{run_mode} (exige {MODE_ACCOUNT_SOURCE[run_mode]})", fail_closed=True)
+    for name in ("cash_usdt", "btc_total", "price_btc_usdt", "fx_usdt_mxn", "step_size",
+                 "min_qty", "min_notional"):
+        v = getattr(a, name)
+        if not isinstance(v, Decimal) or not v.is_finite() or v < 0:
+            raise _Reject(1, "INV-012", f"FAIL_CLOSED: DATA_UNAVAILABLE: {name} no verificable",
+                          fail_closed=True)
+    if a.price_btc_usdt <= 0 or a.fx_usdt_mxn <= 0 or a.step_size <= 0:
+        raise _Reject(1, "INV-012", "FAIL_CLOSED: DATA_UNAVAILABLE: precio, FX o stepSize no positivo",
+                      fail_closed=True)
+    if a.fee_rate is not None and (not isinstance(a.fee_rate, Decimal) or not a.fee_rate.is_finite()
+                                   or a.fee_rate < 0):
+        raise _Reject(1, "INV-012", "FAIL_CLOSED: comisión de la cuenta no verificable", fail_closed=True)
+    for name, ts, max_age in (("saldos", a.timestamp_utc, config.account_max_age),
+                               ("tipo de cambio", a.fx_timestamp_utc, config.fx_max_age)):
+        if not isinstance(ts, datetime) or ts.tzinfo is None:
+            raise _Reject(1, "INV-012", f"FAIL_CLOSED: DATA_UNAVAILABLE: marca de tiempo de {name} inválida",
+                          fail_closed=True)
+        age = now - ts
+        if age > max_age or age < timedelta(0):
+            raise _Reject(1, "INV-012", f"FAIL_CLOSED: DATA_UNAVAILABLE: {name} vencido",
+                          {"limit": max_age.total_seconds(), "actual": age.total_seconds()},
+                          fail_closed=True)
+    return a
+
+
 class RiskManager:
     def __init__(self, *, account_provider: AccountStateProvider | None,
                  lock_set: LockSet | None = None, operation_store: OperationStore | None = None,
@@ -327,42 +368,7 @@ class RiskManager:
 
     # ------------------------------------------------------------- helpers
     def _load_account(self, now: datetime) -> AccountState:
-        if self._account is None:
-            raise _Reject(1, "INV-012", "FAIL_CLOSED: DATA_UNAVAILABLE: sin proveedor de AccountState",
-                          fail_closed=True)
-        try:
-            a = self._account.get_account_state()
-        except Exception as exc:
-            raise _Reject(1, "INV-012", f"FAIL_CLOSED: DATA_UNAVAILABLE: {exc}", fail_closed=True)
-        if not isinstance(a, AccountState) or a.account_source not in ACCOUNT_SOURCES:
-            raise _Reject(1, "INV-012", "FAIL_CLOSED: DATA_UNAVAILABLE: AccountState no verificable",
-                          fail_closed=True)
-        if self._mode is not None and a.account_source != MODE_ACCOUNT_SOURCE[self._mode]:
-            raise _Reject(1, "INV-012", f"FAIL_CLOSED: cuenta {a.account_source} no permitida en modo "
-                          f"{self._mode} (exige {MODE_ACCOUNT_SOURCE[self._mode]})", fail_closed=True)
-        for name in ("cash_usdt", "btc_total", "price_btc_usdt", "fx_usdt_mxn", "step_size",
-                     "min_qty", "min_notional"):
-            v = getattr(a, name)
-            if not isinstance(v, Decimal) or not v.is_finite() or v < 0:
-                raise _Reject(1, "INV-012", f"FAIL_CLOSED: DATA_UNAVAILABLE: {name} no verificable",
-                              fail_closed=True)
-        if a.price_btc_usdt <= 0 or a.fx_usdt_mxn <= 0 or a.step_size <= 0:
-            raise _Reject(1, "INV-012", "FAIL_CLOSED: DATA_UNAVAILABLE: precio, FX o stepSize no positivo",
-                          fail_closed=True)
-        if a.fee_rate is not None and (not isinstance(a.fee_rate, Decimal) or not a.fee_rate.is_finite()
-                                       or a.fee_rate < 0):
-            raise _Reject(1, "INV-012", "FAIL_CLOSED: comisión de la cuenta no verificable", fail_closed=True)
-        for name, ts, max_age in (("saldos", a.timestamp_utc, self._cfg.account_max_age),
-                                  ("tipo de cambio", a.fx_timestamp_utc, self._cfg.fx_max_age)):
-            if not isinstance(ts, datetime) or ts.tzinfo is None:
-                raise _Reject(1, "INV-012", f"FAIL_CLOSED: DATA_UNAVAILABLE: marca de tiempo de {name} inválida",
-                              fail_closed=True)
-            age = now - ts
-            if age > max_age or age < timedelta(0):
-                raise _Reject(1, "INV-012", f"FAIL_CLOSED: DATA_UNAVAILABLE: {name} vencido",
-                              {"limit": max_age.total_seconds(), "actual": age.total_seconds()},
-                              fail_closed=True)
-        return a
+        return _check_account(self._account, now, self._mode, self._cfg)
 
     def _state_snapshot(self) -> list[str]:
         try:

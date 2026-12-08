@@ -101,6 +101,10 @@ class TelegramBot:
                 return res
         return self._svc.request_authorization(op_id)     # el backend valida el estado
 
+    def notify_owner(self, text: str) -> bool:
+        """Aviso al propietario por la bandeja durable (FEAT-028)."""
+        return self._send(text)
+
     # ------------------------------------------------------------ AuthorizationTransport
     def send_request(self, request: dict) -> str:
         """Lo llama OperationService con AWAITING_AUTH ya persistido. Lanza si el envío falla
@@ -223,16 +227,12 @@ class TelegramBot:
         return {"effect": cmd}
 
     def _unauthorized(self, sender: str, op_id: str | None, action: str) -> dict:
-        """REQ-G-033 / TC-SEC-007: sin efecto y un evento de seguridad. Con operación existente, el
-        backend (OperationService._check_owner) emite y audita; si no, se emite aquí."""
-        if op_id is not None and self._svc.store.get(op_id) is not None:
-            try:
-                self._svc._check_owner(op_id, sender, action)
-            except UnauthorizedOwner:
-                pass
-        else:
-            self._svc._emit("UNAUTHORIZED_APPROVAL_ATTEMPT", {"proposal": {}},
-                            {"operation_id": op_id, "action": action, "sender_id": sender})
+        """REQ-G-033 / TC-SEC-007: sin efecto y un evento de seguridad. Acceso solo vía
+        report_unauthorized (O2 FEAT-028); sin acceso privado a _check_owner ni _emit."""
+        try:
+            self._svc.report_unauthorized(op_id, sender, action)
+        except UnauthorizedOwner:
+            pass
         return {"effect": "none", "reason": "UNAUTHORIZED_APPROVAL_ATTEMPT"}
 
     @staticmethod
@@ -326,6 +326,37 @@ class TelegramBot:
                 self._transport.disable_buttons(self._chat, ref)
             except Exception:                                     # noqa: BLE001
                 pass                      # sin efecto en la autoridad: el backend ignora el botón
+
+
+def analysis_from_store(event_store) -> Callable[[str], dict | None]:
+    """Crea el `analysis_lookup(correlation_id)` cableado al EventStore (O3 FEAT-028; DEC-041; F5).
+
+    Devuelve {"risk_analysis": payload_de_RISK_ANALYSIS_COMPLETED,
+              "synthesis": payload_de_DECISION_SYNTHESIS_COMPLETED_o_None}
+    o None si no existe evaluación válida para el ÚLTIMO RISK_APPROVED del correlation_id."""
+
+    def lookup(correlation_id: str) -> dict | None:
+        msgs = event_store.get_chain(correlation_id).messages
+        # F5: usar el ÚLTIMO RISK_APPROVED, nunca el primer RISK_ANALYSIS_COMPLETED del cid.
+        ra_approved = next(
+            (m for m in reversed(msgs) if m["message_type"] == "RISK_APPROVED"),
+            None,
+        )
+        if ra_approved is None:
+            return None
+        # Buscar RISK_ANALYSIS_COMPLETED causalmente enlazado al RISK_APPROVED
+        ra_msg = next(
+            (m for m in msgs
+             if m["message_type"] == "RISK_ANALYSIS_COMPLETED"
+             and m.get("causation_id") == ra_approved["message_id"]),
+            None,
+        )
+        if ra_msg is None or ra_msg.get("payload", {}).get("status") != "COMPLETED":
+            return None
+        synth_msg = next((m for m in msgs if m["message_type"] == "DECISION_SYNTHESIS_COMPLETED"), None)
+        return {"risk_analysis": ra_msg["payload"], "synthesis": synth_msg["payload"] if synth_msg else None}
+
+    return lookup
 
 
 def budget_warning_notifier(store, bot: TelegramBot) -> Callable[[str, float], None]:
