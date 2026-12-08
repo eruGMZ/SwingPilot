@@ -1,5 +1,14 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-08) — IMPL-4 CERRADA (DEC-042); siguiente: plan de IMPL-5
+
+**Base:** commit de DEC-042 en `develop` (sin push; comprobar con `git log -1` y `git status -sb`).
+**Estado:** contrato v1.14; FEAT-023..028 DONE; FEAT-006/011/012 DONE; FEAT-007 DONE-PARTIAL; G0–G4 PASS (G4 alcance IMPL-1..4); G5–G7 PENDING. CONF-012/013 OPEN.
+**Siguiente acción (propietario):** autorizar la planificación de IMPL-5 (Paper Execution Engine). Obligaciones heredadas en `feature_list.json` (`impl4_exit_summary.debt` y `obligations` de FEAT-023..028). Pendiente manual: límite de gasto en la consola de Anthropic.
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-08) — QA de cierre de IMPL-4 conforme; pendiente aprobación del propietario
 
 **Base:** commit de la corrección GAP-CODE-1 (sin push; comprobar con `git log -1` y `git status -sb`).

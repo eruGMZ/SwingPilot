@@ -2431,3 +2431,13 @@ Condiciones del propietario:
 **Resultado:** G4 PASS CON OBSERVACIONES según el revisor; 2323 passed, 5 skipped. Aprobación del cierre PENDIENTE del propietario. Sin push.
 
 **Archivos:** `operations/service.py`, `operations/store.py`, `tests/security/test_execution_gate.py`, `harness/verification/IMPL-4_QA_cierre.md`, `harness/verification/IMPL-4_TC-RM_matrix.md`, `feature_list.json` v1.34.1.
+
+---
+
+## 2026-12-08 | IMPL-4 | Cierre (DEC-042) | CERRADA
+
+**Actividad:** aprobación del propietario y conciliación de deuda.
+
+**Resultado:** IMPL-4 CERRADA; G4 PASS CON OBSERVACIONES (IMPL-1..4); FEAT-006/011/012 DONE; FEAT-007 DONE-PARTIAL. Sin autorización de IMPL-5. Sin push.
+
+**Archivos:** `docs/decisions/DEC-042_cierre-impl4.md`, `feature_list.json` v1.35.0, `harness/gates/gate_status.json`, `session-handoff.md`.
