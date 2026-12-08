@@ -6,6 +6,7 @@ las rechazadas). Implementa la interfaz `OperationStore` del Risk Manager (verif
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from pathlib import Path
@@ -52,7 +53,23 @@ CREATE TRIGGER IF NOT EXISTS op_transitions_no_update BEFORE UPDATE ON operation
 BEGIN SELECT RAISE(ABORT, 'operation_transitions es inmutable'); END;
 CREATE TRIGGER IF NOT EXISTS op_transitions_no_delete BEFORE DELETE ON operation_transitions
 BEGIN SELECT RAISE(ABORT, 'operation_transitions es inmutable'); END;
+CREATE TABLE IF NOT EXISTS order_intents (
+    client_order_id TEXT PRIMARY KEY,
+    operation_id    TEXT NOT NULL,
+    correlation_id  TEXT NOT NULL,
+    seq             INTEGER NOT NULL,
+    side            TEXT NOT NULL,
+    order_type      TEXT NOT NULL,
+    quantity        TEXT NOT NULL,
+    created_utc     TEXT NOT NULL,
+    UNIQUE (correlation_id, seq)
+);
 """
+
+
+def client_order_id(correlation_id: str, seq: int) -> str:
+    """Identificador de cliente determinista (REQ-G-032 (3); IMPL-5_plan §1 principio 7)."""
+    return f"sp-{hashlib.sha256(correlation_id.encode()).hexdigest()[:24]}-{seq}"
 
 
 def _identity(p: dict) -> tuple:
@@ -63,6 +80,7 @@ def _identity(p: dict) -> tuple:
 class OperationStore:
     def __init__(self, path: str | Path):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self.path = Path(path)
         self._db = sqlite3.connect(str(path))
         self._db.executescript(_DDL)
 
@@ -124,10 +142,13 @@ class OperationStore:
         if record.get("verdict") != stored:
             raise PermissionError(f"{operation_id}: `verdict` solo lo escribe la puerta de ejecución")
 
-    def consume_verdict(self, operation_id: str, verdict_id: str, digest: str, to_state: str, ts: str) -> bool:
+    def consume_verdict(self, operation_id: str, verdict_id: str, digest: str, to_state: str, ts: str,
+                        quantity: str | None = None, now_utc: str | None = None) -> bool:
         """Consumo atómico de un solo uso: una única sentencia UPDATE (json_set, sin
         lectura-modificación-escritura) condicionada a AUTHORIZED, verdict_id, digest y no consumido;
-        el consumo siempre sale de AUTHORIZED."""
+        el consumo siempre sale de AUTHORIZED. La intención de la orden de entrada se escribe en la
+        misma transacción (AC-032-1): sin intención no hay consumo (`quantity` es NOT NULL). Con
+        `now_utc` (formato ISO con Z del reloj del servicio) la vigencia es parte de la misma sentencia."""
         if to_state != "ENTRY_PENDING":
             return False
         with self._db:
@@ -136,11 +157,18 @@ class OperationStore:
                 "state=?, updated_utc=? WHERE operation_id=? AND state='AUTHORIZED' "
                 "AND json_extract(record_json,'$.verdict.verdict_id')=? "
                 "AND json_extract(record_json,'$.verdict.digest')=? "
-                "AND json_extract(record_json,'$.verdict.consumed')=0",
-                (to_state, ts, operation_id, verdict_id, digest))
+                "AND json_extract(record_json,'$.verdict.consumed')=0 "
+                "AND (? IS NULL OR json_extract(record_json,'$.human_authorization.valid_until_utc')>=?)",
+                (to_state, ts, operation_id, verdict_id, digest, now_utc, now_utc))
             if cur.rowcount != 1:
                 return False
             self._log(operation_id, "AUTHORIZED", to_state, True, f"VERDICT_CONSUMED {verdict_id}", ts)
+            cid = self._db.execute("SELECT correlation_id FROM operations WHERE operation_id=?",
+                                   (operation_id,)).fetchone()[0]
+            seq = self._db.execute("SELECT COALESCE(MAX(seq),0)+1 FROM order_intents WHERE correlation_id=?",
+                                   (cid,)).fetchone()[0]
+            self._db.execute("INSERT INTO order_intents VALUES (?,?,?,?,?,?,?,?)",
+                             (client_order_id(cid, seq), operation_id, cid, seq, "BUY", "MARKET", quantity, ts))
             return True
 
     def record_rejected_transition(self, operation_id: str, from_state: str | None, to_state: str,
@@ -160,6 +188,13 @@ class OperationStore:
         if row is None:
             return None
         return {"operation_id": operation_id, "state": row[0], "record": json.loads(row[1]), "last_error": row[2]}
+
+    def order_intents(self, operation_id: str) -> list[dict]:
+        """Intenciones de orden de una operación (consulta para la recuperación, FEAT-035)."""
+        cur = self._db.execute("SELECT client_order_id, seq, side, order_type, quantity, created_utc "
+                               "FROM order_intents WHERE operation_id=? ORDER BY seq", (operation_id,))
+        names = [c[0] for c in cur.description]
+        return [dict(zip(names, row)) for row in cur.fetchall()]
 
     def in_states(self, states) -> list[str]:
         q = ",".join("?" * len(states))

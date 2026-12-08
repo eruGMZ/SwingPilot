@@ -212,7 +212,7 @@ def execution_gate(intent: OrderIntent, *, service, step_size: Decimal) -> Execu
         raise GateRejected(f"FAIL_CLOSED: {exc}", "TRANSIENT") from exc
 
 
-def verify_verdict(v, *, store, to_state: str) -> None:
+def verify_verdict(v, *, store, to_state: str, now_utc: str | None = None) -> None:
     """Única aceptación de un veredicto por la ruta de órdenes. Comprueba tipo exacto, digest
     almacenado y lo consume de forma atómica (un solo uso). `to_state` debe ser "ENTRY_PENDING"
     (gancho de IMPL-5): el consumo y la transición AUTHORIZED → ENTRY_PENDING son una sola
@@ -224,8 +224,9 @@ def verify_verdict(v, *, store, to_state: str) -> None:
     op_id = object.__getattribute__(v, "operation_id")
     vid = object.__getattribute__(v, "verdict_id")
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
-    if not store.consume_verdict(op_id, vid, verdict_digest(v), to_state, ts):
-        raise VerdictInvalid("veredicto alterado, desconocido o ya consumido")
+    if not store.consume_verdict(op_id, vid, verdict_digest(v), to_state, ts,
+                                str(object.__getattribute__(v, "quantity")), now_utc):
+        raise VerdictInvalid("veredicto alterado, desconocido, vencido o ya consumido")
 
 
 def _audit(service, intent, op, ts, checks, decision, reason, verdict_id=None):

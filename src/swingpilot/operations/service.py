@@ -23,7 +23,12 @@ AUTH_VALIDITY = timedelta(minutes=30)        # REQ-G-039
 _SOURCES = {"OPERATION_STATE_CHANGED": ("execution_engine", "audit"),
             "AUTHORIZATION_INVALIDATED": ("execution_engine", "audit"),
             "AUTHORIZATION_EXPIRED": ("authorization_backend", "telegram_bot"),
-            "UNAUTHORIZED_APPROVAL_ATTEMPT": ("telegram_bot", "audit")}
+            "UNAUTHORIZED_APPROVAL_ATTEMPT": ("telegram_bot", "audit"),
+            "ORDER_SUBMITTED": ("execution_engine", "binance"),
+            "ORDER_PARTIALLY_FILLED": ("execution_engine", "portfolio_manager"),
+            "ORDER_FILLED": ("execution_engine", "portfolio_manager"),
+            "ORDER_CANCELLED": ("execution_engine", "portfolio_manager"),
+            "ORDER_REJECTED": ("execution_engine", "audit")}
 
 
 class OperationError(RuntimeError):

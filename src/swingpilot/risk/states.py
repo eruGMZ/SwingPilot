@@ -114,6 +114,12 @@ class RiskStateMachine:
                           None)])
         self._roll_month()
 
+    def wire_cancel_pending_entries(self, fn: Callable[[], None]) -> None:
+        """REQ-G-022 (2): el Execution Engine aporta la cancelación efectiva (FEAT-032)."""
+        if not callable(fn):
+            raise RiskStateError("cancelación de entradas pendientes no invocable")
+        self._cancel_pending_entries = fn
+
     def close(self) -> None:
         self._db.close()
 

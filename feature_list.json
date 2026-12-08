@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.39.0",
+    "version": "1.40.0",
     "phase": "FASE 2",
     "status": "IMPL-5_EN_CURSO",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad).",
@@ -2917,7 +2917,8 @@
       ],
       "obligations_fulfilled": [
         "FEAT-027 (2026-12-03): identidad del propietario en confirm_startup, release_*, confirm_desync_release y record_loss_streak_step; consumo de la cola de notificaciones con ack por id",
-        "FEAT-028 (2026-12-08): check_position_divergence automático (submit y tick); on_equity_update en el primer ciclo del mes; risk_states compartido en la composición PAPER/LIVE"
+        "FEAT-028 (2026-12-08): check_position_divergence automático (submit y tick); on_equity_update en el primer ciclo del mes; risk_states compartido en la composición PAPER/LIVE",
+        "FEAT-032 (2026-12-08): cancel_pending_entries efectivo (REQ-G-022 (2))"
       ]
     },
     {
@@ -3079,6 +3080,9 @@
         "IMPL-5: TC-AC-09 (a–d) contra el Execution Engine real (DEC-038 Q53)",
         "Límite residual documentado: dentro de un proceso, Python no impide object.__new__/__setattr__; controles: digest persistido con consumo atómico único, escritor único de verdict y escaneo estático (gate.py)",
         "Desviación documentada: AUTHORIZATION_INVALIDATED se usa también para revocación, invalidación en la puerta y DEC-040 D3 (§2 la describe solo para reinicio)"
+      ],
+      "obligations_fulfilled": [
+        "FEAT-032 (2026-12-08): envío único con veredicto consumido, intención atómica, re-verificación al consumir, TC-AC-09 (a–d) contra el motor; pendientes proceso único (FEAT-036) y recuperación (FEAT-035)"
       ]
     },
     {
@@ -3470,10 +3474,41 @@
       "test_paths": [
         "tests/unit/test_execution_entry.py"
       ],
-      "status": "PENDING",
-      "evidence": null,
+      "status": "DONE",
+      "evidence": {
+        "command": ".venv/bin/pytest -q tests/unit tests/security tests/integration",
+        "result": "2579 passed, 5 skipped (línea base 2524; +55)",
+        "executed_at": "2026-12-08",
+        "classification": "SINTÉTICO: exchange simulado y mercado falso; sin composición de producción (FEAT-036)"
+      },
       "authorization": "DEC-045 (2026-12-08): plan aprobado e inicio autorizado; órdenes solo simuladas; sin corridas LLM reales, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
-      "notes": ""
+      "notes": "Reglas de envío: DEC-046. Un parcial con remanente abierto cancela el remanente y adopta lo ejecutado.",
+      "qa_reviews": [
+        {
+          "reviewer": "Opus decision manager (sesión independiente, solo lectura)",
+          "date": "2026-12-08",
+          "verdict": "CONFORME CONDICIONADO (GAP-1: llenado incierto sin protección; GAP-2: vigencia no atómica con el consumo)",
+          "fixes": "Ambos GAP, OBS y dictámenes R2/R4"
+        },
+        {
+          "reviewer": "Opus decision manager (re-verificación focalizada)",
+          "date": "2026-12-08",
+          "verdict": "GAP-1 NO CERRADO (GAP-CODE-A: podía adoptar una orden ajena)",
+          "fixes": "Nunca adoptar ante identificador duplicado; adoptar solo si coincide con la intención; protección aunque falle el registro"
+        },
+        {
+          "reviewer": "Lead (verificación en código de la segunda corrección y suite completa)",
+          "date": "2026-12-08",
+          "verdict": "CONFORME"
+        }
+      ],
+      "obligations": [
+        "FEAT-033 (obligatoria): on_entry_filled idempotente por operation_id y con la cantidad más reciente (puede ejecutarse más de una vez, incluso estando ENTRY_PENDING y de forma reentrante)",
+        "FEAT-035: recuperar ENTRY_PENDING desde order_intents; adoptar solo órdenes que coincidan; conciliar la cantidad protegida cuando falló la cancelación",
+        "FEAT-036 (obligatoria): un solo proceso con el bloqueo sobre todo escritor de state.db y de los estados de riesgo (RiskStateMachine no relee de disco); no instanciar un segundo RiskStateMachine u OperationService escritor; componer notify, on_entry_filled y cancel_pending_entries",
+        "Límite residual: el escaneo estático de la ruta de envío es heurístico",
+        "Antes de Live: la verificación posterior usa la comisión del suelo, no la de la cuenta"
+      ]
     },
     {
       "id": "FEAT-033",

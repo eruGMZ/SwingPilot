@@ -2491,3 +2491,13 @@ Condiciones del propietario:
 **Resultado:** 2524 passed, 5 skipped. Sin push.
 
 **Archivos:** `src/swingpilot/fiscal/`, `src/swingpilot/market_data/public_sources.py`, `tests/unit/test_fiscal_ledger.py`, `tests/unit/test_public_sources.py`, `feature_list.json` v1.39.0.
+
+---
+
+## 2026-12-08 | IMPL-5 | FEAT-032 entrada del Execution Engine | DONE
+
+**Actividad:** implementación («Sonnet implementer»), decisión del propietario sobre precio y cantidad (DEC-046), QA independiente y re-verificación («Opus decision manager»), dos correcciones y verificación del Lead.
+
+**Resultado:** 2579 passed, 5 skipped. SINTÉTICO; sin composición de producción. Sin push.
+
+**Archivos:** `src/swingpilot/execution/engine.py`, `src/swingpilot/operations/`, `src/swingpilot/risk/states.py`, `tests/unit/test_execution_entry.py`, `docs/decisions/DEC-046_validacion-precio-y-cantidad-al-enviar.md`, `feature_list.json` v1.40.0.
