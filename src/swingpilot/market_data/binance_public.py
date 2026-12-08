@@ -1,6 +1,6 @@
 """Cliente REST de datos públicos de mercado de Binance (REQ-G-097, REQ-G-109; DEC-013).
 
-Solo endpoints públicos sin firma: GET /api/v3/klines y GET /api/v3/time. No acepta ni
+Solo endpoints públicos sin firma: GET /api/v3/klines, /time, /trades y /exchangeInfo. No acepta ni
 envía credenciales (DEC-017 Q41, DEC-018: sin credenciales privadas de Binance). La URL
 base por defecto es el dominio de solo datos de mercado de Binance, que no admite
 endpoints privados.
@@ -14,7 +14,7 @@ from .candles import SYMBOL, Candle, CandleError, candle_from_rest_row, interval
 
 DEFAULT_BASE_URL = "https://data-api.binance.vision"
 KLINES_LIMIT = 1000  # DEC-013: paginación limit=1000 iterando con startTime
-_ALLOWED_PATHS = ("/api/v3/klines", "/api/v3/time")
+_ALLOWED_PATHS = ("/api/v3/klines", "/api/v3/time", "/api/v3/trades", "/api/v3/exchangeInfo")
 
 Transport = Callable[[str], object]  # url -> JSON decodificado
 

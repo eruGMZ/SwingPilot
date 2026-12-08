@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.37.0",
+    "version": "1.38.0",
     "phase": "FASE 2",
     "status": "IMPL-5_EN_CURSO",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad).",
@@ -3306,6 +3306,9 @@
         "FEAT-036: la composición PAPER pasa run_mode='PAPER' al exchange y usa build_paper_risk_manager (prueba)",
         "FEAT-031: usar candle_open_utc, no executed_utc, como hora de una ejecución reproducida",
         "IMPL-6: verificar contra Binance comisión (activo de cobro), identificador de cliente, rechazo de disparo inmediato y filtros"
+      ],
+      "obligations_fulfilled": [
+        "FEAT-030 (2026-12-08): velas de 1 min cerradas, ascendentes y recuperables; parte de FEAT-035 pendiente"
       ]
     },
     {
@@ -3334,10 +3337,34 @@
       "test_paths": [
         "tests/unit/test_public_sources.py"
       ],
-      "status": "PENDING",
-      "evidence": null,
+      "status": "DONE",
+      "evidence": {
+        "command": ".venv/bin/pytest -q tests/unit tests/security tests/integration",
+        "result": "2469 passed, 5 skipped (línea base 2396; +73)",
+        "executed_at": "2026-12-08",
+        "classification": "SINTÉTICO respecto de Binance: transporte falso, sin red"
+      },
       "authorization": "DEC-045 (2026-12-08): plan aprobado e inicio autorizado; órdenes solo simuladas; sin corridas LLM reales, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
-      "notes": ""
+      "notes": "Precio y tipo de cambio desde la última operación (/trades), con la antigüedad medida con la hora del exchange; con MIN_NOTIONAL y NOTIONAL rige el mayor; un hueco de velas con menos de 5 min corta la entrega.",
+      "qa_reviews": [
+        {
+          "reviewer": "Opus decision manager (sesión independiente, solo lectura)",
+          "date": "2026-12-08",
+          "verdict": "CONFORME CON OBSERVACIONES (GAP-030-A: desfase de reloj hacía pasar un precio antiguo por reciente)",
+          "fixes": "GAP-030-A, hueco reciente de velas, sin reintento ante 429/418, 'desde' futuro, EarlyCloseCandle"
+        },
+        {
+          "reviewer": "Lead (verificación de correcciones y suite completa)",
+          "date": "2026-12-08",
+          "verdict": "CONFORME"
+        }
+      ],
+      "obligations": [
+        "FEAT-035: sin velas nuevas o última vela antigua → DATA_UNAVAILABLE (prueba)",
+        "FEAT-035: EarlyCloseCandle bloquea la reproducción de velas (CR-026 P5 impide omitirla o relajar la validación); qué hacer después es CONTRATO SILENTE → decisión del propietario antes de implementar (recomendación QA: MANUAL_REVIEW con aviso)",
+        "Antes de la operación continua: medir la frecuencia real de operaciones de USDTMXN (requiere autorización de red); sin operación en 5 min → DATA_UNAVAILABLE",
+        "IMPL-6: verificar estado del símbolo (TRADING) y MARKET_LOT_SIZE"
+      ]
     },
     {
       "id": "FEAT-031",

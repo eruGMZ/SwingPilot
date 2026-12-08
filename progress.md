@@ -2471,3 +2471,13 @@ Condiciones del propietario:
 **Resultado:** 2396 passed, 5 skipped. SINTÉTICO respecto de Binance. Sin push.
 
 **Archivos:** `src/swingpilot/execution/`, `src/swingpilot/paper/`, `src/swingpilot/risk/manager.py`, `tests/unit/test_paper_exchange.py`, `feature_list.json` v1.37.0.
+
+---
+
+## 2026-12-08 | IMPL-5 | FEAT-030 fuentes públicas | DONE
+
+**Actividad:** implementación («Sonnet implementer»), QA independiente («Opus decision manager»), corrección y verificación del Lead.
+
+**Resultado:** 2469 passed, 5 skipped. Sin red; SINTÉTICO respecto de Binance. Sin push.
+
+**Archivos:** `src/swingpilot/market_data/public_sources.py`, `binance_public.py`, `tests/unit/test_public_sources.py`, `feature_list.json` v1.38.0.
