@@ -2451,3 +2451,13 @@ Condiciones del propietario:
 **Resultado:** FEAT-029..036 propuestas, no registradas. Sin código. Sin autorización de inicio. Sin push.
 
 **Archivos:** `harness/plans/IMPL-5_plan.md`, `docs/decisions/DEC-043_autorizacion-planificacion-impl5.md`, `docs/decisions/DEC-044_respuestas-plan-impl5.md`, `session-handoff.md`.
+
+---
+
+## 2026-12-08 | IMPL-5 | Aprobación e inicio (DEC-045) | EN CURSO
+
+**Actividad:** aprobación del plan y registro de FEAT-029..036 con sus criterios de aceptación.
+
+**Resultado:** inicio autorizado (solo órdenes simuladas). FEAT-029 asignada a «Sonnet implementer». Sin push.
+
+**Archivos:** `docs/decisions/DEC-045_aprobacion-inicio-impl5.md`, `feature_list.json` v1.36.0, `harness/plans/IMPL-5_plan.md`, `session-handoff.md`.

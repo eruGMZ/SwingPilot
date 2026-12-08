@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.35.0",
+    "version": "1.36.0",
     "phase": "FASE 2",
-    "status": "IMPL-4_CERRADA",
+    "status": "IMPL-5_EN_CURSO",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad).",
     "last_updated": "2026-12-08",
     "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia. v1.27.5 (DEC-035 anexo, 2026-12-03): conciliaciones QAC-02..06 de la QA consolidada de cierre; ningún status cambia. v1.27.6 (DEC-036, 2026-12-03): evidencia de AC-022-6 (libro, QA, corrida real FEAT022-R1 USD 0.033); ningún status cambia. v1.28.0 (DEC-037, 2026-12-03): IMPL-3 CERRADA; FEAT-017..022 IN_PROGRESS → DONE; G4 PASS con alcance IMPL-1..3; correcciones O-G4-1/2/4. v1.29.0 (DEC-038, 2026-12-03): IMPL-4 (FEAT-023..028) registrada con status PENDING; plan aprobado e inicio autorizado; FEAT-002 y FEAT-010 DONE por conciliación (cubiertos por FEAT-020/FEAT022-R1). v1.30.0 (2026-12-03): FEAT-023 y FEAT-025 DONE tras QA independiente y corrección de G1/O1/O2/O3. v1.31.0 (2026-12-03): FEAT-024 DONE tras QA independiente y correcciones; DEC-039 (liberación de DATA_UNAVAILABLE y EXCHANGE_DESYNC). v1.32.0 (2026-12-03): FEAT-026 DONE tras QA independiente en dos rondas; DEC-040; CONF-013 OPEN. v1.33.0 (2026-12-03): FEAT-027 DONE tras QA independiente; DEC-041. v1.34.0 (2026-12-08): FEAT-028 DONE tras QA independiente y re-verificación focalizada; FEAT-023..028 DONE; pendientes QA de cierre de IMPL-4, G4 y aprobación del propietario. v1.34.1 (2026-12-08): QA de cierre de IMPL-4 CONFORME CON OBSERVACIONES; GAP-CODE-1 cerrado; G4 IMPL-1..4 PASS CON OBSERVACIONES según el revisor; aprobación del propietario PENDIENTE; ningún status cambia. v1.35.0 (DEC-042, 2026-12-08): IMPL-4 CERRADA; FEAT-006/011/012 DONE-PARTIAL → DONE; FEAT-007 sigue DONE-PARTIAL; G4 PASS CON OBSERVACIONES con alcance IMPL-1..4."
@@ -3238,6 +3238,327 @@
         "IMPL-5: llamar on_equity_update en cada cambio de equity, no solo en el primer ciclo del mes",
         "IMPL-5: enlazar la evaluación del Risk Analyst por authorization_id"
       ]
+    },
+    {
+      "id": "FEAT-029",
+      "title": "Exchange simulado y cuenta de Paper",
+      "implementation_phase": "IMPL-5 Paper Trading (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-010",
+        "REQ-G-012",
+        "REQ-G-032",
+        "REQ-G-082"
+      ],
+      "contract_sections": [
+        "architecture.md §3.4",
+        "REQ-G-109 (modelo de ejecución, DEC-044 Q59)",
+        "DEC-038 Q48–Q50",
+        "DEC-044 Q59/Q60/Q65"
+      ],
+      "acceptance_criteria": [
+        "AC-029-1 Interfaz de exchange única (enviar con identificador de cliente, consultar por identificador, cancelar, órdenes abiertas, saldos, ejecuciones) y solo implementación simulada; almacén durable propio, independiente de state.db; un identificador repetido nunca crea una segunda orden; ejecuciones append-only (sin UPDATE/DELETE)",
+        "AC-029-2 Órdenes MARKET (compra y venta), STOP_LOSS individual y OCO (STOP_LOSS de mercado + take-profit); al llenarse una pierna se cancela la otra; compra sin efectivo suficiente o venta sin BTC libre → rechazo, nunca saldo negativo; cantidades que incumplen stepSize/minQty/minNotional → rechazo",
+        "AC-029-3 Relleno MARKET al precio público dado con slippage adverso 0.10 %; stop y take-profit sobre velas de 1 min: precio del nivel, o la apertura si hubo hueco, con slippage adverso; si una vela toca ambos, primero el stop; reprocesar una vela no duplica ejecuciones; sin precio → sin relleno",
+        "AC-029-4 Comisión por lado idéntica a la del sizing (0.10 % mientras la cuenta no informe otra), cobrada en USDT (parámetro técnico; verificar contra Binance en IMPL-6)",
+        "AC-029-5 Capital inicial 3,000 MXN convertido a USDT con el tipo de cambio vigente (≤ 5 min), una sola vez, persistido y auditado; sin tipo de cambio → no se inicializa",
+        "AC-029-6 AccountStateProvider con account_source = PAPER_LEDGER a partir del estado simulado y de un puerto de precio, tipo de cambio y filtros (lo implementa FEAT-030); BTC total = libre + bloqueado; dato ausente o vencido → DataUnavailable",
+        "AC-029-7 Parciales solo inyectables desde pruebas y no seleccionables en ningún run_mode (guarda + prueba); escaneo estático: ningún cliente privado, credencial ni red en el simulador"
+      ],
+      "test_cases": [],
+      "implementation_paths": [
+        "src/swingpilot/execution/",
+        "src/swingpilot/paper/"
+      ],
+      "test_paths": [
+        "tests/unit/test_paper_exchange.py"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-045 (2026-12-08): plan aprobado e inicio autorizado; órdenes solo simuladas; sin corridas LLM reales, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
+      "notes": ""
+    },
+    {
+      "id": "FEAT-030",
+      "title": "Fuentes públicas de precio, tipo de cambio y filtros",
+      "implementation_phase": "IMPL-5 Paper Trading (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-P01",
+        "REQ-G-P02",
+        "REQ-G-P05"
+      ],
+      "contract_sections": [
+        "DEC-044 Q65",
+        "REQ-G-034 (reintento de lectura)"
+      ],
+      "acceptance_criteria": [
+        "AC-030-1 Velas públicas de 1 min de BTC/USDT, con recuperación del tramo desde la última observación; sin interpolar huecos",
+        "AC-030-2 Tipo de cambio USDT/MXN público con antigüedad máxima 5 min y filtros stepSize/minQty/minNotional de exchangeInfo",
+        "AC-030-3 Dato ausente, vencido, no finito o mal formado → Fail-Closed; como máximo un reintento de lectura",
+        "AC-030-4 Solo endpoints públicos, sin credenciales; pruebas sin red"
+      ],
+      "test_cases": [],
+      "implementation_paths": [
+        "src/swingpilot/market_data/"
+      ],
+      "test_paths": [
+        "tests/unit/test_public_sources.py"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-045 (2026-12-08): plan aprobado e inicio autorizado; órdenes solo simuladas; sin corridas LLM reales, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
+      "notes": ""
+    },
+    {
+      "id": "FEAT-031",
+      "title": "Fiscal Ledger (trades.db) para Paper",
+      "implementation_phase": "IMPL-5 Paper Trading (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-059",
+        "REQ-G-110",
+        "REQ-G-111",
+        "REQ-G-112",
+        "REQ-G-113",
+        "REQ-G-114"
+      ],
+      "contract_sections": [
+        "api_contracts.md §7.1",
+        "architecture.md §3.5",
+        "DEC-044 Q63"
+      ],
+      "acceptance_criteria": [
+        "AC-031-1 DDL, restricciones e índices de REQ-G-111; vistas resumen_anual y posicion_abierta; FIFO consistente",
+        "AC-031-2 Inserción solo tras un ORDER_FILLED confirmado; order_id único; campos SAT completos",
+        "AC-031-3 Paper escribe en un archivo separado con exchange = 'PAPER' y tipo de cambio marcado como no fiscal; el trades.db real nunca recibe operaciones simuladas (guarda de modo + prueba)",
+        "AC-031-4 Ningún componente LLM puede escribir ni modificar registros fiscales (REQ-G-059)"
+      ],
+      "test_cases": [
+        "TC-FL-001",
+        "TC-FL-002",
+        "TC-FL-003",
+        "TC-FL-004",
+        "TC-FL-005"
+      ],
+      "implementation_paths": [
+        "src/swingpilot/fiscal/"
+      ],
+      "test_paths": [
+        "tests/unit/test_fiscal_ledger.py"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-045 (2026-12-08): plan aprobado e inicio autorizado; órdenes solo simuladas; sin corridas LLM reales, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
+      "notes": ""
+    },
+    {
+      "id": "FEAT-032",
+      "title": "Execution Engine: entrada",
+      "implementation_phase": "IMPL-5 Paper Trading (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-022",
+        "REQ-G-032",
+        "REQ-G-037",
+        "REQ-G-039",
+        "REQ-G-042",
+        "REQ-G-075",
+        "REQ-G-P20"
+      ],
+      "contract_sections": [
+        "architecture.md §3.4",
+        "data_flow.md §1 FASE 6",
+        "DEC-042",
+        "DEC-044 Q61"
+      ],
+      "acceptance_criteria": [
+        "AC-032-1 Intención de orden con identificador de cliente determinista (sp-<hash(correlation_id)[:24]>-<seq>) persistida en state.db en la misma transacción que el consumo del veredicto hacia ENTRY_PENDING; si la escritura falla no se envía",
+        "AC-032-2 Al consumir el veredicto se re-verifican vigencia, bloqueos, equity y presupuesto; cualquier fallo → sin orden",
+        "AC-032-3 Única función de envío, demostrada por escaneo estático; consumo auditado con OPERATION_STATE_CHANGED",
+        "AC-032-4 Entrada a mercado tras comprobar tolerancia 0.5 % y zona de entrada; cantidad re-redondeada exactamente por stepSize y nunca mayor que la autorizada",
+        "AC-032-5 ORDER_SUBMITTED / FILLED / PARTIALLY_FILLED / REJECTED auditados; ENTRY_PENDING → ENTRY_FILLED | ENTRY_FAILED; cada parcial es un evento independiente",
+        "AC-032-6 REQ-G-022 acción (2): cancelación efectiva de entradas pendientes; TC-AC-09 (a–d) contra el motor real"
+      ],
+      "test_cases": [
+        "TC-AC-09",
+        "TC-AC-12",
+        "TC-REC-001",
+        "TC-REC-003"
+      ],
+      "implementation_paths": [
+        "src/swingpilot/execution/",
+        "src/swingpilot/operations/"
+      ],
+      "test_paths": [
+        "tests/unit/test_execution_entry.py"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-045 (2026-12-08): plan aprobado e inicio autorizado; órdenes solo simuladas; sin corridas LLM reales, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
+      "notes": ""
+    },
+    {
+      "id": "FEAT-033",
+      "title": "Stops y cierre protector",
+      "implementation_phase": "IMPL-5 Paper Trading (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-024",
+        "REQ-G-027",
+        "REQ-G-031"
+      ],
+      "contract_sections": [
+        "data_flow.md §2",
+        "api_contracts.md §3.8 B.6"
+      ],
+      "acceptance_criteria": [
+        "AC-033-1 Tras cada compra ejecutada (incluidas parciales) existe un stop activo por la cantidad ejecutada (OCO si hay take-profit)",
+        "AC-033-2 Fallo de colocación: STOP_ORDER_FAILED, aviso y bloqueo de entradas",
+        "AC-033-3 Modificación solo para endurecer, cancelando y reemplazando (STOP_ORDER_REPLACED); intención persistida antes de cada acción",
+        "AC-033-4 Cierre protector de REQ-G-031 (a, b, c): EXIT_PENDING persistido antes de vender; sin precio no se cierra a ciegas",
+        "AC-033-5 Las acciones de protección están disponibles bajo todo bloqueo, incluido el modo seguro"
+      ],
+      "test_cases": [
+        "TC-STOP-001",
+        "TC-STOP-002",
+        "TC-STOP-003",
+        "TC-STOP-004",
+        "TC-STOP-005",
+        "TC-STOP-006",
+        "TC-STOP-007",
+        "TC-STOP-008",
+        "TC-STOP-009",
+        "TC-STOP-010",
+        "TC-STOP-011",
+        "TC-STOP-012"
+      ],
+      "implementation_paths": [
+        "src/swingpilot/execution/"
+      ],
+      "test_paths": [
+        "tests/unit/test_execution_stops.py"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-045 (2026-12-08): plan aprobado e inicio autorizado; órdenes solo simuladas; sin corridas LLM reales, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
+      "notes": ""
+    },
+    {
+      "id": "FEAT-034",
+      "title": "Salidas y resultado de la operación",
+      "implementation_phase": "IMPL-5 Paper Trading (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-020",
+        "REQ-G-021",
+        "REQ-G-022",
+        "REQ-G-023",
+        "REQ-G-025"
+      ],
+      "contract_sections": [
+        "data_flow.md §2",
+        "api_contracts.md §3.8 B.5",
+        "DEC-044 Q66"
+      ],
+      "acceptance_criteria": [
+        "AC-034-1 Salidas por stop ejecutado, señal de estrategia (autónoma), take-profit e instrucción manual",
+        "AC-034-2 Salida manual por Telegram con verificación del propietario y confirmación, sobre transporte falso",
+        "AC-034-3 Nunca se vende más que la posición ni dos veces la misma salida",
+        "AC-034-4 PnL neto, racha de pérdidas y on_equity_update en cada cambio de equity; registro en el Fiscal Ledger"
+      ],
+      "test_cases": [],
+      "implementation_paths": [
+        "src/swingpilot/execution/",
+        "src/swingpilot/telegram/"
+      ],
+      "test_paths": [
+        "tests/unit/test_execution_exits.py"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-045 (2026-12-08): plan aprobado e inicio autorizado; órdenes solo simuladas; sin corridas LLM reales, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
+      "notes": ""
+    },
+    {
+      "id": "FEAT-035",
+      "title": "Reconciliación y recuperación",
+      "implementation_phase": "IMPL-5 Paper Trading (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-032",
+        "REQ-G-038",
+        "REQ-G-P19",
+        "REQ-G-P26"
+      ],
+      "contract_sections": [
+        "DEC-039",
+        "DEC-040",
+        "CONF-013",
+        "DEC-044 Q62"
+      ],
+      "acceptance_criteria": [
+        "AC-035-1 Recuperación por estado de REQ-G-038 para todos los estados, adoptando órdenes por identificador de cliente sin reenviar",
+        "AC-035-2 Caída entre state.db y el almacén del exchange simulada en pruebas: nunca dos órdenes para la misma decisión",
+        "AC-035-3 Reconciliación al arrancar, antes y después de cada ciclo y cada 5 min con posición; desajuste → EXCHANGE_DESYNC (DEC-039)",
+        "AC-035-4 Al arrancar con posición, revisión de las velas desde la última observación; modo seguro hasta confirmación; STARTUP_RECONCILIATION_COMPLETED"
+      ],
+      "test_cases": [
+        "TC-REC-002",
+        "TC-REC-004",
+        "TC-REC-005",
+        "TC-REC-006",
+        "TC-REC-007",
+        "TC-REC-008",
+        "TC-REC-009",
+        "TC-AC-12"
+      ],
+      "implementation_paths": [
+        "src/swingpilot/execution/"
+      ],
+      "test_paths": [
+        "tests/unit/test_execution_recovery.py"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-045 (2026-12-08): plan aprobado e inicio autorizado; órdenes solo simuladas; sin corridas LLM reales, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
+      "notes": ""
+    },
+    {
+      "id": "FEAT-036",
+      "title": "Cableado de producción y operación continua",
+      "implementation_phase": "IMPL-5 Paper Trading (architecture.md §7)",
+      "requirement_ids": [
+        "REQ-G-035",
+        "REQ-G-076",
+        "REQ-G-132",
+        "REQ-G-P18"
+      ],
+      "contract_sections": [
+        "DEC-042",
+        "DEC-044 Q58/Q64"
+      ],
+      "acceptance_criteria": [
+        "AC-036-1 Punto de entrada Paper con planificador continuo, un solo proceso mutador, reinicio automático y emisor de latido (sin saldos ni credenciales)",
+        "AC-036-2 Risk Analyst ligado por authorization_id; regime_state y enlaces de causalidad; EvidenceProvider de producción",
+        "AC-036-3 Re-ejecución de las pruebas SINTÉTICO (TC-RM y FEAT-028) con la cuenta y el motor reales sin cambiar aserciones",
+        "AC-036-4 Ciclo completo en la suite con estrategia de fixture no seleccionable en ningún run_mode; en operación, NO_APPROVED_STRATEGY",
+        "AC-036-5 Paper no alcanza ningún endpoint privado de Binance (prueba)"
+      ],
+      "test_cases": [
+        "TC-AC-03",
+        "TC-AC-05",
+        "TC-AC-06",
+        "TC-AC-10",
+        "TC-AC-11",
+        "TC-AC-13",
+        "TC-FLOW-002",
+        "TC-FLOW-003"
+      ],
+      "implementation_paths": [
+        "src/swingpilot/engines/production.py",
+        "src/swingpilot/paper/"
+      ],
+      "test_paths": [
+        "tests/integration/test_feat036_paper_cycle.py"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-045 (2026-12-08): plan aprobado e inicio autorizado; órdenes solo simuladas; sin corridas LLM reales, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
+      "notes": ""
     }
   ],
   "live_api_evidence": {
@@ -3656,5 +3977,33 @@
       "FEAT-006: límite en la consola de Anthropic (manual) y G6",
       "CONF-012 y CONF-013 OPEN"
     ]
+  },
+  "impl5_plan": {
+    "status": "EN CURSO (DEC-045, 2026-12-08)",
+    "exit_criterion": "El ciclo completo se prueba sin comprometer capital real (architecture.md §7, fila 5)",
+    "features": [
+      "FEAT-029",
+      "FEAT-030",
+      "FEAT-031",
+      "FEAT-032",
+      "FEAT-033",
+      "FEAT-034",
+      "FEAT-035",
+      "FEAT-036"
+    ],
+    "sequence": "FEAT-029 → 036; QA independiente por FEAT; al final QA de cierre y G4 con alcance IMPL-1..5",
+    "decision": "docs/decisions/DEC-045_aprobacion-inicio-impl5.md",
+    "plan": "harness/plans/IMPL-5_plan.md",
+    "resolved_questions": {
+      "Q58": "A",
+      "Q59": "A",
+      "Q60": "A",
+      "Q61": "A",
+      "Q62": "A",
+      "Q63": "A",
+      "Q64": "B",
+      "Q65": "A",
+      "Q66": "A"
+    }
   }
 }

@@ -1,6 +1,6 @@
 # IMPL-5 «Paper Trading» — Plan
 
-**Estado:** BORRADOR rev. 3. Q58–Q66 resueltas (DEC-044). Pendiente la aprobación del plan, el registro de las FEAT y la autorización de inicio. Sin FEAT registradas y sin código.
+**Estado:** APROBADO rev. 3 e inicio autorizado (DEC-045, 2026-12-08). FEAT-029..036 registradas en `feature_list.json`.
 **Autorización de esta redacción:** DEC-043 (2026-12-08): solo planificación.
 **Revisión independiente:** «Opus decision manager», 2026-12-08, solo lectura, sobre la rev. 1: **NO CONFORME** (B1–B3, O1–O12). La rev. 2 incorpora los hallazgos; sin nueva revisión.
 **Fuente:** architecture.md §3.4, §4, §7 fila 5; requirements.md REQ-G-022, 027, 031, 032, 035–039, 075, 076, 082, 109 (modelo de ejecución, solo como referencia), 110–114, 132, P01–P05, P18–P20, P26; data_flow.md §1 (Fases 6–7) y §2; api_contracts.md §3.8 B (B.5, B.6), §6, §7.1; test_plan.md (TC-STOP, TC-REC, TC-FL, TC-AC); DEC-017 Q41, DEC-038..042; SOW v1 WP-8. Contrato vigente v1.14 (sin cambios).
