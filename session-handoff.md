@@ -1,5 +1,13 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-08) — QA de cierre de IMPL-4 conforme; pendiente aprobación del propietario
+
+**Base:** commit de la corrección GAP-CODE-1 (sin push; comprobar con `git log -1` y `git status -sb`).
+**Hecho:** `harness/verification/IMPL-4_QA_cierre.md`: CONFORME CON OBSERVACIONES; G4 IMPL-1..4 PASS CON OBSERVACIONES; 2323 passed, 5 skipped.
+**Siguiente acción:** el propietario aprueba el cierre y decide la conciliación de FEAT-006/011/012 → DEC-042, `gate_status.json` y `impl4_exit_summary`. Después: plan de IMPL-5.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-08) — FEAT-023..028 DONE; siguiente: QA de cierre de IMPL-4
 
 **Base:** commit de FEAT-028 en `develop` (sin push; comprobar con `git log -1` y `git status -sb`).

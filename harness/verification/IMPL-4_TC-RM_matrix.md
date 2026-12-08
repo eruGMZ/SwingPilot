@@ -1,6 +1,6 @@
 # IMPL-4 — Matriz TC-RM-01..16 (REQ-G-030)
 
-**Feature:** FEAT-025 (AC-025-3). **Autorización:** DEC-038. **Estado:** borrador de implementación; pendiente de QA independiente y aceptación por el Lead.
+**Feature:** FEAT-025 (AC-025-3). **Autorización:** DEC-038. **Estado:** revisada en la QA de cierre de IMPL-4 (2026-12-08, `IMPL-4_QA_cierre.md`): clasificación conforme; TC-RM-14 es COMPLETO en la frontera de la puerta tras cerrar GAP-CODE-1.
 
 Cada caso corresponde a un criterio de REQ-G-030 (RISK_POLICY «¿Cuándo se considera bien implementada esta política?»).
 

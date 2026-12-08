@@ -80,7 +80,10 @@ class OperationStore:
 
     def write_transition(self, operation_id: str, from_state: str, to_state: str, record: dict,
                          reason: str, ts: str) -> None:
-        """Escritura atómica condicionada al estado leído (sin carreras)."""
+        """Escritura atómica condicionada al estado leído (sin carreras). Nunca escribe ENTRY_PENDING:
+        su único escritor es `consume_verdict` (puerta de ejecución; DEC-038 Q53)."""
+        if to_state == "ENTRY_PENDING":
+            raise PermissionError(f"{operation_id}: ENTRY_PENDING solo se alcanza consumiendo un veredicto de la puerta")
         with self._db:
             self._db.execute("BEGIN IMMEDIATE")
             self._check_verdict_unchanged(operation_id, record)

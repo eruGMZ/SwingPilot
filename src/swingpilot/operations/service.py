@@ -88,6 +88,9 @@ class OperationService:
         restart_ok = restart and frm == "PROPOSED" and to_state == "INVALIDATED"
         if op is None or (to_state not in ALLOWED.get(frm, ()) and not restart_ok):
             self._reject_transition(op_id, frm, to_state, ts)
+        if to_state == "ENTRY_PENDING":
+            self._reject_transition(op_id, frm, to_state, ts,
+                                    "solo la puerta de ejecución consume hacia ENTRY_PENDING (DEC-038 Q53)")
         if to_state in SINGLE_ACTIVE and any(o != op_id for o in self.store.in_states(SINGLE_ACTIVE)):
             self._reject_transition(op_id, frm, to_state, ts, "otra operación activa (INV-003, regla 4)")
         rec = dict(op["record"])

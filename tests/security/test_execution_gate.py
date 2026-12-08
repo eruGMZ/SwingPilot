@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "tests" / "unit"))
 from swingpilot.operations import (ExecutionVerdict, GateRejected, OperationStore, OrderIntent,  # noqa: E402
                                    VerdictInvalid, execution_gate, verify_verdict)
 from swingpilot.operations.gate import authorization_hash  # noqa: E402
+from swingpilot.operations.service import OperationError  # noqa: E402
 from test_operations import NOW, OWNER, Env  # noqa: E402
 from test_risk_manager import proposal  # noqa: E402
 
@@ -266,6 +267,38 @@ def test_older_verdict_superseded_by_new_gate_call(env):
     with pytest.raises(VerdictInvalid):
         verify_verdict(v1, store=env.store, to_state="ENTRY_PENDING")
     verify_verdict(v2, store=env.store, to_state="ENTRY_PENDING")
+
+
+# ------------------------------------------------------------- única ruta a ENTRY_PENDING (AC-028-2)
+def _by_service(env, oid):
+    with pytest.raises(OperationError, match="solo la puerta"):
+        env.svc.transition(oid, "ENTRY_PENDING", "atajo sin veredicto")
+    assert "MANUAL_REVIEW" in env.states.states()
+    last = env.store.transitions(oid)[-1]
+    assert last[:3] == ("AUTHORIZED", "ENTRY_PENDING", 0) and "solo la puerta" in last[3]
+
+
+def _by_store(env, oid):
+    with pytest.raises(PermissionError, match="veredicto"):
+        env.store.write_transition(oid, "AUTHORIZED", "ENTRY_PENDING", env.store.get(oid)["record"], "atajo", "t")
+
+
+@pytest.mark.parametrize("attempt", [_by_service, _by_store])
+@pytest.mark.parametrize("issued", [False, True])
+def test_entry_pending_unreachable_without_consuming_verdict(env, attempt, issued):
+    oid = env.authorized()["operation_id"]
+    if issued:
+        gate(env, oid)
+    attempt(env, oid)
+    assert state(env, oid) == "AUTHORIZED"
+    if issued:
+        assert env.store.get(oid)["record"]["verdict"]["consumed"] is False
+
+
+def test_legitimate_consumption_still_works(env):
+    oid = env.authorized()["operation_id"]
+    verify_verdict(gate(env, oid), store=env.store, to_state="ENTRY_PENDING")
+    assert state(env, oid) == "ENTRY_PENDING"
 
 
 # ------------------------------------------------------------- G5 regla 4 en la base

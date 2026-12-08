@@ -2421,3 +2421,13 @@ Condiciones del propietario:
 **Resultado:** TRADE_PROPOSAL → Risk Manager → Risk Analyst → solicitud → autorización → puerta de ejecución, con punto de composición `build_production` y guarda de arranque. Defectos corregidos antes del cierre: cadena presente solo en las pruebas, equity sin BTC al congelar MonthlyBaseline, fallos a mitad de cadena sin la ruta de DEC-041, prueba encadenada con fallback y cadena causal incompleta. Suite: 2318 passed, 5 skipped. Pruebas clasificadas SINTÉTICO. Sin red, LLM real, Telegram real, órdenes ni push.
 
 **Archivos:** `src/swingpilot/engines/production.py`, `operations/service.py`, `telegram/bot.py`, `risk/manager.py`, `ai/budget.py`, `tests/integration/test_feat028_cycle.py`, `feature_list.json` v1.34.0.
+
+---
+
+## 2026-12-08 | IMPL-4 | QA de cierre y G4 (IMPL-1..4) | CONFORME CON OBSERVACIONES
+
+**Actividad:** QA independiente de cierre; corrección de GAP-CODE-1 (ruta a ENTRY_PENDING sin veredicto) y re-verificación focalizada.
+
+**Resultado:** G4 PASS CON OBSERVACIONES según el revisor; 2323 passed, 5 skipped. Aprobación del cierre PENDIENTE del propietario. Sin push.
+
+**Archivos:** `operations/service.py`, `operations/store.py`, `tests/security/test_execution_gate.py`, `harness/verification/IMPL-4_QA_cierre.md`, `harness/verification/IMPL-4_TC-RM_matrix.md`, `feature_list.json` v1.34.1.
