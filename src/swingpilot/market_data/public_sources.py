@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Callable
 
-from swingpilot.paper.market import Candle, Filters, Quote, check_candle, positive
+from swingpilot.paper.market import MAX_AGE, Candle, Filters, Quote, check_candle, positive
 from swingpilot.risk.account import DataUnavailable
 
 from .binance_public import KLINES_LIMIT, BinancePublicClient
@@ -114,6 +114,48 @@ class PublicMarketSources:
 
     def fx_usdt_mxn(self) -> Quote:
         return self._quote(FX_SYMBOL)
+
+    def fx_usdt_mxn_at(self, operation_utc: datetime) -> Quote:
+        """Cierre de la vela de 1 min USDTMXN de la hora de la operación; si no tuvo
+        operaciones, el de la anterior más reciente que sí, abierta a no más de 5 min de la
+        operación (REQ-G-P02). `Quote.timestamp_utc` es la apertura de la vela usada. La vela
+        de la operación debe estar cerrada (regla de `closed_candles`)."""
+        try:
+            if operation_utc.tzinfo is None:
+                raise DataUnavailable("tipo de cambio: operación sin zona horaria")
+            server_ms = _timestamp_ms(self._read("/api/v3/time")["serverTime"])
+            now_ms = min(server_ms, _to_ms(self._clock()))
+            operation = _to_ms(operation_utc)
+            minute = operation // _MINUTE_MS * _MINUTE_MS
+            if minute + _MINUTE_MS > now_ms:
+                raise DataUnavailable("tipo de cambio: la vela de la operación no ha cerrado")
+            oldest = operation - MAX_AGE // timedelta(milliseconds=1)
+            start = -(-oldest // _MINUTE_MS) * _MINUTE_MS
+            page = self._read("/api/v3/klines", {
+                "symbol": FX_SYMBOL, "interval": "1m", "startTime": start,
+                "endTime": minute, "limit": KLINES_LIMIT})
+            if not isinstance(page, list):
+                raise DataUnavailable(f"respuesta de /klines inesperada: {page!r}")
+            expected = minute
+            for row in reversed(page):
+                # Un minuto ausente no equivale a un minuto sin operaciones.
+                if _timestamp_ms(row[0]) != expected or expected < start:
+                    raise DataUnavailable(f"tipo de cambio: velas incompletas en {expected}")
+                if type(row[6]) is not int or row[6] > expected + _MINUTE_MS - 1:
+                    raise DataUnavailable(f"vela mal formada: {expected}")
+                if row[6] < expected + _MINUTE_MS - 1:
+                    raise EarlyCloseCandle(_from_ms(expected))
+                trades = row[8]
+                if type(trades) is not int or trades < 0:
+                    raise DataUnavailable(f"vela: número de operaciones inválido: {trades!r}")
+                if trades:
+                    return Quote(_decimal(row[4], FX_SYMBOL), _from_ms(expected))
+                expected -= _MINUTE_MS
+            raise DataUnavailable("tipo de cambio: sin operaciones en los 5 min previos")
+        except DataUnavailable:
+            raise
+        except Exception as exc:
+            raise DataUnavailable(f"tipo de cambio: {type(exc).__name__}: {exc}") from exc
 
     def instrument_filters(self) -> Filters:
         try:

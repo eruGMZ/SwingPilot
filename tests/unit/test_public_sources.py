@@ -327,3 +327,55 @@ def test_only_public_paths_symbols_and_no_credentials():
     for banned in ("apikey", "api_key", "x-mbx", "signature", "hmac", "secret", "environ",
                    "getenv", "/account", "/order", "/sapi", "urlopen"):
         assert banned not in src
+
+
+# FEAT-031: tipo de cambio a la hora de la operación
+OP_TIME = NOW - timedelta(minutes=2, seconds=10)  # 11:58:20
+OP_MINUTE = ms(OP_TIME.replace(second=0))
+
+
+def fx_page(zero=0, missing=(), close="18.5"):
+    """Velas USDTMXN hasta la de la operación; las `zero` más recientes sin operaciones."""
+    return [[t, "18", "19", "17", close if i == zero else "18", "1", t + MIN - 1, "0",
+             0 if i < zero else 3]
+            for i in range(4, -1, -1) if (t := OP_MINUTE - i * MIN) not in missing]
+
+
+class FxFake(Fake):
+    def __call__(self, url):
+        if "/klines" in url:
+            self.urls.append(url)
+            assert "symbol=USDTMXN" in url and f"endTime={OP_MINUTE}" in url
+            return self.klines
+        return super().__call__(url)
+
+
+def fx_at(page, when=OP_TIME, now=NOW):
+    fake = FxFake()
+    fake.klines = page
+    return sources(fake, now).fx_usdt_mxn_at(when)
+
+
+@pytest.mark.parametrize("zero", [0, 1, 4])
+def test_fx_at_uses_latest_candle_with_trades(zero):
+    q = fx_at(fx_page(zero))
+    assert (q.value, ms(q.timestamp_utc)) == (D("18.5"), OP_MINUTE - zero * MIN)
+
+
+@pytest.mark.parametrize("page", [
+    [], fx_page(5), fx_page(missing={OP_MINUTE}), fx_page(1, missing={OP_MINUTE - MIN}),
+    [r[:6] + [r[0] + 1000] + r[7:] for r in fx_page()],
+    [r[:8] for r in fx_page()], fx_page(close="0"),
+])
+def test_fx_at_fails_closed(page):
+    with pytest.raises(DataUnavailable):
+        fx_at(page)
+
+
+def test_fx_at_requires_the_operation_candle_closed():
+    closes = OP_TIME.replace(second=0) + timedelta(minutes=1)
+    with pytest.raises(DataUnavailable, match="no ha cerrado"):
+        fx_at(fx_page(), now=closes - timedelta(milliseconds=1))
+    assert fx_at(fx_page(), now=closes).value == D("18.5")
+    with pytest.raises(DataUnavailable, match="zona horaria"):
+        fx_at(fx_page(), when=OP_TIME.replace(tzinfo=None))

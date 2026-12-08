@@ -2481,3 +2481,13 @@ Condiciones del propietario:
 **Resultado:** 2469 passed, 5 skipped. Sin red; SINTÉTICO respecto de Binance. Sin push.
 
 **Archivos:** `src/swingpilot/market_data/public_sources.py`, `binance_public.py`, `tests/unit/test_public_sources.py`, `feature_list.json` v1.38.0.
+
+---
+
+## 2026-12-08 | IMPL-5 | FEAT-031 Fiscal Ledger de Paper | DONE
+
+**Actividad:** implementación («Sonnet implementer»), QA independiente («Opus decision manager»), corrección y verificación del Lead.
+
+**Resultado:** 2524 passed, 5 skipped. Sin push.
+
+**Archivos:** `src/swingpilot/fiscal/`, `src/swingpilot/market_data/public_sources.py`, `tests/unit/test_fiscal_ledger.py`, `tests/unit/test_public_sources.py`, `feature_list.json` v1.39.0.

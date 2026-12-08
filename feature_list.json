@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.38.0",
+    "version": "1.39.0",
     "phase": "FASE 2",
     "status": "IMPL-5_EN_CURSO",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad).",
@@ -3402,10 +3402,33 @@
       "test_paths": [
         "tests/unit/test_fiscal_ledger.py"
       ],
-      "status": "PENDING",
-      "evidence": null,
+      "status": "DONE",
+      "evidence": {
+        "command": ".venv/bin/pytest -q tests/unit tests/security tests/integration",
+        "result": "2524 passed, 5 skipped (línea base 2469; +55)",
+        "executed_at": "2026-12-08",
+        "classification": "Registro de Paper no fiscal; TC-FL-004 PASS técnico, validación fiscal bloqueada por REQ-G-P08"
+      },
       "authorization": "DEC-045 (2026-12-08): plan aprobado e inicio autorizado; órdenes solo simuladas; sin corridas LLM reales, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
-      "notes": ""
+      "notes": "Parámetros técnicos (Paper): tipo de cambio = cierre de la vela de 1 min USDTMXN de la hora de la operación (o anterior con operaciones a ≤ 5 min); fecha_mxn en America/Mexico_City; ROUND_HALF_UP por columna; comisiones solo en comisiones_mxn; ganancia_mxn = venta − costo FIFO al tipo de cada lote (REQ-G-113; TC-FL-004 leído literalmente difiere con tipos distintos); parciales no se registran (UnsupportedFills).",
+      "qa_reviews": [
+        {
+          "reviewer": "Opus decision manager (sesión independiente, solo lectura)",
+          "date": "2026-12-08",
+          "verdict": "CONFORME CON OBSERVACIONES (2 GAP-CODE menores)",
+          "fixes": "Enlace duro a trades.db, INSERT OR REPLACE desde otra conexión, comisión no válida, hora de operación, tipo de cambio de la hora de la operación, guarda estática ampliada"
+        },
+        {
+          "reviewer": "Lead (verificación de correcciones y suite completa)",
+          "date": "2026-12-08",
+          "verdict": "CONFORME"
+        }
+      ],
+      "obligations": [
+        "FEAT-034/035: al cablear record_fill, usar operation_time y fx_usdt_mxn_at, reintentar hasta que cierre la vela, registrar en orden de ejecución y avisar de forma visible ante DataUnavailable, UnsupportedFills o LedgerError (nunca en silencio, sin bloquear las acciones de protección)",
+        "Antes de Live (decisión del propietario): registro de parciales (recomendación QA: una fila agregada por orden)",
+        "REQ-G-P08, consultar al contador: tratamiento de comisiones, ganancia_mxn nula en compras, lectura de TC-FL-004"
+      ]
     },
     {
       "id": "FEAT-032",
