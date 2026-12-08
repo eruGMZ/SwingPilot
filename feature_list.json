@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.36.0",
+    "version": "1.37.0",
     "phase": "FASE 2",
     "status": "IMPL-5_EN_CURSO",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad).",
@@ -3272,10 +3272,41 @@
       "test_paths": [
         "tests/unit/test_paper_exchange.py"
       ],
-      "status": "PENDING",
-      "evidence": null,
+      "status": "DONE",
+      "evidence": {
+        "command": ".venv/bin/pytest -q tests/unit tests/security tests/integration",
+        "result": "2396 passed, 5 skipped (línea base 2323; +73)",
+        "executed_at": "2026-12-08",
+        "classification": "SINTÉTICO respecto de Binance: exchange simulado y puerto de mercado falso; se verifica contra el exchange real en IMPL-6"
+      },
       "authorization": "DEC-045 (2026-12-08): plan aprobado e inicio autorizado; órdenes solo simuladas; sin corridas LLM reales, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
-      "notes": ""
+      "notes": "Parámetros técnicos: stop >= precio vigente o take-profit <= precio vigente se rechazan; sin precio se aceptan y en la vela de colocación el stop rellena a min(nivel, máximo) (precisa DEC-045 punto 3). BUY exige filtros vigentes; las ventas usan los últimos conocidos. Capital inicial redondeado hacia abajo a 1e-8. En la vela de colocación un mínimo anterior a la orden puede disparar el stop (limitación del modelo).",
+      "qa_reviews": [
+        {
+          "reviewer": "Opus decision manager (sesión independiente, solo lectura)",
+          "date": "2026-12-08",
+          "verdict": "NO CONFORME (GAP-1: stop sobre el precio rellenaba por encima de lo negociado; GAP-2: sin guarda de orden ni de cierre de vela)",
+          "fixes": "GAP-1, GAP-2, filtros para ventas protectoras, configuración única de sizing y rellenos, docstring de la interfaz, actor de auditoría"
+        },
+        {
+          "reviewer": "Opus decision manager (re-verificación focalizada)",
+          "date": "2026-12-08",
+          "verdict": "GAP-1 y GAP-2 CERRADOS; sin regresiones (2 OBS sin acción)"
+        },
+        {
+          "reviewer": "Lead (verificación de correcciones y suite completa)",
+          "date": "2026-12-08",
+          "verdict": "CONFORME"
+        }
+      ],
+      "obligations": [
+        "FEAT-030/035: entregar velas de 1 min cerradas y en orden (process_candle no exige contigüidad; una vela anterior a la marca se ignora); cubrir el tramo tras una caída con prueba",
+        "FEAT-032/033: tratar DataUnavailable y OrderRejected como fallo de colocación; nunca reenviar tras OrderRejected; REQ-G-038: orden rechazada = inexistente",
+        "FEAT-033: stop rechazado por precio ya cruzado → cierre protector (REQ-G-031 (b))",
+        "FEAT-036: la composición PAPER pasa run_mode='PAPER' al exchange y usa build_paper_risk_manager (prueba)",
+        "FEAT-031: usar candle_open_utc, no executed_utc, como hora de una ejecución reproducida",
+        "IMPL-6: verificar contra Binance comisión (activo de cobro), identificador de cliente, rechazo de disparo inmediato y filtros"
+      ]
     },
     {
       "id": "FEAT-030",

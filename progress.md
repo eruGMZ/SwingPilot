@@ -2461,3 +2461,13 @@ Condiciones del propietario:
 **Resultado:** inicio autorizado (solo órdenes simuladas). FEAT-029 asignada a «Sonnet implementer». Sin push.
 
 **Archivos:** `docs/decisions/DEC-045_aprobacion-inicio-impl5.md`, `feature_list.json` v1.36.0, `harness/plans/IMPL-5_plan.md`, `session-handoff.md`.
+
+---
+
+## 2026-12-08 | IMPL-5 | FEAT-029 exchange simulado y cuenta de Paper | DONE
+
+**Actividad:** implementación («Sonnet implementer»), QA independiente («Opus decision manager»: NO CONFORME → corrección → gaps cerrados) y verificación del Lead.
+
+**Resultado:** 2396 passed, 5 skipped. SINTÉTICO respecto de Binance. Sin push.
+
+**Archivos:** `src/swingpilot/execution/`, `src/swingpilot/paper/`, `src/swingpilot/risk/manager.py`, `tests/unit/test_paper_exchange.py`, `feature_list.json` v1.37.0.

@@ -46,6 +46,12 @@ class RiskConfig:
     account_max_age: timedelta = timedelta(minutes=5)  # ver nota del informe (P19)
 
 
+def effective_fee_rate(account_fee: Decimal | None, config: RiskConfig) -> Decimal:
+    """Comisión por lado = max(cuenta o ausente, 0.10 %) (DEC-038 Q50). Única fuente para
+    el sizing y para el exchange simulado."""
+    return max(account_fee if account_fee is not None else Decimal("0"), config.fee_floor)
+
+
 class _Reject(Exception):
     def __init__(self, check: int, invariant: str, description: str, values: dict | None = None,
                  fail_closed: bool = False):
@@ -214,7 +220,7 @@ class RiskManager:
 
         # 4. Position sizing Q (con comisión, slippage, stepSize y saldo)
         ctx.current_check = 4
-        fee = max(acct.fee_rate if acct.fee_rate is not None else Decimal("0"), cfg.fee_floor)
+        fee = effective_fee_rate(acct.fee_rate, cfg)
         if pe <= 0 or ps <= 0 or pe <= ps:
             raise _Reject(4, "INV-007", "stop no válido: RiskEffective incalculable (P_e debe ser > P_s > 0)",
                           {"limit": _f(pe), "actual": _f(ps)})
