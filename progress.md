@@ -2441,3 +2441,13 @@ Condiciones del propietario:
 **Resultado:** IMPL-4 CERRADA; G4 PASS CON OBSERVACIONES (IMPL-1..4); FEAT-006/011/012 DONE; FEAT-007 DONE-PARTIAL. Sin autorización de IMPL-5. Sin push.
 
 **Archivos:** `docs/decisions/DEC-042_cierre-impl4.md`, `feature_list.json` v1.35.0, `harness/gates/gate_status.json`, `session-handoff.md`.
+
+---
+
+## 2026-12-08 | IMPL-5 | Planificación (DEC-043, DEC-044) | PLAN rev. 3, SIN INICIO
+
+**Actividad:** condensación del contrato («Haiku explorer»), redacción del plan, revisión independiente («Opus decision manager»: NO CONFORME sobre la rev. 1; B1–B3 y O1–O12 incorporados, sin nueva revisión) y respuestas del propietario a Q58–Q66.
+
+**Resultado:** FEAT-029..036 propuestas, no registradas. Sin código. Sin autorización de inicio. Sin push.
+
+**Archivos:** `harness/plans/IMPL-5_plan.md`, `docs/decisions/DEC-043_autorizacion-planificacion-impl5.md`, `docs/decisions/DEC-044_respuestas-plan-impl5.md`, `session-handoff.md`.

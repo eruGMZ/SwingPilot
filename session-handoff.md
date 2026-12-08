@@ -1,5 +1,14 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-08) — Plan de IMPL-5 rev. 3; pendiente aprobación e inicio
+
+**Base:** commit de DEC-043/044 en `develop` (sin push; comprobar con `git log -1` y `git status -sb`).
+**Hecho:** planificación autorizada (DEC-043); `harness/plans/IMPL-5_plan.md` rev. 3 con FEAT-029..036 propuestas (no registradas); revisión independiente de la rev. 1 incorporada; Q58–Q66 resueltas (DEC-044).
+**Siguiente acción (propietario):** aprobar el plan y autorizar el inicio → registrar FEAT-029..036 con sus AC en `feature_list.json` y asignar FEAT-029.
+**Orquestación:** sesiones Remote Control «Haiku explorer», «Sonnet implementer», «Opus decision manager»; sin spawn de subagentes.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-08) — IMPL-4 CERRADA (DEC-042); siguiente: plan de IMPL-5
 
 **Base:** commit de DEC-042 en `develop` (sin push; comprobar con `git log -1` y `git status -sb`).
