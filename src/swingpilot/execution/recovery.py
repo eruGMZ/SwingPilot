@@ -9,7 +9,6 @@ Solo PAPER (exchange simulado).
 """
 from __future__ import annotations
 
-import contextlib
 import logging
 import threading
 from datetime import datetime, timedelta, timezone
@@ -37,6 +36,8 @@ class RecoveryEngine:
         self._candles, self._notify = candles, notify
         self._lock = threading.RLock()
         self._last_reconcile: datetime | None = None
+        self._blocking_cause: str | None = None
+        self._pending_reason: str | None = None     # causa explícita si EXCHANGE_DESYNC no pudo activarse
 
     # ------------------------------------------------------------------ arranque (AC-035-1/4)
     def startup(self) -> dict:
@@ -122,6 +123,9 @@ class RecoveryEngine:
             for op_id in self._store.in_states(LIVE_STATES):
                 self._note_result(report, op_id, self._safely(op_id, lambda o=op_id: self._protect(o)))
             ok = self._verify(report) and not report["failures"]
+            if self._blocking_cause is not None:       # reintento de la activación pendiente (AC-037-4)
+                self._activate_block(self._pending_reason or self._blocking_cause, retry=True)
+                ok = False                             # esta vuelta sigue bloqueada; la siguiente ya ve EXCHANGE_DESYNC
             self._last_reconcile = self._svc._clock()
             if ok and "EXCHANGE_DESYNC" in self._states.states() and not self._unprotected():
                 self._record_success(phase)
@@ -204,10 +208,10 @@ class RecoveryEngine:
         if ok and not report["failures"] and not self._unprotected():
             self._record_success("STARTUP")
         else:       # arranque no limpio: la causa explícita retiene las entradas aunque se confirme el arranque
-            with contextlib.suppress(Exception):
-                self._states.activate_exchange_desync(
-                    "arranque pendiente: reconciliación de arranque con fallos ("
-                    + ("; ".join(report["failures"]) or "no verificado") + ")")
+            reason = ("arranque pendiente: reconciliación de arranque con fallos ("
+                      + ("; ".join(report["failures"]) or "no verificado") + ")")
+            if not self._activate_block(reason):
+                report["failures"].append("EXCHANGE_DESYNC no activado")
         payload = {"adopted_entries": {k: v for k, v in report["entries"].items() if v == "ADOPTED"},
                    "invalidated_authorizations": report["invalidated"],
                    "verified_stops": report["stops_verified"], "failures": report["failures"]}
@@ -218,6 +222,28 @@ class RecoveryEngine:
         self._alert("Reconciliación de arranque terminada; modo seguro hasta tu confirmación. "
                     f"Invalidadas {len(report['invalidated'])}; stops verificados "
                     f"{len(report['stops_verified'])}; fallos {len(report['failures'])}.")
+
+    @property
+    def blocking_cause(self) -> str | None:
+        """Causa de bloqueo propia mientras EXCHANGE_DESYNC no haya podido activarse (AC-037-4)."""
+        return self._blocking_cause
+
+    def _activate_block(self, reason: str, *, retry: bool = False) -> bool:
+        """Activa EXCHANGE_DESYNC; si falla NO se silencia: queda `blocking_cause` (reconcile() devuelve False
+        y reintenta), se registra y se avisa UNA vez por causa (los reintentos con la misma causa no repiten el aviso)."""
+        try:
+            self._states.activate_exchange_desync(reason)
+        except Exception as exc:
+            cause = f"{reason}; EXCHANGE_DESYNC no pudo activarse ({type(exc).__name__})"
+            new = cause != self._blocking_cause
+            self._pending_reason, self._blocking_cause = reason, cause
+            where = "reintento" if retry else "arranque no limpio"
+            (_log.error if new else _log.debug)("EXCHANGE_DESYNC no activado (%s; %s)", where, type(exc).__name__)
+            if new:
+                self._alert("BLOQUEO: " + cause)
+            return False
+        self._blocking_cause = self._pending_reason = None
+        return True
 
     def _unprotected(self) -> bool:
         """Cualquier fallo al verificar cuenta como desprotegido (Fail-Closed; DEC-050)."""

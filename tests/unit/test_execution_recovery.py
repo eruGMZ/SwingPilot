@@ -326,3 +326,38 @@ def test_obs2_unclean_startup_keeps_entry_lock_after_confirm_startup(r):
     r.env.states.confirm_startup(OWNER)
     assert not r.env.states.safe_mode
     assert "EXCHANGE_DESYNC" in r.env.states.states() and not r.env.states.entries_allowed()
+
+
+def test_ac_037_4_failed_desync_activation_leaves_explicit_blocking_cause(r):
+    """Arranque no limpio y la activación de EXCHANGE_DESYNC falla: no se silencia; queda causa explícita,
+    aviso, fallo en el informe y reconcile() sigue devolviendo False hasta que la activación se logre."""
+    r.entered()
+    r.cs.fail = DataUnavailable("vela con cierre anticipado")
+    real = r.env.states.activate_exchange_desync
+    def boom(reason):
+        raise RuntimeError("almacén de estado caído")
+    r.env.states.activate_exchange_desync = boom
+    rep = r.r.startup()
+    assert "EXCHANGE_DESYNC no activado" in rep["failures"]
+    assert r.r.blocking_cause and "no pudo activarse" in r.r.blocking_cause
+    assert any(n.startswith("BLOQUEO:") for n in r.notes)
+    assert r.r.reconcile("BEFORE_CYCLE") is False and r.r.blocking_cause      # sigue bloqueado y reintenta
+    r.env.states.activate_exchange_desync = real
+    assert r.r.reconcile("BEFORE_CYCLE") is False                              # esta vuelta activa la causa
+    assert r.r.blocking_cause is None and "EXCHANGE_DESYNC" in r.env.states.states()
+    assert not r.env.states.entries_allowed()
+
+
+def test_obs2_block_alert_once_per_cause_and_retry_log_text(r, caplog):
+    r.entered()
+    r.cs.fail = DataUnavailable("vela con cierre anticipado")
+    def boom(reason):
+        raise RuntimeError("almacén de estado caído")
+    r.env.states.activate_exchange_desync = boom
+    caplog.set_level("DEBUG")
+    r.r.startup()
+    for _ in range(3):
+        r.r.reconcile("BEFORE_CYCLE")
+    assert len([n for n in r.notes if n.startswith("BLOQUEO:")]) == 1          # un aviso por causa
+    msgs = [x.getMessage() for x in caplog.records if "EXCHANGE_DESYNC no activado" in x.getMessage()]
+    assert "arranque no limpio" in msgs[0] and all("reintento" in m and "arranque no limpio" not in m for m in msgs[1:])

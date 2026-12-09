@@ -245,6 +245,29 @@ def test_gate_rejection_is_per_operation_and_reported_once(rt):
     assert len([n for n in notes if "bad" in n]) == 1
 
 
+def test_obs1_pending_blocking_cause_stops_authorized_entry_even_after_confirm_startup(tmp_path):
+    """FEAT-037 OBS-1: causa de bloqueo de recuperación pendiente + /confirm_startup + operación AUTHORIZED →
+    execute_entry NO se llama (ni por run_once ni llamando directamente a la ruta de envío)."""
+    tr = Transport()
+    r = make(tmp_path, transport=tr)
+    try:
+        r.start()
+        def boom(reason): raise RuntimeError("almacén de estado caído")
+        r.states.activate_exchange_desync = boom
+        r.recovery._blocking_cause = r.recovery._pending_reason = "arranque pendiente"
+        tr.updates.append(_msg(OWNER, "/confirm_startup"))
+        sent = []
+        real_in = r.service.store.in_states
+        r.service.store.in_states = lambda st, *a, **k: ["op"] if tuple(st) == ("AUTHORIZED",) else real_in(st, *a, **k)
+        r.entry.execute_entry = lambda op: sent.append(op)
+        r.run_once()
+        assert not r.states.safe_mode and r.recovery.blocking_cause is not None
+        r._execute_authorized()                          # defensa en profundidad: la propia puerta del runner
+        assert sent == []
+    finally:
+        r.close()
+
+
 def test_supervise_runs_under_public_only_guard(tmp_path, monkeypatch):
     hosts = []
     monkeypatch.setattr(socket, "getaddrinfo", lambda host, *a, **k: hosts.append(host) or [("ok",)])

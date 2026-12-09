@@ -104,3 +104,21 @@ class HttpTelegramTransport:
     def disable_buttons(self, chat_id: str, message_id: str) -> None:
         self._call("editMessageReplyMarkup", {"chat_id": chat_id, "message_id": int(message_id),
                                               "reply_markup": {"inline_keyboard": []}})
+
+
+class TransportConfigError(RuntimeError):
+    """Configuración del transporte insuficiente. El mensaje nunca contiene el token."""
+
+
+def build_transport_from_file(path) -> "HttpTelegramTransport":
+    """Fábrica para la CLI Paper (FEAT-037): lee el token del archivo de secretos indicado (ruta opaca) con
+    `CredentialVault` (ámbito `telegram_bot`). Un token presente en el entorno del proceso se rechaza. Sin red:
+    solo construye el transporte. Cualquier fallo → TransportConfigError sin encadenar (nunca arrastra el token)."""
+    from pathlib import Path
+    from swingpilot.security.credentials import process_env_violations
+    if process_env_violations():
+        raise TransportConfigError("credenciales presentes en el entorno del proceso")
+    try:
+        return HttpTelegramTransport.from_vault(CredentialVault.from_env_file(Path(path)))
+    except Exception as exc:                       # noqa: BLE001
+        raise TransportConfigError(f"token de Telegram no disponible ({type(exc).__name__})") from None

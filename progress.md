@@ -2581,3 +2581,13 @@ Condiciones del propietario:
 **Resultado:** red pública de solo lectura autorizada solo para FEAT-040..042; bot real reservado a G7. Inicia FEAT-037.
 
 **Archivos:** `docs/decisions/DEC-055_aprobacion-del-plan-wp-9a-y-red-publica.md`, `feature_list.json` v1.46.0, `harness/plans/WP-9a_plan.md`, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | WP-9a | FEAT-037 CLI Paper y configuración del EvidenceProvider | DONE
+
+**Actividad:** implementación (Sonnet), QA independiente (Opus: sin GAP-CODE, 7 OBS), una ronda de corrección, verificación del Lead.
+
+**Resultado:** 2816 passed, 5 skipped (ejecutado por el Lead). Fábrica del transporte real dentro de `telegram/transport.py` sin tocar guardias; `decisions_dir` obligatorio; la CLI no decide ni entra (sin decision_cycle). DEC-056.
+
+**Archivos:** `docs/decisions/DEC-056_feat-037-cli-paper.md`, `feature_list.json` v1.47.0, código y pruebas de FEAT-037, `session-handoff.md`, `progress.md`.

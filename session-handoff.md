@@ -1,9 +1,9 @@
 # session-handoff.md — SwingPilot Harness
 
-## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: plan aprobado (DEC-055); FEAT-037 en curso
+## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: FEAT-037 DONE; siguiente FEAT-038
 
-**Hecho:** plan WP-9a APROBADO (DEC-055; red pública de solo lectura autorizada solo para FEAT-040..042); FEAT-037..042 PENDING en `feature_list.json` v1.46.0.
-**Siguiente acción:** FEAT-037 (CLI Paper + `--evidence-config` + `recovery._finish`): «Sonnet implementer» → QA «Opus decision manager» → una ronda de corrección → suite del Lead → commit. Luego 038 y 039. D3 con la medición.
+**Hecho:** FEAT-037 DONE (2816 passed, 5 skipped); DEC-056; `feature_list.json` v1.47.0. La CLI no decide ni entra (sin decision_cycle).
+**Siguiente acción:** FEAT-038 (`get_updates` por long polling en `telegram/transport.py`, offset persistido, probado con servidor HTTP local falso): brief a «Sonnet implementer» (sesión nueva) → QA Opus → corrección → suite → commit. Luego FEAT-039. FEAT-040..042 ya cuentan con la autorización de red pública de solo lectura (DEC-055). D3 con la medición.
 **Ciclo:** briefs terminan con «responde por SendMessage a Lead»; suite con `.venv/bin/python -m pytest`; sin push.
 
 ---

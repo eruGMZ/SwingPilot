@@ -176,7 +176,10 @@ class PaperRuntime:
             self.production.run_cycle(market_input, regime_state=self.production.last_regime_state)
 
     def _execute_authorized(self) -> None:
-        """Operaciones AUTHORIZED → motor de entrada (única ruta de envío; la puerta lo re-verifica)."""
+        """Operaciones AUTHORIZED → motor de entrada (única ruta de envío; la puerta lo re-verifica).
+        Defensa en profundidad (FEAT-037 OBS-1): con una causa de bloqueo de recuperación pendiente no se envía nada."""
+        if self.recovery.blocking_cause is not None:
+            return
         for op_id in self.service.store.in_states(("AUTHORIZED",)):
             try:
                 self.entry.execute_entry(op_id)
@@ -321,10 +324,11 @@ def supervise(factory: Callable[[], PaperRuntime], stop: threading.Event, *, int
     return restarts
 
 
-def main() -> None:                 # pragma: no cover - el transporte real de Telegram no existe en IMPL-5
-    raise SystemExit("python -m swingpilot.engines.paper_runner: sin transporte de Telegram real (fuera de alcance); "
-                     "usa build_paper_runtime + supervise con un transporte inyectado")
+def main(argv: list[str] | None = None) -> int:
+    """Delega en la CLI Paper (FEAT-037); ya no es un stub."""
+    from swingpilot.engines.paper_cli import main as cli_main
+    return cli_main(argv)
 
 
 if __name__ == "__main__":          # pragma: no cover
-    main()
+    raise SystemExit(main())
