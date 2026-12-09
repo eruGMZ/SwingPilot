@@ -1,5 +1,13 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — IMPL-5 CERRADA (DEC-052); siguiente: WP-9a «Paper operable», luego G5, G6, G7
+
+**Hecho:** IMPL-5 cerrada; G4 IMPL-1..5 PASS CON OBSERVACIONES; endurecimiento OBS-1/2/3 en código (2788 passed, 5 skipped); `feature_list.json` v1.45.0.
+**Siguiente acción:** el propietario autoriza el alcance de WP-9a (CLI real; transporte real de Telegram con intake; supervisión externa/Laptop B; origen de configuración del EvidenceProvider; medición de USDTMXN con red; corrida de humo con fuentes públicas reales). Cada uso de red o de bot real requiere su propia autorización: DEC nueva y plan WP-9a antes de implementar. Después G5, G6 (límite de gasto de Anthropic —manual—, llamadas LLM fallidas facturables, consulta al contador REQ-G-P08) y G7 (aprobación explícita; no habilita Live).
+**Nota:** `contextlib.suppress` en `recovery._finish` al activar EXCHANGE_DESYNC por arranque no limpio: si la activación falla no hay causa de bloqueo adicional (el propietario aún debe confirmar); revisar en WP-9a.
+**Ciclo:** briefs terminan con «responde por SendMessage a Lead»; suite con `.venv/bin/python -m pytest`; sin push.
+
+---
 ## PUNTO DE REANUDACIÓN (2026-12-09) — IMPL-5: FEAT-029..036 DONE; falta QA de cierre y reevaluación de G4
 
 **Hecho:** FEAT-036 DONE (2785 passed, 5 skipped); DEC-051; `feature_list.json` v1.44.0.

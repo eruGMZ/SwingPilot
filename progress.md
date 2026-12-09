@@ -2541,3 +2541,13 @@ Condiciones del propietario:
 **Resultado:** 2785 passed, 5 skipped. TC-RM-01/05/07/08/09/10/12/13 COMPLETO con cuenta Paper real; ciclo completo SINTÉTICO. FEAT-029..036 DONE. Sin push.
 
 **Archivos:** `src/swingpilot/engines/{paper_runner,production,strategy}.py`, `src/swingpilot/execution/lock.py`, `src/swingpilot/telegram/bot.py`, `tests/integration/test_feat036_*.py`, `harness/verification/IMPL-4_TC-RM_matrix.md`, `docs/decisions/DEC-051_cableado-de-produccion-paper.md`, `feature_list.json` v1.44.0.
+
+---
+
+## 2026-12-09 | IMPL-5 | Cierre y endurecimiento | DONE
+
+**Actividad:** QA independiente de cierre («Opus decision manager»), DEC-052 (WP-9a), endurecimiento OBS-1/2/3 («Sonnet implementer») y verificación del Lead.
+
+**Resultado:** 2788 passed, 5 skipped. IMPL-5 CERRADA; G4 IMPL-1..5 PASS CON OBSERVACIONES. Sin push.
+
+**Archivos:** `src/swingpilot/engines/paper_runner.py`, `src/swingpilot/execution/recovery.py`, `src/swingpilot/telegram/bot.py`, `tests/`, `harness/verification/IMPL-5_QA_cierre.md`, `docs/decisions/DEC-052_cierre-de-impl-5-y-wp-9a.md`.

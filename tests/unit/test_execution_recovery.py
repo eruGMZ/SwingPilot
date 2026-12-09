@@ -315,3 +315,14 @@ def test_o3_candle_failure_never_stops_protection_or_equity(r):
     assert len(r.stops()) == 1 and seen == [1] and any("velas no disponibles" in n for n in r.notes)
     rep = r.r.startup()
     assert "CANDLES" in rep["failures"] or any("velas" in n for n in r.notes)
+
+
+def test_obs2_unclean_startup_keeps_entry_lock_after_confirm_startup(r):
+    r.entered()
+    r.env.states._s["safe_mode"] = True
+    r.cs.fail = DataUnavailable("vela con cierre anticipado")
+    rep = r.r.startup()
+    assert "CANDLES" in rep["failures"]
+    r.env.states.confirm_startup(OWNER)
+    assert not r.env.states.safe_mode
+    assert "EXCHANGE_DESYNC" in r.env.states.states() and not r.env.states.entries_allowed()

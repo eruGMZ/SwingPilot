@@ -9,6 +9,7 @@ Solo PAPER (exchange simulado).
 """
 from __future__ import annotations
 
+import contextlib
 import logging
 import threading
 from datetime import datetime, timedelta, timezone
@@ -202,6 +203,11 @@ class RecoveryEngine:
     def _finish(self, report: dict, ok: bool) -> None:
         if ok and not report["failures"] and not self._unprotected():
             self._record_success("STARTUP")
+        else:       # arranque no limpio: la causa explícita retiene las entradas aunque se confirme el arranque
+            with contextlib.suppress(Exception):
+                self._states.activate_exchange_desync(
+                    "arranque pendiente: reconciliación de arranque con fallos ("
+                    + ("; ".join(report["failures"]) or "no verificado") + ")")
         payload = {"adopted_entries": {k: v for k, v in report["entries"].items() if v == "ADOPTED"},
                    "invalidated_authorizations": report["invalidated"],
                    "verified_stops": report["stops_verified"], "failures": report["failures"]}

@@ -441,3 +441,13 @@ def test_revoke_button_from_other_message_has_no_effect(env):
 def test_revoke_command_still_works(env):
     oid, _ = env.awaiting()
     assert env.bot.handle_update(text(OWNER, f"/revoke {oid}"))["state"] == "INVALIDATED"
+
+
+def test_obs3_record_without_authorization_id_fails_closed(tmp_path):
+    env = BotEnv(tmp_path)
+    oid = env.svc.submit(proposal())["operation_id"]
+    rec = env.store.get(oid)["record"]
+    rec["risk_approval"].pop("authorization_id", None)
+    env.store.get = lambda _oid, _g=env.store.get, _r=rec: dict(_g(_oid), record=_r)
+    res = env.bot.request_authorization(oid)
+    assert res["state"] == "INVALIDATED" and all(not m["buttons"] for m in env.tg.sent)

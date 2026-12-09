@@ -137,10 +137,13 @@ class PaperRuntime:
             raise RuntimeError("start() no fue llamado (Fail-Closed)")
         self.degraded = False
         self._step(self._poll_updates)
-        self._step(lambda: self.recovery.reconcile("BEFORE_CYCLE"))
+        pre_ok = self._step(lambda: self.recovery.reconcile("BEFORE_CYCLE")) is True
         self._step(self.production.tick)
-        self._step(self._decide)
-        self._step(self._execute_authorized)
+        if pre_ok:      # Fail-Closed: sin reconciliación previa correcta no hay decisión ni entrada
+            self._step(self._decide)
+            self._step(self._execute_authorized)
+        else:
+            _log.warning("reconciliación previa no correcta: sin decisión ni entradas en esta vuelta")
         self._step(lambda: self.recovery.reconcile("AFTER_CYCLE"))
         self._step(self.recovery.tick)
         self.iteration += 1
@@ -193,14 +196,15 @@ class PaperRuntime:
         for update in self.update_source() or []:
             self.bot.handle_update(update)
 
-    def _step(self, fn: Callable[[], object]) -> None:
+    def _step(self, fn: Callable[[], object]) -> object:
         try:
-            fn()
+            return fn()
         except Exception as exc:                 # INV-012: el bucle sigue; el fallo es visible
             self.degraded = True
             _log.error("paso del ciclo fallido (%s)", type(exc).__name__)
             with contextlib.suppress(Exception):
                 self.bot.notify_owner(f"Ciclo Paper: paso fallido ({type(exc).__name__}); se reintenta.")
+            return None
 
     def _state(self) -> str:
         if self.degraded:

@@ -110,7 +110,8 @@ class TelegramBot:
         if op is not None and op["state"] == "RISK_APPROVED":
             ra = op["record"]["risk_approval"]
             cid = ra["correlation_id"]
-            if not risk_analysis_ok(self._lookup(cid, ra.get("authorization_id"))):
+            # Fail-Closed: sin authorization_id no hay análisis ligado a la aprobación (sin respaldo por correlation_id)
+            if not ra.get("authorization_id") or not risk_analysis_ok(self._lookup(cid, ra.get("authorization_id"))):
                 res = self._svc.transition(op_id, "INVALIDATED", RA_UNAVAILABLE)
                 self._send(f"Operación {op_id}: INVALIDATED ({RA_UNAVAILABLE}); no se envió solicitud.")
                 return res
@@ -127,7 +128,10 @@ class TelegramBot:
         del Risk Analyst no envía (una llamada directa al servicio también queda bloqueada)."""
         op_id = request["operation_id"]
         rec = self._svc.store.get(op_id)["record"]
-        analysis = self._lookup(request["correlation_id"], (rec.get("risk_approval") or {}).get("authorization_id"))
+        auth_id = (rec.get("risk_approval") or {}).get("authorization_id")
+        if not auth_id:                                     # Fail-Closed: sin authorization_id no se envía
+            raise OperationError(RA_UNAVAILABLE)
+        analysis = self._lookup(request["correlation_id"], auth_id)
         if not risk_analysis_ok(analysis):
             raise OperationError(RA_UNAVAILABLE)
         text = render.authorization_request(request, rec["proposal"], analysis)

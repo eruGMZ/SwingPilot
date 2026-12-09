@@ -231,6 +231,7 @@ def test_no_update_source_means_no_intake(tmp_path):
 def test_gate_rejection_is_per_operation_and_reported_once(rt):
     from swingpilot.operations import GateRejected
     rt.start()
+    rt.recovery.reconcile = lambda phase="PERIODIC": True   # OBS-1: la prueba aísla el rechazo de la puerta, no la reconciliación
     sent = []
     real_in = rt.service.store.in_states
     rt.service.store.in_states = lambda states, *a, **k: ["bad", "good"] if tuple(states) == ("AUTHORIZED",) else real_in(states, *a, **k)
@@ -529,3 +530,26 @@ def test_ac_036_2_restart_resets_regime_and_no_proposal_until_confirmed_again(tm
         assert log2[1]["outcome"] == "PROPOSAL_EMITTED"             # tras confirmar de nuevo, sí
     finally:
         rt2.close()
+
+
+def test_obs1_failed_prereconcile_skips_decision_and_entry_but_keeps_protection(rt):
+    rt.start()
+    calls = []
+    rt.production.tick = lambda: calls.append("tick")
+    rt._decide = lambda: calls.append("decide")
+    rt._execute_authorized = lambda: calls.append("entry")
+    rt.recovery.tick = lambda: calls.append("recovery.tick")
+    for outcome in (False, RuntimeError("x")):
+        calls.clear()
+        def rec(phase="PERIODIC", o=outcome):
+            calls.append(phase)
+            if isinstance(o, Exception):
+                raise o
+            return o if phase == "BEFORE_CYCLE" else True
+        rt.recovery.reconcile = rec
+        rt.run_once()
+        assert calls == ["BEFORE_CYCLE", "tick", "AFTER_CYCLE", "recovery.tick"]
+    calls.clear()
+    rt.recovery.reconcile = lambda phase="PERIODIC": calls.append(phase) or True
+    rt.run_once()
+    assert "decide" in calls and "entry" in calls
