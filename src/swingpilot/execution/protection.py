@@ -113,6 +113,20 @@ class ProtectionEngine:
             self._active.discard(operation_id)
             self._dirty.discard(operation_id)
 
+    def sell_position(self, operation_id: str, reason: str) -> str:
+        """Salida voluntaria (FEAT-034): señal de estrategia, take-profit o instrucción manual.
+        Solo desde POSITION_OPEN: EXIT_PENDING persistido antes de enviar, se cancela el stop y
+        se vende `entrada - vendido` (nunca más que la posición, nunca dos veces la misma salida)."""
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("motivo de salida obligatorio")
+        return self._guarded(operation_id, lambda oid: self._sell(oid, reason))
+
+    def _sell(self, operation_id: str, reason: str) -> str:
+        op, row = self._store.get(operation_id), self._store.protection(operation_id)
+        if op is None or op["state"] != "POSITION_OPEN" or row is None:
+            return NOTHING
+        return self._close(operation_id, Decimal(row[0]), voluntary=reason)
+
     def adjust_stop(self, operation_id: str, requested_stop: Decimal) -> bool:
         """STOP_ADJUSTMENT_REQUESTED (B.6): solo sube. True si el stop nuevo quedó activo."""
         op = self._store.get(operation_id)
@@ -410,14 +424,14 @@ class ProtectionEngine:
             done.update((cid, intent["pair_id"]))
         return True
 
-    def _close(self, operation_id: str, entry_qty: Decimal) -> str:
+    def _close(self, operation_id: str, entry_qty: Decimal, voluntary: str | None = None) -> str:
         """REQ-G-031 (b): EXIT_PENDING persistido antes de vender lo que quede en posición."""
         if self._store.get(operation_id)["state"] == "ENTRY_PENDING":
             entry_qty = self._settle_entry(operation_id, entry_qty)
             if entry_qty is None:
                 return UNPROTECTED
         state = self._store.get(operation_id)["state"]
-        if state != "EXIT_PENDING" and not self._to(operation_id, "EXIT_PENDING", "cierre protector"):
+        if state != "EXIT_PENDING" and not self._to(operation_id, "EXIT_PENDING", voluntary or "cierre protector"):
             return UNPROTECTED
         remaining, open_orders = self._position(operation_id, entry_qty)
         if open_orders:
@@ -444,8 +458,11 @@ class ProtectionEngine:
                 self._states.activate_exchange_desync(f"{operation_id}: cierre de resultado incierto")
                 self._review(operation_id, f"cierre protector incierto: {type(exc).__name__}")
                 return UNPROTECTED
-        self._event("PROTECTIVE_CLOSE_SUBMITTED", operation_id, client_order_id=cid, quantity=str(remaining))
-        self._review(operation_id, f"cierre protector: venta a mercado de {remaining} BTC")
+        if voluntary:
+            self._event("ORDER_SUBMITTED", operation_id, client_order_id=cid, quantity=str(remaining))
+        else:
+            self._event("PROTECTIVE_CLOSE_SUBMITTED", operation_id, client_order_id=cid, quantity=str(remaining))
+            self._review(operation_id, f"cierre protector: venta a mercado de {remaining} BTC")
         remaining, open_orders = self._position(operation_id, entry_qty)
         return self._exited(operation_id, open_orders, remaining) if remaining <= 0 else CLOSE_SUBMITTED
 

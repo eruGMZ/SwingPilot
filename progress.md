@@ -2511,3 +2511,13 @@ Condiciones del propietario:
 **Resultado:** 2629 passed, 5 skipped. TC-STOP SINTÉTICO. CONF-014 OPEN. Sin push.
 
 **Archivos:** `src/swingpilot/execution/protection.py`, `src/swingpilot/operations/`, `src/swingpilot/risk/states.py`, `tests/unit/test_execution_stops.py`, `tests/unit/test_execution_entry.py`, `implementation/conflict_register.md`, `docs/decisions/DEC-047_reglas-de-stops-y-cierre-protector.md`, `feature_list.json` v1.41.0.
+
+---
+
+## 2026-12-09 | IMPL-5 | FEAT-034 salidas y resultado | DONE
+
+**Actividad:** implementación en dos partes («Sonnet implementer»), QA independiente («Opus decision manager»), una ronda de corrección y verificación del Lead (DEC-048).
+
+**Resultado:** 2661 passed, 5 skipped. SINTÉTICO. Sin push.
+
+**Archivos:** `src/swingpilot/execution/{exits,protection,engine}.py`, `src/swingpilot/telegram/bot.py`, `tests/unit/test_execution_exits.py`, `docs/decisions/DEC-048_salidas-y-resultado-de-la-operacion.md`, `feature_list.json` v1.42.0.

@@ -29,14 +29,15 @@ import sqlite3
 from pathlib import Path
 from typing import Callable
 
-from swingpilot.operations.service import OperationError, OperationService, UnauthorizedOwner
+from swingpilot.operations.service import (AUTH_VALIDITY, OperationError, OperationService,
+                                           UnauthorizedOwner)
 from swingpilot.risk.states import RiskOwnerMismatch, RiskStateError
 from swingpilot.telegram import render
 
 _log = logging.getLogger(__name__)
 
-APPROVE, REJECT, REVOKE = "A", "R", "V"
-_ACTIONS = {APPROVE: "APPROVE", REJECT: "REJECT", REVOKE: "REVOKE"}
+APPROVE, REJECT, REVOKE, EXIT = "A", "R", "V", "X"
+_ACTIONS = {APPROVE: "APPROVE", REJECT: "REJECT", REVOKE: "REVOKE", EXIT: "EXIT"}
 RA_FIELDS = ("hidden_risks", "entry_stop_target_inconsistencies", "external_event_exposure",
              "operational_data_risks", "challenged_assumptions")
 RA_UNAVAILABLE = "evaluación del Risk Analyst no disponible"
@@ -62,7 +63,8 @@ def risk_analysis_ok(analysis) -> bool:
 
 class TelegramBot:
     def __init__(self, *, service: OperationService, transport, owner_user_id: str, chat_id: str,
-                 outbox_path: str | Path, analysis_lookup: Callable[[str], dict | None] | None = None):
+                 outbox_path: str | Path, analysis_lookup: Callable[[str], dict | None] | None = None,
+                 exit_engine=None):
         """`analysis_lookup(correlation_id)` devuelve {"risk_analysis": cuerpo del Risk Analyst,
         "synthesis": cuerpo de Decision Synthesis} (cableado de FEAT-028). Sin él, o sin evaluación
         del Risk Analyst, no hay solicitud (DEC-041); la síntesis ausente se muestra «NO DISPONIBLE».
@@ -74,6 +76,9 @@ class TelegramBot:
         self._svc, self._states, self._transport = service, service.risk_states, transport
         self._owner, self._chat = owner_user_id, str(chat_id)
         self._analysis = analysis_lookup
+        # FEAT-034: `/exit` pide confirmación; solo en memoria (un reinicio las invalida: Fail-Closed).
+        self._exit_engine = exit_engine
+        self._exit_pending: dict[str, tuple[str, object]] = {}    # message_id → (operation_id, emitida)
         Path(outbox_path).parent.mkdir(parents=True, exist_ok=True)
         self._db = sqlite3.connect(str(outbox_path))
         with self._db:
@@ -151,10 +156,14 @@ class TelegramBot:
             ref = str((cq.get("message") or {}).get("message_id", ""))
             if kind not in _ACTIONS or not op_id:
                 return self._none("botón desconocido")
+            if kind == EXIT:
+                return self._confirm_exit(op_id, ref)
             return self._button(sender, op_id, kind, ref)
         cmd, *args = (str(msg.get("text", "")).split() or [""])
         if cmd == "/revoke" and len(args) == 1:
             return self._revoke(sender, args[0])
+        if cmd == "/exit" and len(args) == 1:
+            return self._request_exit(args[0])
         if cmd in RISK_COMMANDS and not args:
             return self._call_risk(cmd, RISK_COMMANDS[cmd][1],
                                    lambda: getattr(self._states, RISK_COMMANDS[cmd][0])(sender))
@@ -172,6 +181,8 @@ class TelegramBot:
         cmd, *args = (str(msg.get("text", "")).split() or [""])
         if cmd == "/revoke" and len(args) == 1:
             return args[0], "REVOKE"
+        if cmd == "/exit" and len(args) == 1:
+            return args[0], "EXIT"
         return None, (cmd or "MESSAGE")
 
     def _button(self, sender: str, op_id: str, kind: str, ref: str) -> dict:
@@ -214,6 +225,52 @@ class TelegramBot:
         self._try_disable(ref)
         self._send(f"Operación {op_id} revocada: {res['state']}.")
         return {"effect": "REVOKE", "state": res["state"]}
+
+    # ------------------------------------------------------------ salida manual (FEAT-034, DEC-044 Q66)
+    def _exit_ready(self, op_id: str) -> str | None:
+        """Motivo de rechazo, o None. El backend decide; el mensaje de Telegram no es autoridad."""
+        if self._exit_engine is None:
+            return "salida manual no disponible"
+        op = self._svc.store.get(op_id)
+        if op is None:
+            return "operación desconocida"
+        if op["state"] != "POSITION_OPEN":
+            return f"la operación está {op['state']}, no POSITION_OPEN"
+        return None
+
+    def _request_exit(self, op_id: str) -> dict:
+        reason = self._exit_ready(op_id)
+        if reason:
+            self._send(f"Salida manual de {op_id} rechazada: {reason}.")
+            return self._none(reason)
+        for ref, (pending_op, _) in list(self._exit_pending.items()):
+            if pending_op == op_id:                   # una sola confirmación vigente por operación
+                del self._exit_pending[ref]
+                self._try_disable(ref)
+        ref = self._transport.send_message(
+            self._chat, f"Confirma la venta a mercado de TODA la posición de {op_id}. "
+                        f"La confirmación vence en {int(AUTH_VALIDITY.total_seconds() // 60)} min.",
+            [("Confirmar salida", f"{EXIT}:{op_id}")])
+        self._exit_pending[str(ref)] = (op_id, self._svc._clock())
+        return {"effect": "EXIT_CONFIRMATION", "state": "POSITION_OPEN"}
+
+    def _confirm_exit(self, op_id: str, ref: str) -> dict:
+        entry = self._exit_pending.get(ref)
+        if entry is None or entry[0] != op_id:         # no es la confirmación de esta operación: no se toca
+            return self._none("confirmación desconocida, usada o de otro mensaje: sin efecto")
+        del self._exit_pending[ref]                    # de un solo uso: una repetición no tiene efecto
+        self._try_disable(ref)
+        if self._svc._clock() - entry[1] > AUTH_VALIDITY:
+            self._send(f"La confirmación de salida de {op_id} venció; sin efecto.")
+            return self._none("confirmación vencida")
+        reason = self._exit_ready(op_id)               # el backend vuelve a validar el estado
+        if reason:
+            self._send(f"Salida manual de {op_id} rechazada: {reason}.")
+            return self._none(reason)
+        done = self._exit_engine.request_manual_exit(op_id, "TELEGRAM")
+        self._send(f"Operación {op_id}: salida manual {'enviada' if done else 'no completada'}.")
+        return {"effect": "EXIT", "state": self._svc.store.get(op_id)["state"]} if done else self._none(
+            "salida no completada")
 
     def _call_risk(self, cmd: str, what: str, fn) -> dict:
         try:

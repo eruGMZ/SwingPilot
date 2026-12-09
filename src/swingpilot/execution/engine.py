@@ -66,7 +66,8 @@ def price_rejection(estimated: Decimal, zone: tuple[Decimal, Decimal], tolerance
 class EntryEngine:
     def __init__(self, *, service, exchange: Exchange, market: MarketPort, account_provider,
                  on_entry_filled: Callable[[str, Decimal], None], notify: Callable[[str], None],
-                 zone_tolerance: Decimal = PRICE_TOLERANCE):
+                 zone_tolerance: Decimal = PRICE_TOLERANCE,
+                 on_equity_changed: Callable[[], object] | None = None):
         """`on_entry_filled(operation_id, cantidad_ejecutada)`: protección de la posición.
         `notify(texto)`: aviso al propietario. `zone_tolerance`: 0..0.5 % (DEC-046)."""
         if service.run_mode != "PAPER":
@@ -80,6 +81,7 @@ class EntryEngine:
         if not (isinstance(zone_tolerance, Decimal) and zone_tolerance.is_finite()
                 and 0 <= zone_tolerance <= PRICE_TOLERANCE):
             raise ValueError(f"tolerancia de zona no admitida: {zone_tolerance!r}")
+        self._on_equity = on_equity_changed       # FEAT-034: equity tras cada entrada; opcional
         self._on_filled, self._notify, self._zone_tolerance = on_entry_filled, notify, zone_tolerance
         self._lock = open(f"{self._store.path}.lock", "a")
         try:
@@ -282,6 +284,11 @@ class EntryEngine:
         finally:
             self._protect(operation_id, executed)
         self._verify_fills(operation_id, cid)
+        if self._on_equity is not None:
+            try:
+                self._on_equity()
+            except Exception as exc:       # el equity no puede interrumpir la protección
+                self._warn(operation_id, f"equity no actualizado: {type(exc).__name__}")
 
     def _verify_fills(self, operation_id: str, cid: str) -> None:
         """DEC-046 punto 3: precio medio y costos reales contra lo autorizado. Solo audita y

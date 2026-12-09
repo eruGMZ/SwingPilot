@@ -1,5 +1,14 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — IMPL-5 EN CURSO; FEAT-029..034 DONE; siguiente: FEAT-035
+
+**Base:** commit de FEAT-034 en `develop` (sin push; comprobar con `git log -1` y `git status -sb`).
+**Hecho:** FEAT-034 DONE (2661 passed, 5 skipped); DEC-048; obligaciones en `feature_list.json` v1.42.0.
+**Antes de FEAT-035 (propietario):** decidir qué hacer si una vela de 1 min con cierre anticipado (`EarlyCloseCandle`) impide reproducir precios. Presentar opciones y recomendación; no inventar.
+**Después:** FEAT-035 (crítica) con las obligaciones de FEAT-033/034, luego FEAT-036 (cableado en la raíz de composición).
+**Ciclo:** briefs terminan con «responde por SendMessage a Lead» (los agentes no lo hacían). La suite se ejecuta con `.venv/bin/python -m pytest`.
+
+---
 ## PUNTO DE REANUDACIÓN (2026-12-08) — IMPL-5 EN CURSO; FEAT-029..033 DONE; siguiente: FEAT-034
 
 **Base:** commit de FEAT-033 en `develop` (sin push; comprobar con `git log -1` y `git status -sb`). Árbol limpio; ninguna tarea en curso en las sesiones del equipo.
