@@ -54,6 +54,7 @@ class ProductionCycle:
         self._cycle = decision_cycle
         self._last_equity_month: str | None = None
         self._started: bool = False
+        self.last_regime_state = None          # estado de régimen del último ciclo (AC-036-2)
 
     def startup(self) -> list[str]:
         """Arranque: invalida operaciones previas (REQ-G-038).
@@ -143,6 +144,7 @@ class ProductionCycle:
             raise RuntimeError("startup() no fue llamado antes de run_cycle (Fail-Closed)")
         extra = {} if regime_state is None else {"regime_state": regime_state}
         rep = self._cycle.run(market_input, mode=self._run_mode, block=block, position=position, **extra)
+        self.last_regime_state = getattr(rep, "regime_state", None) or self.last_regime_state
         if rep.outcome != "PROPOSAL_EMITTED" or rep.normalization is None:
             return None
         return self.process_proposal(rep.normalization.proposal_message)

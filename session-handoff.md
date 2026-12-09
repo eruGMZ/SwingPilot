@@ -1,5 +1,12 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — IMPL-5 EN CURSO; FEAT-036 Parte B primera mitad en código; falta AC-036-3 y el enlace por authorization_id
+
+**Hecho:** guardia de estrategia fixture (`select_strategies`), `regime_state` persistido entre ciclos, ciclo completo de extremo a extremo por el runner (SINTÉTICO); 2706 passed, 5 skipped. FEAT-036 NO está DONE.
+**Decisiones técnicas del Lead:** enlace del Risk Analyst por authorization_id con la opción (a): `analysis_lookup(correlation_id, authorization_id)` opcional, exige `RISK_APPROVED.payload.authorization_id` igual (falla cerrado); `EvidenceProvider`: `build_paper_runtime` lo recibe por parámetro y la fuente de configuración se difiere a IMPL-6 con la CLI real; sin proveedor, ET-10 queda UNDETERMINABLE y Paper falla cerrado.
+**Siguiente acción (sesión nueva de «Sonnet implementer», «tarea nueva = chat nuevo»):** (1) implementar el enlace (a) en `telegram/bot.py:388-416` y `risk/manager.py:356` con pruebas; (2) AC-036-3: pruebas paralelas con `PaperAccountProvider` y motor reales para TC-RM 01, 05, 07, 08, 09, 10, 12, 13 y FEAT-028, sin cambiar aserciones, indicando COMPLETO o SINTÉTICO por caso; (3) `build_paper_runtime(evidence_provider=...)`. Luego QA de Opus, DEC, DONE de FEAT-036, QA de cierre de IMPL-5, G4 (IMPL-1..5), G5-G7.
+
+---
 ## PUNTO DE REANUDACIÓN (2026-12-09) — IMPL-5 EN CURSO; FEAT-029..035 DONE; FEAT-036 Parte A en código (commit), Parte B pendiente
 
 **Hecho:** FEAT-036 Parte A (AC-036-1, AC-036-5 y cableado: `execution/lock.py`, `engines/paper_runner.py`) con QA sin GAP-CODE; 2700 passed, 5 skipped. FEAT-036 NO está DONE.

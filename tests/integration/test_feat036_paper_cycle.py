@@ -274,3 +274,174 @@ def test_close_closes_bot_outbox(tmp_path):
     r.close()
     with pytest.raises(sqlite3.ProgrammingError):
         r.bot._db.execute("select 1")
+
+
+# ---------------------------------------------------------------- AC-036-4 / AC-036-2 (SINTÉTICO)
+sys.path.insert(0, str(ROOT / "tests" / "integration"))
+sys.path.insert(0, str(ROOT / "tests" / "unit"))
+
+
+class _FixtureStrategy:
+    is_fixture = True
+    strategy_id, version, family, status = "S1", "1.0.0", "TREND_FOLLOWING", "APPROVED"
+    experiment_ref, signal_timeframe, required_regimes = "EXP-1", "H4", None
+
+
+@pytest.mark.parametrize("mode", ["RESEARCH", "PAPER", "LIVE"])
+def test_ac_036_4_fixture_strategy_not_selectable_in_any_mode(mode):
+    from swingpilot.engines.strategy import FixtureStrategyForbidden, select_strategies
+    with pytest.raises(FixtureStrategyForbidden):
+        select_strategies(mode, [_FixtureStrategy()])
+    assert select_strategies(mode, []) == []
+    with pytest.raises(ValueError):
+        select_strategies("BOGUS", [])
+
+
+def test_ac_036_4_runtime_refuses_fixture_strategy_cycle(tmp_path):
+    from types import SimpleNamespace
+    from swingpilot.engines.strategy import FixtureStrategyForbidden
+    cycle = SimpleNamespace(strategy=SimpleNamespace(strategies=[_FixtureStrategy()]))
+    with pytest.raises(FixtureStrategyForbidden):
+        make(tmp_path, decision_cycle=cycle)
+    make(tmp_path).close()                                  # nada quedó tomado: el candado está libre
+
+
+def _market():
+    from swingpilot.engines.common import MarketInput
+    from swingpilot.market_data.candles import Candle, interval_ms
+    DAY, H = 86_400_000, 3_600_000
+    server = 1_700_000_000_000 // DAY * DAY + 300 * DAY + 5 * H + 7
+
+    def series(interval, n):
+        iv = interval_ms(interval)
+        first = (server // iv) * iv - iv - (n - 1) * iv
+        return [Candle(interval, first + k * iv, first + k * iv + iv - 1, 55000.0 + k % 20, 55100.0 + k % 20,
+                       54900.0 + k % 20, 55050.0 + k % 20, 5.0) for k in range(n)]
+    return MarketInput({"D1": series("1d", 60), "H4": series("4h", 60), "H1": series("1h", 60)},
+                       source="snapshot", server_time_ms=server, snapshot_id="SNAP-FEAT036")
+
+
+class _EntryStrategy(_FixtureStrategy):
+    def evaluate_entry(self, mk, regime, ml):
+        from swingpilot.engines.strategy import EntryEvaluation, EntryProposal
+        return EntryEvaluation(EntryProposal(
+            conditions=[{"condition_id": "c1", "description": "t", "timeframe": "H4", "observed_value": 1.0,
+                         "threshold": 0.5, "operator": ">", "satisfied": True}],
+            entry_zone={"min": 54500.0, "max": 55500.0}, entry_reference_price=55000.0,
+            stop_loss={"price": 54000.0, "method": "TEST", "parameters": {}},
+            exit_mechanism={"type": "STOP_LOSS", "trigger_condition": "precio ≤ stop",
+                            "execution_method": "stop en Binance", "failure_procedure": "cierre protector"},
+            invalidation_conditions=["cierre bajo la zona"]))
+
+    def evaluate_exit(self, mk, pos): return None
+    def trailing_stop(self, mk, pos): return None
+
+
+class _Clock:
+    def __init__(self): self.now = NOW
+    def __call__(self): return self.now
+
+
+def _full(tmp, strategies):
+    """Runtime Paper real + DecisionCycle E1..E9 (LLM falso). La estrategia de fixtures NO pasa por
+    build_paper_runtime (la guarda la rechaza): se inyecta en la prueba, que es SINTÉTICA."""
+    from swingpilot.ai import AIOrchestrator
+    from swingpilot.ai.provider import AIProviderAdapter
+    from swingpilot.engines.cycle import DecisionCycle
+    from swingpilot.engines.ml import MLEngine
+    from swingpilot.engines.regime import RegimeEngine
+    from swingpilot.engines.strategy import StrategyEngine
+    from swingpilot.ml.registry import ModelRegistry
+    from swingpilot.telegram.bot import analysis_from_store
+    from test_feat028_cycle import RISK_ANALYST_BODY, RoutingClient
+    from test_orchestrator import RoutingClient as SynthClient, synthesis
+
+    messages = EventStore(tmp / "messages.db")
+
+    def synth(inp):
+        ids = [v["analysis_id"] for v in inp["context"]["inputs"].values()]
+        c = inp["context"]["phase2"]["strategy_candidate"][0]
+        return synthesis(ids, "TRADE_PROPOSAL", {
+            "asset": "BTC/USDT", "direction": "LONG", "entry_zone": c["entry_zone"],
+            "stop_loss": c["stop_loss"]["price"], "take_profit": None, "strategy_id": c["strategy_id"],
+            "strategy_version": c["strategy_version"], "rationale": "señal H4", "conflicting_signals": [],
+            "uncertainty_notes": "ninguna"})
+
+    class _NoExp:
+        def eligible_state(self, eid): return None
+
+    ra_orch = AIOrchestrator(AIProviderAdapter(RoutingClient(risk_analyst=RISK_ANALYST_BODY),
+                                               sleep=lambda s: None), messages)
+    tr = Transport()
+    clock = _Clock()
+    rt_audit = RiskAuditStore(tmp / "audit.db")
+    rt = R.build_paper_runtime(
+        data_dir=tmp / "data", owner_id=OWNER, chat_id=OWNER, clock=clock, sources=Sources(),
+        transport=tr, audit_store=rt_audit, message_store=messages,
+        orchestrator=ra_orch, analysis_lookup=analysis_from_store(messages))
+    cyc_orch = AIOrchestrator(AIProviderAdapter(SynthClient(decision_synthesis=synth), sleep=lambda s: None), messages)
+    rt.production._cycle = DecisionCycle(RegimeEngine(), MLEngine(ModelRegistry(tmp / "ml.db", _NoExp())),
+                                         StrategyEngine(list(strategies)), cyc_orch, messages,
+                                         bars_per_timeframe=30, risk_states=rt.states)
+    rt.cycle_input = _market
+    rt.test_clock = clock
+    from swingpilot.paper.account import initialize_paper_account
+    initialize_paper_account(rt.exchange, Sources(), rt_audit, lambda: NOW)      # 3000 MXN / 20 = 150 USDT, auditado
+    return rt, tr
+
+
+def _owner_confirms(rt, tr):
+    tr.updates.append(_msg(OWNER, "/confirm_startup"))
+    rt.run_once()
+    assert not rt.states.safe_mode
+
+
+def test_ac_036_4_full_cycle_entry_protection_exit_through_runner(tmp_path):
+    """E1..E9 (estrategia de fixtures, no seleccionable) → solicitud → /approve del propietario → entrada →
+    stop (protección) → salida manual por Telegram → CLOSED, todo desde `run_once` del runner. El régimen
+    se propaga al ciclo siguiente (AC-036-2). SINTÉTICO: LLM, estrategia, ET-10, Telegram y velas falsos;
+    exchange y cuenta de Paper reales."""
+    import datetime
+    import unittest.mock as mock
+    from swingpilot.engines.strategy import StrategyEngine
+    rt, tr = _full(tmp_path, [_EntryStrategy()])
+    cb = lambda data, ref: {"callback_query": {"from": {"id": OWNER}, "data": data,       # noqa: E731
+                                               "message": {"message_id": ref, "chat": {"id": OWNER}}}}
+    try:
+        rt.start()
+        assert rt.production.last_regime_state is None
+        with mock.patch.object(StrategyEngine, "_et10", lambda self, approved: {
+                (s.strategy_id, s.version): {"result": "ELIGIBLE", "nature": None, "causes": {}} for s in approved}):
+            _owner_confirms(rt, tr)                          # el modo seguro solo lo levanta el propietario
+            rt.run_once()
+        assert rt.production.last_regime_state is not None   # régimen del ciclo guardado para el siguiente
+        rt.cycle_input = None
+        (op,) = rt.service.store.in_states(("AWAITING_AUTH",))
+        ref = rt.service.store.get(op)["record"]["auth_request"]["authorization_reference"]
+        tr.updates.append(cb(f"A:{op}", ref))                # aprobación humana por la ruta real del bot
+        rt.run_once()
+        assert rt.service.store.get(op)["state"] == "POSITION_OPEN"       # entrada simulada + stop colocado
+        assert rt.exchange.balances().btc_locked > 0                      # el stop retiene el BTC
+        tr.updates.append(_msg(OWNER, f"/exit {op}"))
+        rt.run_once()
+        tr.updates.append(cb(f"X:{op}", str(len(tr.sent))))
+        for _ in range(3):
+            rt.test_clock.now += datetime.timedelta(minutes=3)
+            rt.run_once()
+        assert rt.service.store.get(op)["state"] == "CLOSED" and not rt.degraded
+        assert rt.exchange.balances().btc_locked == 0
+    finally:
+        rt.close()
+
+
+def test_ac_036_4_operation_without_approved_strategy_yields_no_approved_strategy(tmp_path):
+    from swingpilot.engines.strategy import select_strategies
+    rt, tr = _full(tmp_path, select_strategies("PAPER", []))
+    try:
+        rt.start()
+        _owner_confirms(rt, tr)
+        rep = rt.production._cycle.run(_market(), mode="PAPER")
+        assert rep.outcome != "PROPOSAL_EMITTED"
+        assert "NO_APPROVED_STRATEGY" in json.dumps(rep.__dict__, default=str)
+    finally:
+        rt.close()

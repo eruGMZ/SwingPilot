@@ -169,7 +169,8 @@ class PaperRuntime:
             return
         market_input = self.cycle_input()
         if market_input is not None:
-            self.production.run_cycle(market_input)
+            # el estado de régimen del ciclo anterior se propaga al siguiente (AC-036-2)
+            self.production.run_cycle(market_input, regime_state=self.production.last_regime_state)
 
     def _execute_authorized(self) -> None:
         """Operaciones AUTHORIZED → motor de entrada (única ruta de envío; la puerta lo re-verifica)."""
@@ -215,6 +216,9 @@ def build_paper_runtime(*, data_dir: str | Path, owner_id: str, chat_id: str, cl
     """`sources`: PublicMarketSources (o doble): MarketPort + `closed_candles` + `fx_usdt_mxn_at`.
     `transport`: transporte de Telegram (falso/inyectable). El candado se toma primero y se libera
     si la construcción falla. Sin decision_cycle el ciclo de decisión no corre (estrategia sin fixture)."""
+    if decision_cycle is not None:                   # operación: ninguna estrategia de fixtures (AC-036-4)
+        from swingpilot.engines.strategy import select_strategies
+        select_strategies("PAPER", decision_cycle.strategy.strategies)
     data = Path(data_dir)
     lock = ProcessLock(data / "swingpilot.process.lock")      # ProcessLockHeld si hay otro proceso
     opened = []

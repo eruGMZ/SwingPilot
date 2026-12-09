@@ -84,6 +84,28 @@ class OpenPosition:
     current_stop: float
 
 
+class FixtureStrategyForbidden(RuntimeError):
+    """Estrategia de fixtures no seleccionable en ningún modo de ejecución (FEAT-036 AC-036-4)."""
+
+
+_RUN_MODES = ("RESEARCH", "PAPER", "LIVE")
+
+
+def select_strategies(run_mode: str, strategies) -> list:
+    """Guarda de modo, análoga a `select_account_provider`: en RESEARCH, PAPER y LIVE se rechaza toda
+    estrategia que se declare de fixtures (`is_fixture` verdadero). Sin estrategias admitidas el motor
+    responde NO_APPROVED_STRATEGY (Fail-Closed). Las pruebas construyen su `StrategyEngine` a mano;
+    ninguna ruta de operación lo hace sin pasar por aquí."""
+    if run_mode not in _RUN_MODES:
+        raise ValueError(f"modo de ejecución desconocido: {run_mode!r}")
+    chosen = list(strategies or [])
+    for s in chosen:
+        if getattr(s, "is_fixture", False):
+            raise FixtureStrategyForbidden(
+                f"estrategia de fixtures no seleccionable en modo {run_mode}: {getattr(s, 'strategy_id', '?')}")
+    return chosen
+
+
 class StrategyDefinition(Protocol):
     strategy_id: str
     version: str
