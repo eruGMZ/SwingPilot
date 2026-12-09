@@ -1,9 +1,9 @@
 # session-handoff.md — SwingPilot Harness
 
-## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: planificación aceptada (DEC-053); falta redactar el plan y aprobarlo
+## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: plan rev. 2 redactado (DEC-053/054); falta aprobación del propietario
 
-**Hecho:** DEC-053 (solo planificación; sin red, sin bot real, sin implementación); `gate_status.json` v0.4.0 con G4 IMPL-1..5.
-**Siguiente acción:** el Lead redacta `harness/plans/WP-9a_plan.md` (mapa de costuras desde el código con «Haiku explorer») y presenta al propietario las decisiones técnicas con opciones y recomendación; aprobación del plan antes de implementar. Cada uso de red o de bot real requiere DEC propia.
+**Hecho:** DEC-053 (planificación) y DEC-054 (D1/D2/D4); `harness/plans/WP-9a_plan.md` rev. 2 redactado (FEAT-037..042); sin red, bot real ni implementación.
+**Siguiente acción:** el propietario aprueba el plan (esto activa la DEC de red pública de solo lectura de D1). Luego brief a «Sonnet implementer» para FEAT-037 (CLI Paper + `--evidence-config`), después 038 y 039. D3 (frecuencia USDTMXN) se decide con la medición.
 **Ciclo:** briefs terminan con «responde por SendMessage a Lead»; suite con `.venv/bin/python -m pytest`; sin push.
 
 ---

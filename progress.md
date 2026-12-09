@@ -2561,3 +2561,13 @@ Condiciones del propietario:
 **Resultado:** sin implementación, red ni bot real. Siguiente: mapa de costuras (Haiku), plan `WP-9a_plan.md` y decisiones técnicas al propietario.
 
 **Archivos:** `docs/decisions/DEC-053_aceptacion-de-planificacion-wp-9a.md`, `harness/gates/gate_status.json`, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | WP-9a | Plan rev. 2 y decisiones D1/D2/D4 | COMPLETADO (plan pendiente de aprobación)
+
+**Actividad:** mapa de costuras (Haiku, solo lectura), redacción de `WP-9a_plan.md` y respuestas del propietario registradas en DEC-054.
+
+**Resultado:** FEAT-037..042 propuestas; red pública de solo lectura se autoriza al aprobar el plan; FEAT-039 con Laptop A y compatibilidad Laptop B; bot real reservado a G7.
+
+**Archivos:** `harness/plans/WP-9a_plan.md`, `docs/decisions/DEC-054_decisiones-de-planificacion-wp-9a.md`, `session-handoff.md`, `progress.md`.
