@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.49.0",
+    "version": "1.50.0",
     "phase": "FASE 2",
     "status": "WP-9a_EN_CURSO",
-    "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad). v1.42.0 (DEC-048, 2026-12-09): FEAT-034 DONE tras QA independiente y una ronda de corrección; obligaciones para FEAT-035/036. v1.43.0 (DEC-050, 2026-12-09): FEAT-035 DONE tras QA independiente (NO CONFORME), corrección y re-verificación focalizada CONFORME; obligaciones diferidas a FEAT-036/IMPL-6. v1.44.0 (DEC-051, 2026-12-09): FEAT-036 DONE tras QA independiente y correcciones; IMPL-5 pendiente de QA de cierre y G4. v1.45.0 (DEC-052, 2026-12-09): IMPL-5 CERRADA; G4 IMPL-1..5 PASS CON OBSERVACIONES; obligaciones de Paper operable reasignadas de IMPL-6 a WP-9a. v1.46.0 (DEC-055, 2026-12-09): plan WP-9a aprobado; FEAT-037..042 registradas con status PENDING; red pública de solo lectura autorizada para FEAT-040..042. v1.47.0 (DEC-056, 2026-12-09): FEAT-037 DONE tras QA independiente y una ronda de corrección. v1.48.0 (DEC-057, 2026-12-09): FEAT-038 DONE tras QA independiente (GAP-1), una ronda de corrección y re-verificación focalizada. v1.49.0 (DEC-058, 2026-12-09): FEAT-039 DONE tras QA independiente y una ronda de corrección; despliegue en Laptop B diferido a antes de G7.",
+    "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad). v1.42.0 (DEC-048, 2026-12-09): FEAT-034 DONE tras QA independiente y una ronda de corrección; obligaciones para FEAT-035/036. v1.43.0 (DEC-050, 2026-12-09): FEAT-035 DONE tras QA independiente (NO CONFORME), corrección y re-verificación focalizada CONFORME; obligaciones diferidas a FEAT-036/IMPL-6. v1.44.0 (DEC-051, 2026-12-09): FEAT-036 DONE tras QA independiente y correcciones; IMPL-5 pendiente de QA de cierre y G4. v1.45.0 (DEC-052, 2026-12-09): IMPL-5 CERRADA; G4 IMPL-1..5 PASS CON OBSERVACIONES; obligaciones de Paper operable reasignadas de IMPL-6 a WP-9a. v1.46.0 (DEC-055, 2026-12-09): plan WP-9a aprobado; FEAT-037..042 registradas con status PENDING; red pública de solo lectura autorizada para FEAT-040..042. v1.47.0 (DEC-056, 2026-12-09): FEAT-037 DONE tras QA independiente y una ronda de corrección. v1.48.0 (DEC-057, 2026-12-09): FEAT-038 DONE tras QA independiente (GAP-1), una ronda de corrección y re-verificación focalizada. v1.49.0 (DEC-058, 2026-12-09): FEAT-039 DONE tras QA independiente y una ronda de corrección; despliegue en Laptop B diferido a antes de G7. v1.50.0 (DEC-059, 2026-12-09): FEAT-040 DONE (herramienta, sin red) tras QA independiente, re-verificación y dos rondas de corrección; la corrida real con red pública queda pendiente (AC-040-2/3).",
     "last_updated": "2026-12-09",
     "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia. v1.27.5 (DEC-035 anexo, 2026-12-03): conciliaciones QAC-02..06 de la QA consolidada de cierre; ningún status cambia. v1.27.6 (DEC-036, 2026-12-03): evidencia de AC-022-6 (libro, QA, corrida real FEAT022-R1 USD 0.033); ningún status cambia. v1.28.0 (DEC-037, 2026-12-03): IMPL-3 CERRADA; FEAT-017..022 IN_PROGRESS → DONE; G4 PASS con alcance IMPL-1..3; correcciones O-G4-1/2/4. v1.29.0 (DEC-038, 2026-12-03): IMPL-4 (FEAT-023..028) registrada con status PENDING; plan aprobado e inicio autorizado; FEAT-002 y FEAT-010 DONE por conciliación (cubiertos por FEAT-020/FEAT022-R1). v1.30.0 (2026-12-03): FEAT-023 y FEAT-025 DONE tras QA independiente y corrección de G1/O1/O2/O3. v1.31.0 (2026-12-03): FEAT-024 DONE tras QA independiente y correcciones; DEC-039 (liberación de DATA_UNAVAILABLE y EXCHANGE_DESYNC). v1.32.0 (2026-12-03): FEAT-026 DONE tras QA independiente en dos rondas; DEC-040; CONF-013 OPEN. v1.33.0 (2026-12-03): FEAT-027 DONE tras QA independiente; DEC-041. v1.34.0 (2026-12-08): FEAT-028 DONE tras QA independiente y re-verificación focalizada; FEAT-023..028 DONE; pendientes QA de cierre de IMPL-4, G4 y aprobación del propietario. v1.34.1 (2026-12-08): QA de cierre de IMPL-4 CONFORME CON OBSERVACIONES; GAP-CODE-1 cerrado; G4 IMPL-1..4 PASS CON OBSERVACIONES según el revisor; aprobación del propietario PENDIENTE; ningún status cambia. v1.35.0 (DEC-042, 2026-12-08): IMPL-4 CERRADA; FEAT-006/011/012 DONE-PARTIAL → DONE; FEAT-007 sigue DONE-PARTIAL; G4 PASS CON OBSERVACIONES con alcance IMPL-1..4."
   },
@@ -3992,18 +3992,35 @@
       ],
       "test_cases": [],
       "implementation_paths": [
-        "src/swingpilot/market_data/",
-        "scripts/"
+        "src/swingpilot/market_data/fx_frequency.py",
+        "scripts/fx_frequency.py"
       ],
       "test_paths": [
         "tests/unit/test_fx_frequency.py"
       ],
-      "status": "PENDING",
-      "evidence": null,
+      "status": "DONE",
+      "evidence": {
+        "command": ".venv/bin/python -m pytest -q -p no:cacheprovider",
+        "result": "2963 passed, 6 skipped (ejecutado por el Lead; 1 omitida = prueba de red real, desactivada por defecto)",
+        "date": "2026-12-09",
+        "classification": "SINTÉTICO: transporte y reloj simulados; la medición real aún no se ha ejecutado",
+        "notes": "tests/security sin modificar; ninguna petición de red hasta ahora."
+      },
       "authorization": "DEC-055 (2026-12-09): plan WP-9a aprobado. red pública de solo lectura (RED-PÚBLICA-SOLO-LECTURA) solo tras implementar y revisar; sin credenciales, LLM real, bot real, Binance privado, órdenes reales ni push",
-      "notes": "",
-      "qa_reviews": [],
-      "obligations": []
+      "notes": "Reglas: DEC-059. La corrida real es un paso posterior (DEC-055).",
+      "qa_reviews": [
+        {
+          "reviewer": "Opus decision manager",
+          "date": "2026-12-09",
+          "verdict": "Ronda 1: CONFORME CON OBS (I1–I3); re-verificación: 2 GAP-CODE (lista de endpoints, obsolescencia de la ruta fiscal) corregidos en una segunda ronda y verificados por el Lead (guarda leída, suite completa)",
+          "report": "mensajes de QA a Lead; DEC-059"
+        }
+      ],
+      "obligations": [
+        "Corrida real de 30 min con --allow-network (DEC-055) y registro de su informe; si algún límite se incumple: decisión D3 del propietario",
+        "Posible mejora: lectura histórica de velas de varias horas para huecos sin sesgo de muestreo",
+        "OBS: el CLI sale con 1 sin informe si falla antes de tener datos parciales (solo imprime el tipo de excepción)"
+      ]
     },
     {
       "id": "FEAT-041",

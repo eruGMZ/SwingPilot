@@ -1,9 +1,9 @@
 # session-handoff.md — SwingPilot Harness
 
-## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: FEAT-037/038/039 DONE; siguiente FEAT-040
+## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: FEAT-037..040 DONE; siguiente la corrida real de la medición de USDTMXN
 
-**Hecho:** FEAT-037, 038 y 039 DONE (2896 passed, 5 skipped); DEC-056/057/058; `feature_list.json` v1.49.0.
-**Siguiente acción:** FEAT-040 (herramienta de medición de frecuencia de USDTMXN: implementar y revisar SIN red; después la corrida real con fuentes públicas de solo lectura, autorizada por DEC-055 y reportada con evidencia). Si la frecuencia incumple los 5 min → D3, decisión del propietario (opciones: ampliar el máximo, cambiar de fuente, bloquear entradas). Luego FEAT-041 y FEAT-042. **Antes de G7:** desplegar y validar en Laptop B (obligaciones de FEAT-039).
+**Hecho:** FEAT-037..040 DONE (2963 passed, 6 skipped); DEC-056..059; `feature_list.json` v1.50.0. FEAT-040 es solo la herramienta: ninguna petición de red real hasta ahora.
+**Siguiente acción:** (1) corrida real de la medición de USDTMXN (DEC-055, solo lectura pública): `.venv/bin/python scripts/fx_frequency.py --allow-network --out-dir <dir> --samples 120 --duration-s 1800 --poll-s 15 --max-requests 800` (≈480 GET, ≈30 min); si algún límite se incumple → D3 al propietario. (2) FEAT-041 (corrida de humo Paper con fuentes públicas) y FEAT-042 (re-ejecución de SINTÉTICO + matriz TC-RM). (3) QA de cierre de WP-9a, reconciliar G4, luego G5, G6, G7. **Antes de G7:** despliegue y validación en Laptop B (obligaciones de FEAT-039).
 **Ciclo:** briefs terminan con «responde por SendMessage a Lead»; suite con `.venv/bin/python -m pytest`; sin push.
 
 ---

@@ -2611,3 +2611,13 @@ Condiciones del propietario:
 **Resultado:** 2896 passed, 5 skipped. Unidad de usuario, vigilante del latido y documentación; la CLI rechaza identificadores no enteros. Probado solo en Laptop A con procesos simulados; despliegue y validación en Laptop B antes de G7. DEC-058.
 
 **Archivos:** `docs/decisions/DEC-058_feat-039-supervision-externa.md`, `feature_list.json` v1.49.0, `deploy/`, `scripts/heartbeat_watch.py`, `docs/operacion/supervision-externa.md`, pruebas, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | WP-9a | FEAT-040 Medición de frecuencia de USDTMXN (herramienta) | DONE
+
+**Actividad:** implementación (Sonnet), QA independiente (Opus: I1–I3), re-verificación focalizada (2 GAP-CODE), dos rondas de corrección, suite y revisión de la guarda por el Lead.
+
+**Resultado:** 2963 passed, 6 skipped. Dos rutas medidas por separado, huecos no atribuidos a la fuente, lista de endpoints impuesta en el transporte. Sin red hasta ahora; la corrida real queda pendiente (DEC-055). DEC-059.
+
+**Archivos:** `docs/decisions/DEC-059_feat-040-medicion-de-frecuencia-usdtmxn.md`, `feature_list.json` v1.50.0, `src/swingpilot/market_data/fx_frequency.py`, `scripts/fx_frequency.py`, `tests/unit/test_fx_frequency.py`, `session-handoff.md`, `progress.md`.
