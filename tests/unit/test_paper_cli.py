@@ -80,6 +80,20 @@ def test_ac_037_3_invalid_args_exit_nonzero_without_starting_runtime(env, bad, c
     assert calls["supervise"] == 0 and calls["runtime"] == [] and calls["sources"] == 0
 
 
+@pytest.mark.parametrize("opt", ["--owner-id", "--chat-id"])
+@pytest.mark.parametrize("val", ["", " ", "1.5", "1e3", "abc", "CAMBIAR_OWNER_ID", "CAMBIAR_CHAT_ID", "- 1", "--1", "12 "])
+def test_non_integer_ids_exit_2_without_building(env, opt, val, capsys):
+    run, calls, *_ = env
+    assert run([opt, val]) == C.EXIT_ARGS == 2
+    assert calls["supervise"] == 0 and calls["runtime"] == [] and calls["sources"] == 0
+    assert val.strip() == "" or val not in capsys.readouterr().err
+
+
+def test_negative_chat_id_is_accepted(env):
+    run, calls, *_ = env
+    assert run(["--chat-id", "-1001234567890"]) == 0 and calls["supervise"] == 1
+
+
 def test_ac_037_3_missing_required_arg_exit_nonzero(env):
     _, calls, base, _ = env
     assert C.main(base[:-2]) == C.EXIT_ARGS and calls["supervise"] == 0

@@ -2601,3 +2601,13 @@ Condiciones del propietario:
 **Resultado:** 2846 passed, 5 skipped. Validez por fecha de los comandos del propietario, poison pill con opción C, offset durable. DEC-057; OBS-1..3 como obligaciones.
 
 **Archivos:** `docs/decisions/DEC-057_feat-038-intake-de-telegram.md`, `feature_list.json` v1.48.0, código y pruebas de FEAT-038, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | WP-9a | FEAT-039 Supervisión externa compatible con Laptop B | DONE
+
+**Actividad:** implementación (Sonnet), QA independiente (Opus: CONFORME, sin GAP-CODE; GAP-DOC-1 y dos puntos de decisión), una ronda de corrección y suite del Lead.
+
+**Resultado:** 2896 passed, 5 skipped. Unidad de usuario, vigilante del latido y documentación; la CLI rechaza identificadores no enteros. Probado solo en Laptop A con procesos simulados; despliegue y validación en Laptop B antes de G7. DEC-058.
+
+**Archivos:** `docs/decisions/DEC-058_feat-039-supervision-externa.md`, `feature_list.json` v1.49.0, `deploy/`, `scripts/heartbeat_watch.py`, `docs/operacion/supervision-externa.md`, pruebas, `session-handoff.md`, `progress.md`.

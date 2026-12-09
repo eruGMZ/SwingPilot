@@ -1,9 +1,9 @@
 # session-handoff.md — SwingPilot Harness
 
-## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: FEAT-037/038 DONE; siguiente FEAT-039
+## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: FEAT-037/038/039 DONE; siguiente FEAT-040
 
-**Hecho:** FEAT-037 y FEAT-038 DONE (2846 passed, 5 skipped); DEC-056/057; `feature_list.json` v1.48.0.
-**Siguiente acción:** FEAT-039 (supervisión externa compatible con Laptop B: unidad de servicio de usuario + vigilante del latido; Laptop A para pruebas; umbral de latido > intervalo + 10 s + 20 s + trabajo según DEC-057): brief a «Sonnet implementer» → QA Opus → corrección → suite → commit. Después FEAT-040..042 (red pública de solo lectura autorizada, DEC-055). D3 con la medición.
+**Hecho:** FEAT-037, 038 y 039 DONE (2896 passed, 5 skipped); DEC-056/057/058; `feature_list.json` v1.49.0.
+**Siguiente acción:** FEAT-040 (herramienta de medición de frecuencia de USDTMXN: implementar y revisar SIN red; después la corrida real con fuentes públicas de solo lectura, autorizada por DEC-055 y reportada con evidencia). Si la frecuencia incumple los 5 min → D3, decisión del propietario (opciones: ampliar el máximo, cambiar de fuente, bloquear entradas). Luego FEAT-041 y FEAT-042. **Antes de G7:** desplegar y validar en Laptop B (obligaciones de FEAT-039).
 **Ciclo:** briefs terminan con «responde por SendMessage a Lead»; suite con `.venv/bin/python -m pytest`; sin push.
 
 ---

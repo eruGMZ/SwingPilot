@@ -11,6 +11,7 @@ import argparse
 import json
 import logging
 import math
+import re
 import sys
 import threading
 from datetime import datetime, timezone
@@ -73,6 +74,11 @@ def _real_sources():
     return PublicMarketSources()
 
 
+def _is_int_id(value: str) -> bool:
+    """Entero decimal ASCII con signo opcional; rechaza vacío, espacios, decimales y marcadores."""
+    return re.fullmatch(r"-?[0-9]+", value) is not None
+
+
 def main(argv: list[str] | None = None, *, transport_builder: Callable[[Path, Path], object] = _real_transport,
          sources_builder: Callable[[], object] = _real_sources, supervisor: Callable | None = None,
          clock: Callable[[], datetime] | None = None, stop: threading.Event | None = None,
@@ -88,7 +94,8 @@ def main(argv: list[str] | None = None, *, transport_builder: Callable[[Path, Pa
     data_dir, env_file = Path(args.data_dir), Path(args.env_file)
     problems = [n for n, ok in (("--data-dir absoluto y existente", data_dir.is_absolute() and data_dir.is_dir()),
                                 ("--env-file absoluto y existente", env_file.is_absolute() and env_file.is_file()),
-                                ("--owner-id/--chat-id no vacíos", bool(args.owner_id.strip() and args.chat_id.strip())),
+                                ("--owner-id/--chat-id enteros (el chat puede ser negativo)",
+                                 _is_int_id(args.owner_id) and _is_int_id(args.chat_id)),
                                 ("--interval finito y > 0", math.isfinite(args.interval) and args.interval > 0),
                                 ("--evidence-config absoluto",
                                  args.evidence_config is None or Path(args.evidence_config).is_absolute())) if not ok]

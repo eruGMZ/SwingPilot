@@ -1,0 +1,68 @@
+# Supervisión externa de Paper (FEAT-039, WP-9a)
+
+Estado: **implementado y probado solo en Laptop A (simulado)**. El despliegue y la validación en Laptop B
+(Linux Mint XFCE) quedan **diferidos a antes de G7** (DEC-044 Q64=B, DEC-054 D2). No se ha accedido a Laptop B.
+
+## Requisitos
+- Linux con systemd ≥ 245 (probado el análisis en 259 / Ubuntu 26.04; Mint 21/22 trae ≥ 249) y sesión de usuario
+  `systemd --user`. **No requiere entorno gráfico**; para que corra sin sesión abierta: `loginctl enable-linger $USER`.
+- Python ≥ 3.12 con el entorno virtual del proyecto (`.venv`); en Laptop A, 3.14. El vigilante usa solo `python3` estándar.
+- Sin dependencias nuevas. Sin permisos de administrador (todo es de usuario).
+
+## Ubicaciones (sustituir `SwingPilot` si el repositorio está en otra ruta)
+| Elemento | Ruta |
+|---|---|
+| Unidades | `deploy/systemd/user/` → copiar a `~/.config/systemd/user/` |
+| Directorio de datos (modo 0700) | `~/.local/share/swingpilot/paper/` (candado, estados, `heartbeat.json`, `telegram_offset`) |
+| Archivo de secretos (modo **0600**) | `~/.config/swingpilot/paper.env` (contiene el token; nunca en la unidad ni en el repositorio) |
+| Vigilante | `scripts/heartbeat_watch.py` |
+
+El archivo `telegram_offset` lo escribe el transporte dentro del directorio de datos; no se edita a mano.
+La unidad solo lleva la **ruta** del env-file (`--env-file`), nunca el token.
+
+## Instalación
+```
+install -d -m 0700 ~/.local/share/swingpilot/paper ~/.config/swingpilot
+install -m 0600 /dev/null ~/.config/swingpilot/paper.env   # luego añadir el token según el formato del transporte
+install -d ~/.config/systemd/user
+cp deploy/systemd/user/swingpilot-* ~/.config/systemd/user/
+# Editar la COPIA en sitio (no drop-in: los marcadores están dentro de ExecStart): sustituir
+# CAMBIAR_OWNER_ID / CAMBIAR_CHAT_ID por enteros (el chat puede ser negativo); el CLI sale con 2 si no lo son.
+$EDITOR ~/.config/systemd/user/swingpilot-paper.service
+systemctl --user daemon-reload
+systemctl --user enable --now swingpilot-paper.service swingpilot-heartbeat-watch.timer
+```
+Deshabilitar: `systemctl --user disable --now swingpilot-paper.service swingpilot-heartbeat-watch.timer`.
+Estado: `systemctl --user status swingpilot-paper`, `journalctl --user -u swingpilot-paper`.
+(Estos comandos NO se ejecutaron en Laptop A; se ejecutarán en el despliegue previo a G7.)
+
+## Política de reinicio
+- `Restart=on-failure`, `RestartSec=30`, `StartLimitBurst=5` en 600 s: tras 5 arranques fallidos la unidad queda *failed*.
+- `RestartPreventExitStatus=2 3`: el CLI sale con 2 (argumentos) o 3 (configuración insuficiente, candado retenido
+  `ProcessLockHeld` o reinicios internos de `supervise` agotados); reintentar no lo arregla. Queda caído y el vigilante alerta.
+- Una sola instancia: el candado `flock` (`execution/lock.py`) sigue siendo el único guardián de escritura; la unidad
+  nunca lanza dos procesos a la vez y un segundo arranque manual falla con `ProcessLockHeld` (salida 3, sin reintento).
+- Cada reinicio pasa por la reconciliación de arranque existente. **No hay automatización de `confirm_startup`**: tras un
+  reinicio el modo seguro lo confirma el propietario.
+- `SIGTERM` (parada de systemd) detiene el proceso sin escribir el latido `STOPPED`; el latido simplemente envejece.
+
+## Vigilante del latido
+`heartbeat_watch.py --heartbeat RUTA [--interval 30] [--stale-after 120]`. Salidas: 0 vivo, 1 vencido, 2 uso inválido.
+Lo ejecuta `swingpilot-heartbeat-watch.timer` cada 60 s; un código 1 deja el servicio *failed* (visible con
+`systemctl --user --failed` y en el journal). Cualquier otro canal de aviso se añade después, fuera de este alcance.
+- **Umbral por defecto: 120 s.** Peor caso razonable de un latido a otro: `--interval` 30 s + sondeo Telegram 10 s +
+  HTTP 20 s = 60 s, y el umbral debe **superar estrictamente** esa suma (el vigilante se **niega**, salida 2, si
+  `--stale-after` ≤ interval + 10 + 20), más el trabajo del ciclo (fuentes públicas, conciliación). Por defecto 120 s.
+  Si se cambia `--interval` en la unidad, cambiarlo también en el vigilante y subir el umbral proporcionalmente.
+- **Solo vivacidad (D2, decidido):** DEGRADED y SAFE_MODE cuentan como vivo; el estado lo informa Telegram. Cualquier
+  parada, incluido un SIGTERM limpio sin latido STOPPED, alerta tras el umbral salvo que también se pare el timer.
+  Candidato antes de G7: «DEGRADED durante N chequeos → alerta».
+- **A verificar en Laptop B (antes de G7):** `systemd ≥ 245` y el comportamiento de unidad y timer
+  (`OnUnitInactiveSec` tras un oneshot fallido, límite de arranques); no verificado con `systemd-analyze`.
+- **Fail-Closed:** ausente, ilegible, demasiado grande, JSON inválido, campos faltantes o de tipo erróneo, `NaN`/`Infinity`,
+  fecha futura (> 5 s), estado `STOPPED` o edad > umbral cuentan como VENCIDO.
+- No imprime el contenido del archivo ni secretos: solo ruta, edad, estado e iteración ya validados.
+
+## Pruebas (Laptop A, simuladas)
+`tests/unit/test_supervision.py`: análisis del texto de las unidades y el vigilante contra latidos falsos en directorios
+temporales. No se arranca systemd, ni bot, ni red.

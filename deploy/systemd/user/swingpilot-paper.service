@@ -1,0 +1,32 @@
+# SwingPilot Paper — unidad systemd de USUARIO (FEAT-039). Sin dependencia de entorno gráfico.
+# Ver docs/operacion/supervision-externa.md. Tras copiarla a ~/.config/systemd/user/, EDITAR LA COPIA
+# EN SITIO y reemplazar los marcadores CAMBIAR_* (enteros) antes de habilitar; no usar drop-in. NO contiene el token:
+# solo la ruta del archivo de secretos (0600) que el CLI lee con --env-file.
+[Unit]
+Description=SwingPilot Paper (proceso continuo, run_mode PAPER)
+# Límite de arranques: 5 en 10 min; superado, systemd deja la unidad en «failed» (el vigilante alerta).
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=%h/SwingPilot
+ExecStart=%h/SwingPilot/.venv/bin/python -m swingpilot paper run \
+  --data-dir %h/.local/share/swingpilot/paper \
+  --owner-id CAMBIAR_OWNER_ID --chat-id CAMBIAR_CHAT_ID \
+  --env-file %h/.config/swingpilot/paper.env \
+  --interval 30
+# Reinicio solo ante fallo. Cada arranque pasa por la reconciliación de arranque existente; el modo
+# seguro NO se levanta solo (lo confirma el propietario). El candado de proceso (flock) sigue siendo el
+# único guardián: con Type=simple y un solo ExecStart nunca hay dos instancias de esta unidad.
+Restart=on-failure
+RestartSec=30
+# Códigos del CLI: 2 = argumentos inválidos, 3 = configuración insuficiente, candado retenido
+# (ProcessLockHeld) o reinicios internos agotados. Reintentar no los arregla: no se reinicia.
+RestartPreventExitStatus=2 3
+TimeoutStopSec=30
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target

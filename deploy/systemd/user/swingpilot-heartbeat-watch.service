@@ -1,0 +1,10 @@
+# Vigilante del latido (FEAT-039): oneshot; sale distinto de cero si el latido está vencido.
+# Un fallo queda visible en `systemctl --user --failed` y en el journal.
+[Unit]
+Description=SwingPilot Paper — vigilante del latido
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/SwingPilot/scripts/heartbeat_watch.py \
+  --heartbeat %h/.local/share/swingpilot/paper/heartbeat.json \
+  --interval 30 --stale-after 120
