@@ -1,5 +1,12 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: planificación aceptada (DEC-053); falta redactar el plan y aprobarlo
+
+**Hecho:** DEC-053 (solo planificación; sin red, sin bot real, sin implementación); `gate_status.json` v0.4.0 con G4 IMPL-1..5.
+**Siguiente acción:** el Lead redacta `harness/plans/WP-9a_plan.md` (mapa de costuras desde el código con «Haiku explorer») y presenta al propietario las decisiones técnicas con opciones y recomendación; aprobación del plan antes de implementar. Cada uso de red o de bot real requiere DEC propia.
+**Ciclo:** briefs terminan con «responde por SendMessage a Lead»; suite con `.venv/bin/python -m pytest`; sin push.
+
+---
 ## PUNTO DE REANUDACIÓN (2026-12-09) — IMPL-5 CERRADA (DEC-052); siguiente: WP-9a «Paper operable», luego G5, G6, G7
 
 **Hecho:** IMPL-5 cerrada; G4 IMPL-1..5 PASS CON OBSERVACIONES; endurecimiento OBS-1/2/3 en código (2788 passed, 5 skipped); `feature_list.json` v1.45.0.

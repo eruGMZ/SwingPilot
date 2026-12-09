@@ -2551,3 +2551,13 @@ Condiciones del propietario:
 **Resultado:** 2788 passed, 5 skipped. IMPL-5 CERRADA; G4 IMPL-1..5 PASS CON OBSERVACIONES. Sin push.
 
 **Archivos:** `src/swingpilot/engines/paper_runner.py`, `src/swingpilot/execution/recovery.py`, `src/swingpilot/telegram/bot.py`, `tests/`, `harness/verification/IMPL-5_QA_cierre.md`, `docs/decisions/DEC-052_cierre-de-impl-5-y-wp-9a.md`.
+
+---
+
+## 2026-12-09 | WP-9a | Aceptación de planificación y reconciliación de G4 | COMPLETADO
+
+**Actividad:** el propietario acepta solo la planificación de WP-9a (DEC-053). Se reconcilia `gate_status.json` (G4 con alcance IMPL-1..5, DEC-052).
+
+**Resultado:** sin implementación, red ni bot real. Siguiente: mapa de costuras (Haiku), plan `WP-9a_plan.md` y decisiones técnicas al propietario.
+
+**Archivos:** `docs/decisions/DEC-053_aceptacion-de-planificacion-wp-9a.md`, `harness/gates/gate_status.json`, `session-handoff.md`, `progress.md`.
