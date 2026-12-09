@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -79,6 +80,9 @@ class TelegramBot:
         # FEAT-034: `/exit` pide confirmación; solo en memoria (un reinicio las invalida: Fail-Closed).
         self._exit_engine = exit_engine
         self._exit_pending: dict[str, tuple[str, object]] = {}    # message_id → (operation_id, emitida)
+        # FEAT-038: las órdenes de riesgo del propietario deben ser posteriores al arranque de este bot y recientes.
+        self._started = int(self._svc._clock().timestamp())
+        self._stale_notified: set[str] = set()
         Path(outbox_path).parent.mkdir(parents=True, exist_ok=True)
         self._db = sqlite3.connect(str(outbox_path))
         with self._db:
@@ -174,6 +178,9 @@ class TelegramBot:
                 return self._confirm_exit(op_id, ref)
             return self._button(sender, op_id, kind, ref)
         cmd, *args = (str(msg.get("text", "")).split() or [""])
+        if (cmd in RISK_COMMANDS and not args or cmd == "/loss_step" and len(args) == 1) and not self._fresh(msg):
+            return self._stale(cmd, msg)
+        self._stale_notified.discard(cmd)
         if cmd == "/revoke" and len(args) == 1:
             return self._revoke(sender, args[0])
         if cmd == "/exit" and len(args) == 1:
@@ -185,6 +192,25 @@ class TelegramBot:
             return self._call_risk("/loss_step", f"paso {args[0]} de LOSS_STREAK_LOCK",
                                    lambda: self._states.record_loss_streak_step(args[0], sender))
         return self._none("comando no reconocido")
+
+    def _fresh(self, msg: dict) -> bool:
+        """`message.date` entero (no bool), no anterior al arranque, dentro de AUTH_VALIDITY y sin futuro (>60 s)."""
+        date = msg.get("date")
+        if type(date) is not int:
+            return False
+        now = self._svc._clock().timestamp()
+        return date >= self._started and now - date <= AUTH_VALIDITY.total_seconds() and date - now <= 60
+
+    def _stale(self, cmd: str, msg: dict) -> dict:
+        """Orden de riesgo reenviada, antigua o sin fecha válida: sin efecto, evento de auditoría y un aviso por orden."""
+        date = msg.get("date")
+        self._svc.record_rejected_command(cmd, "STALE_OWNER_COMMAND", {
+            "command": cmd, "message_date": date if type(date) is int else None,
+            "bot_started": self._started})
+        if cmd not in self._stale_notified:
+            self._stale_notified.add(cmd)
+            self._send("comando anterior al arranque/bloqueo ignorado; reenvíalo")
+        return self._none("comando anterior al arranque o fuera de vigencia: ignorado")
 
     @staticmethod
     def _describe(cq, msg) -> tuple[str | None, str]:

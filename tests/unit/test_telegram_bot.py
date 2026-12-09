@@ -90,8 +90,12 @@ def button(sender, op_id, ref, kind="A", chat=OWNER):
                                "message": {"message_id": ref, "chat": {"id": chat}}}}
 
 
-def text(sender, t, chat=OWNER):
-    return {"message": {"from": {"id": sender}, "chat": {"id": chat}, "text": t}}
+def text(sender, t, chat=OWNER, date=...):
+    date = int(NOW.timestamp()) if date is ... else date          # FEAT-038: las órdenes de riesgo exigen fecha vigente
+    m = {"from": {"id": sender}, "chat": {"id": chat}, "text": t}
+    if date is not None:
+        m["date"] = date
+    return {"message": m}
 
 
 @pytest.fixture
@@ -359,7 +363,7 @@ def test_outbox_survives_send_failure_and_restart(env):
     assert env.bot.expire_and_notify() == [oid]                                 # aviso REQ-G-039
     budget_warning_notifier(env.messages, env.bot)("2026-12", 4.2)             # copia AI_BUDGET_WARNING
     env.force_cause("MANUAL_REVIEW")
-    env.bot.handle_update(text(OWNER, "/release_manual_review"))               # resultado de acción
+    env.bot.handle_update(text(OWNER, "/release_manual_review", date=int(env.clock.now.timestamp())))   # resultado de acción
     assert len(env.bot.pending_outbox()) == 3
     env.bot.close()
     env.tg.fail = False
@@ -451,3 +455,54 @@ def test_obs3_record_without_authorization_id_fails_closed(tmp_path):
     env.store.get = lambda _oid, _g=env.store.get, _r=rec: dict(_g(_oid), record=_r)
     res = env.bot.request_authorization(oid)
     assert res["state"] == "INVALIDATED" and all(not m["buttons"] for m in env.tg.sent)
+
+
+# ------------------------------------------------------------- FEAT-038 GAP-1: órdenes de riesgo repetidas o antiguas
+STALE_REPLY = "comando anterior al arranque/bloqueo ignorado; reenvíalo"
+
+
+def test_gap1_fresh_command_works_and_stale_cases_rejected(env):
+    env.restart_states()
+    now = int(env.clock.now.timestamp())
+    assert env.states.safe_mode
+    cases = {"antes del arranque": now - 5, "pasada la vigencia": now - 31 * 60, "sin fecha": None,
+             "no entero": "123", "bool": True, "float": float(now), "futuro": now + 3600}
+    for label, d in cases.items():
+        msg = text(OWNER, "/confirm_startup", date=d)
+        if d is not None:
+            msg["message"]["date"] = d
+        assert env.bot.handle_update(msg)["effect"] == "none", label
+        assert env.states.safe_mode, label
+    assert env.tg.texts().count(STALE_REPLY) == 1                     # un aviso por orden, sin spam
+    assert env.bot.handle_update(text(OWNER, "/confirm_startup")) == {"effect": "/confirm_startup"}
+    assert not env.states.safe_mode
+
+
+def test_gap1_replayed_confirm_startup_after_restart_and_backlog(env):
+    old = int(env.clock.now.timestamp())
+    env.clock.now = NOW + timedelta(minutes=5)
+    bot = env.new_bot()                                                # reinicio del bot en NOW+5
+    env.restart_states()
+    assert env.states.safe_mode
+    assert bot.handle_update(text(OWNER, "/confirm_startup", date=old))["effect"] == "none"   # eco previo al arranque
+    for cmd in ("/release_drawdown", "/release_manual_review", "/confirm_desync", "/loss_step 1"):
+        assert bot.handle_update(text(OWNER, cmd, date=old))["effect"] == "none"              # backlog de primera ejecución
+    assert env.states.safe_mode
+    assert bot.handle_update(text(OWNER, "/confirm_startup", date=int(env.clock.now.timestamp())))["effect"] == "/confirm_startup"
+
+
+def test_gap1_stale_command_is_audited_without_state_change(env):
+    env.restart_states()
+    before, n = env.states.states(), env.audit.count()
+    env.bot.handle_update(text(OWNER, "/confirm_startup", date=0))
+    assert env.states.states() == before and env.audit.count() == n + 1
+    ev = env.audit.by_correlation("telegram-intake")[-1]
+    assert ev["reason"] == "STALE_OWNER_COMMAND" and ev["inputs"]["command"] == "/confirm_startup"
+
+
+def test_gap1_revoke_and_buttons_do_not_need_date(env):
+    oid, ref = env.awaiting()
+    r = env.bot.handle_update(text(OWNER, f"/revoke {oid}", date=None))
+    assert r.get("reason") != "comando anterior al arranque o fuera de vigencia: ignorado"
+    oid2, ref2 = env.awaiting(proposal())
+    assert env.bot.handle_update(button(OWNER, oid2, ref2, "R"))["effect"] != "none"

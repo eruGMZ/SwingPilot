@@ -2591,3 +2591,13 @@ Condiciones del propietario:
 **Resultado:** 2816 passed, 5 skipped (ejecutado por el Lead). Fábrica del transporte real dentro de `telegram/transport.py` sin tocar guardias; `decisions_dir` obligatorio; la CLI no decide ni entra (sin decision_cycle). DEC-056.
 
 **Archivos:** `docs/decisions/DEC-056_feat-037-cli-paper.md`, `feature_list.json` v1.47.0, código y pruebas de FEAT-037, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | WP-9a | FEAT-038 Intake de Telegram por long polling | DONE
+
+**Actividad:** implementación (Sonnet), QA independiente (Opus: GAP-1, comandos de liberación repetidos o antiguos), una ronda de corrección, re-verificación focalizada CONFORME y suite del Lead.
+
+**Resultado:** 2846 passed, 5 skipped. Validez por fecha de los comandos del propietario, poison pill con opción C, offset durable. DEC-057; OBS-1..3 como obligaciones.
+
+**Archivos:** `docs/decisions/DEC-057_feat-038-intake-de-telegram.md`, `feature_list.json` v1.48.0, código y pruebas de FEAT-038, `session-handoff.md`, `progress.md`.

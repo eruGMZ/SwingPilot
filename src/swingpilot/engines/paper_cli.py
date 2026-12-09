@@ -60,10 +60,10 @@ def load_evidence_provider(path: str | None):
         return None
 
 
-def _real_transport(secrets_file: Path):
+def _real_transport(secrets_file: Path, offset_path: Path | None = None):
     from swingpilot.telegram.transport import TransportConfigError, build_transport_from_file
     try:
-        return build_transport_from_file(secrets_file)
+        return build_transport_from_file(secrets_file, offset_path=offset_path)
     except TransportConfigError as exc:
         raise CliConfigError(str(exc)) from None
 
@@ -73,7 +73,7 @@ def _real_sources():
     return PublicMarketSources()
 
 
-def main(argv: list[str] | None = None, *, transport_builder: Callable[[Path], object] = _real_transport,
+def main(argv: list[str] | None = None, *, transport_builder: Callable[[Path, Path], object] = _real_transport,
          sources_builder: Callable[[], object] = _real_sources, supervisor: Callable | None = None,
          clock: Callable[[], datetime] | None = None, stop: threading.Event | None = None,
          decision_cycle=None) -> int:
@@ -96,7 +96,7 @@ def main(argv: list[str] | None = None, *, transport_builder: Callable[[Path], o
         print("configuración insuficiente: " + "; ".join(problems), file=sys.stderr)
         return EXIT_ARGS
     try:
-        transport = transport_builder(env_file)
+        transport = transport_builder(env_file, data_dir / "telegram_offset")
     except CliConfigError as exc:
         print(f"configuración insuficiente: {exc}", file=sys.stderr)
         return EXIT_CONFIG

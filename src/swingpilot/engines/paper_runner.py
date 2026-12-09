@@ -41,6 +41,7 @@ from swingpilot.telegram.bot import TelegramBot, _accepts_authorization_id, anal
 
 _log = logging.getLogger(__name__)
 PUBLIC_HOSTS = frozenset({"data-api.binance.vision"})
+MAX_UPDATE_FAILURES = 3
 
 
 # ---------------------------------------------------------------- guarda de proceso (AC-036-5)
@@ -119,6 +120,8 @@ class PaperRuntime:
     degraded: bool = False
     started: bool = False
     _rejected: set = field(default_factory=set)
+    _failures: dict = field(default_factory=dict)     # update_id → fallos de tratamiento (en memoria)
+    _step_alerts: set = field(default_factory=set)    # pasos con un fallo ya avisado
 
     def start(self) -> dict:
         """Reconciliación de arranque; el modo seguro NO se levanta aquí (lo confirma el propietario)."""
@@ -197,17 +200,41 @@ class PaperRuntime:
         if self.update_source is None:
             return
         for update in self.update_source() or []:
-            self.bot.handle_update(update)
+            uid = update.get("update_id") if isinstance(update, dict) else None
+            try:
+                self.bot.handle_update(update)
+            except Exception as exc:
+                if type(uid) is not int:
+                    raise
+                n = self._failures[uid] = self._failures.get(uid, 0) + 1
+                if n < MAX_UPDATE_FAILURES:
+                    raise                    # el iterador no avanza: el offset no pasa de esta actualización (se reentrega)
+                # 3.er fallo: se confirma SIN acción (el iterador sigue y el resto del lote fluye)
+                del self._failures[uid]
+                _log.error("actualización %d descartada tras %d fallos (%s)", uid, n, type(exc).__name__)
+                with contextlib.suppress(Exception):
+                    self.service.record_rejected_command("UPDATE_DISCARDED", "UPDATE_FAILED_REPEATEDLY",
+                                                         {"update_id": uid, "failures": n})
+                with contextlib.suppress(Exception):
+                    self.bot.notify_owner(f"actualización {uid} descartada tras {n} fallos; reenvía el comando")
+            else:
+                self._failures.pop(uid, None)
 
     def _step(self, fn: Callable[[], object]) -> object:
+        key = (getattr(fn, "__name__", ""), getattr(getattr(fn, "__code__", None), "co_firstlineno", 0))
         try:
-            return fn()
+            result = fn()
         except Exception as exc:                 # INV-012: el bucle sigue; el fallo es visible
             self.degraded = True
             _log.error("paso del ciclo fallido (%s)", type(exc).__name__)
-            with contextlib.suppress(Exception):
-                self.bot.notify_owner(f"Ciclo Paper: paso fallido ({type(exc).__name__}); se reintenta.")
+            alert = (key, type(exc).__name__)
+            if alert not in self._step_alerts:   # un solo aviso por causa mientras se repita
+                self._step_alerts.add(alert)
+                with contextlib.suppress(Exception):
+                    self.bot.notify_owner(f"Ciclo Paper: paso fallido ({type(exc).__name__}); se reintenta.")
             return None
+        self._step_alerts = {a for a in self._step_alerts if a[0] != key}
+        return result
 
     def _state(self) -> str:
         if self.degraded:
@@ -270,6 +297,8 @@ def build_paper_runtime(*, data_dir: str | Path, owner_id: str, chat_id: str, cl
                           outbox_path=data / "telegram_outbox.db", analysis_lookup=analysis_lookup,
                           exit_engine=exits)
         notify.bind(bot)
+        if hasattr(transport, "set_alert"):
+            transport.set_alert(bot.notify_owner)      # FEAT-038: fallo al persistir el offset → un aviso
         recovery = RecoveryEngine(service=service, exchange=exchange, entry_engine=entry,
                                   protection=protection, exits=exits, candles=sources, notify=notify)
         service.wire_bot(bot)

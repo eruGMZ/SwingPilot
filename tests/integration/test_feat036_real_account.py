@@ -213,7 +213,7 @@ def _cb(data, ref):
 
 
 def _msg(text):
-    return {"message": {"from": {"id": OWNER}, "chat": {"id": OWNER}, "text": text}}
+    return {"message": {"from": {"id": OWNER}, "chat": {"id": OWNER}, "text": text, "date": int(T0.timestamp())}}
 
 
 class Real:

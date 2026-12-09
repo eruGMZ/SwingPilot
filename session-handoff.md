@@ -1,9 +1,9 @@
 # session-handoff.md — SwingPilot Harness
 
-## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: FEAT-037 DONE; siguiente FEAT-038
+## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: FEAT-037/038 DONE; siguiente FEAT-039
 
-**Hecho:** FEAT-037 DONE (2816 passed, 5 skipped); DEC-056; `feature_list.json` v1.47.0. La CLI no decide ni entra (sin decision_cycle).
-**Siguiente acción:** FEAT-038 (`get_updates` por long polling en `telegram/transport.py`, offset persistido, probado con servidor HTTP local falso): brief a «Sonnet implementer» (sesión nueva) → QA Opus → corrección → suite → commit. Luego FEAT-039. FEAT-040..042 ya cuentan con la autorización de red pública de solo lectura (DEC-055). D3 con la medición.
+**Hecho:** FEAT-037 y FEAT-038 DONE (2846 passed, 5 skipped); DEC-056/057; `feature_list.json` v1.48.0.
+**Siguiente acción:** FEAT-039 (supervisión externa compatible con Laptop B: unidad de servicio de usuario + vigilante del latido; Laptop A para pruebas; umbral de latido > intervalo + 10 s + 20 s + trabajo según DEC-057): brief a «Sonnet implementer» → QA Opus → corrección → suite → commit. Después FEAT-040..042 (red pública de solo lectura autorizada, DEC-055). D3 con la medición.
 **Ciclo:** briefs terminan con «responde por SendMessage a Lead»; suite con `.venv/bin/python -m pytest`; sin push.
 
 ---

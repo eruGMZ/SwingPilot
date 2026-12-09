@@ -88,6 +88,15 @@ class OperationService:
         """Punto de acceso público para registrar intentos de autorización no autorizados (O2 FEAT-028)."""
         self._check_owner(op_id, owner_id, action)
 
+    def record_rejected_command(self, action: str, reason: str, inputs: dict) -> None:
+        """Evento de auditoría de una orden de Telegram rechazada sin cambio de estado (FEAT-038)."""
+        self._audit.append(make_event(
+            event_type="HUMAN_AUTHORIZATION", correlation_id="telegram-intake", causation_id=None,
+            timestamp_utc=_iso(self._clock()), inputs=inputs, formula="intake de Telegram (FEAT-038)",
+            result={"effect": "none", "action": action}, state_before=self.risk_states.states(),
+            state_after=self.risk_states.states(), account_source=None, operation_id=None,
+            decision="REJECTED", reason=reason, actor="AUTHORIZATION_BACKEND"))
+
     # ------------------------------------------------------------ transiciones
     def _transition(self, op_id: str, to_state: str, reason: str, update: dict | None = None,
                     *, restart: bool = False) -> dict:

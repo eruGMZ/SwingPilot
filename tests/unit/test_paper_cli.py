@@ -102,7 +102,7 @@ def test_ac_037_3_token_in_process_env_refused(env, monkeypatch):
 def test_ac_037_3_token_never_in_output_or_logs(env, capsys, caplog, monkeypatch):
     run, calls, *_ = env
     import swingpilot.telegram.transport as T
-    monkeypatch.setattr(T, "build_transport_from_file", lambda p: "TRANSPORTE")   # el real no se construye
+    monkeypatch.setattr(T, "build_transport_from_file", lambda p, offset_path=None: "TRANSPORTE")   # el real no se construye
     caplog.set_level("DEBUG")
     assert run(transport_builder=C._real_transport) == 0
     out = capsys.readouterr()
@@ -208,6 +208,13 @@ def test_obs7_sources_builder_failure_is_handled_without_traceback(env, capsys):
         raise RuntimeError(f"fuga {TOKEN}")
     assert C.main(["paper", "run", "--data-dir", str(env[3] / "data"), "--owner-id", "1", "--chat-id", "1",
                    "--env-file", str(env[3] / ".env")], supervisor=lambda *a, **k: 0, sources_builder=boom,
-                  transport_builder=lambda p: "T") == C.EXIT_CONFIG
+                  transport_builder=lambda p, o: "T") == C.EXIT_CONFIG
     err = capsys.readouterr().err
     assert "RuntimeError" in err and TOKEN not in err and "Traceback" not in err and calls["runtime"] == []
+
+
+def test_cli_passes_offset_path_to_transport_builder(env):
+    run, calls, *_ = env
+    seen = []
+    run(transport_builder=lambda p, o: seen.append((p, o)) or "T")
+    assert len(seen) == 1 and seen[0][1].name == "telegram_offset" and seen[0][1].parent.name == "data"

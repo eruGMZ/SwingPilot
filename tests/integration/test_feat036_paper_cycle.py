@@ -195,7 +195,7 @@ def test_ac_036_5_paper_and_execution_packages_stay_network_free():
 
 
 def _msg(sender, text):
-    return {"message": {"from": {"id": sender}, "chat": {"id": sender}, "text": text}}
+    return {"message": {"from": {"id": sender}, "chat": {"id": sender}, "text": text, "date": int(NOW.timestamp())}}
 
 
 def test_update_intake_owner_confirm_startup_releases_safe_mode(tmp_path):
