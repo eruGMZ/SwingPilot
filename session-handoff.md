@@ -1,9 +1,9 @@
 # session-handoff.md — SwingPilot Harness
 
-## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: plan rev. 2 redactado (DEC-053/054); falta aprobación del propietario
+## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: plan aprobado (DEC-055); FEAT-037 en curso
 
-**Hecho:** DEC-053 (planificación) y DEC-054 (D1/D2/D4); `harness/plans/WP-9a_plan.md` rev. 2 redactado (FEAT-037..042); sin red, bot real ni implementación.
-**Siguiente acción:** el propietario aprueba el plan (esto activa la DEC de red pública de solo lectura de D1). Luego brief a «Sonnet implementer» para FEAT-037 (CLI Paper + `--evidence-config`), después 038 y 039. D3 (frecuencia USDTMXN) se decide con la medición.
+**Hecho:** plan WP-9a APROBADO (DEC-055; red pública de solo lectura autorizada solo para FEAT-040..042); FEAT-037..042 PENDING en `feature_list.json` v1.46.0.
+**Siguiente acción:** FEAT-037 (CLI Paper + `--evidence-config` + `recovery._finish`): «Sonnet implementer» → QA «Opus decision manager» → una ronda de corrección → suite del Lead → commit. Luego 038 y 039. D3 con la medición.
 **Ciclo:** briefs terminan con «responde por SendMessage a Lead»; suite con `.venv/bin/python -m pytest`; sin push.
 
 ---

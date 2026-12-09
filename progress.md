@@ -2571,3 +2571,13 @@ Condiciones del propietario:
 **Resultado:** FEAT-037..042 propuestas; red pública de solo lectura se autoriza al aprobar el plan; FEAT-039 con Laptop A y compatibilidad Laptop B; bot real reservado a G7.
 
 **Archivos:** `harness/plans/WP-9a_plan.md`, `docs/decisions/DEC-054_decisiones-de-planificacion-wp-9a.md`, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | WP-9a | Plan aprobado; FEAT-037..042 registradas | COMPLETADO
+
+**Actividad:** el propietario aprueba el plan (DEC-055); se registran FEAT-037..042 (PENDING) y se corrige el punto 3 del plan (la CLI no recibe `authorization_id`).
+
+**Resultado:** red pública de solo lectura autorizada solo para FEAT-040..042; bot real reservado a G7. Inicia FEAT-037.
+
+**Archivos:** `docs/decisions/DEC-055_aprobacion-del-plan-wp-9a-y-red-publica.md`, `feature_list.json` v1.46.0, `harness/plans/WP-9a_plan.md`, `session-handoff.md`, `progress.md`.

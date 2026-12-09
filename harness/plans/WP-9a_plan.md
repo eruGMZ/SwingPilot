@@ -1,6 +1,6 @@
 # WP-9a «Paper operable» — Plan
 
-**Estado:** BORRADOR rev. 2 (pendiente de aprobación del propietario). Redacción autorizada por DEC-053; respuestas D1/D2/D4 en DEC-054 (2026-12-09).
+**Estado:** APROBADO rev. 2 e inicio autorizado (DEC-055, 2026-12-09). Redacción autorizada por DEC-053; respuestas D1/D2/D4 en DEC-054 (2026-12-09).
 **No autoriza:** implementación, red, bot real de Telegram, Binance privado, órdenes reales ni Live.
 **Fuente:** DEC-038 Q51/Q54, DEC-044 Q64=B, DEC-045, DEC-051, DEC-052; obligaciones «WP-9a» de `feature_list.json`; mapa de costuras del explorador (2026-12-09).
 **Criterio de salida:** Paper operable de extremo a extremo con un proceso continuo, entrada real de Telegram, configuración del EvidenceProvider, frecuencia de USDTMXN medida y corrida de humo con fuentes públicas reales; pruebas SINTÉTICO dependientes re-ejecutadas o re-clasificadas honestamente. Después: G5, G6, G7.
@@ -21,7 +21,7 @@
 
 1. **Intake de Telegram por long polling (`getUpdates`)**, sin puerto entrante ni webhook. El `offset` se persiste tras procesar; el backend sigue verificando propietario, estado y vigencia (Telegram nunca es autoridad); el token no aparece en logs, eventos, repr ni trazas.
 2. **Configuración del EvidenceProvider** por archivo JSON cuya ruta se pasa con `--evidence-config`; rutas absolutas validadas por la dataclass existente; archivo ausente, ilegible o inválido → `None` → ET-10 INDETERMINABLE (Fail-Closed). Sin variables de entorno ni valores por defecto.
-3. **CLI Paper** (`python -m swingpilot paper run`): exige `run_mode=PAPER`, `audit_store` y `authorization_id`; sin `--evidence-config` arranca y falla cerrado en ET-10; no existe subcomando que seleccione fixtures ni Live.
+3. **CLI Paper** (`python -m swingpilot paper run`): exige `run_mode=PAPER` y `audit_store` (el `authorization_id` es por aprobación de riesgo, no un argumento de la CLI); sin `--evidence-config` arranca y falla cerrado en ET-10; no existe subcomando que seleccione fixtures ni Live.
 4. **La frecuencia de USDTMXN se mide antes de fijar parámetros**; el resultado se registra como dato y no cambia el máximo de 5 min sin decisión del propietario (ver D3).
 5. **Clasificación honesta:** una prueba pasa a COMPLETO solo si ninguna fuente se sustituye; las que sigan usando dobles se mantienen SINTÉTICO con la razón y la autorización que falta.
 6. Revisar `contextlib.suppress` en `recovery._finish` (nota del handoff): si la activación de EXCHANGE_DESYNC falla, debe quedar causa de bloqueo explícita.

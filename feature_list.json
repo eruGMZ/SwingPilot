@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.45.0",
+    "version": "1.46.0",
     "phase": "FASE 2",
-    "status": "IMPL-5_EN_CURSO",
-    "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad). v1.42.0 (DEC-048, 2026-12-09): FEAT-034 DONE tras QA independiente y una ronda de corrección; obligaciones para FEAT-035/036. v1.43.0 (DEC-050, 2026-12-09): FEAT-035 DONE tras QA independiente (NO CONFORME), corrección y re-verificación focalizada CONFORME; obligaciones diferidas a FEAT-036/IMPL-6. v1.44.0 (DEC-051, 2026-12-09): FEAT-036 DONE tras QA independiente y correcciones; IMPL-5 pendiente de QA de cierre y G4. v1.45.0 (DEC-052, 2026-12-09): IMPL-5 CERRADA; G4 IMPL-1..5 PASS CON OBSERVACIONES; obligaciones de Paper operable reasignadas de IMPL-6 a WP-9a.",
+    "status": "WP-9a_EN_CURSO",
+    "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad). v1.42.0 (DEC-048, 2026-12-09): FEAT-034 DONE tras QA independiente y una ronda de corrección; obligaciones para FEAT-035/036. v1.43.0 (DEC-050, 2026-12-09): FEAT-035 DONE tras QA independiente (NO CONFORME), corrección y re-verificación focalizada CONFORME; obligaciones diferidas a FEAT-036/IMPL-6. v1.44.0 (DEC-051, 2026-12-09): FEAT-036 DONE tras QA independiente y correcciones; IMPL-5 pendiente de QA de cierre y G4. v1.45.0 (DEC-052, 2026-12-09): IMPL-5 CERRADA; G4 IMPL-1..5 PASS CON OBSERVACIONES; obligaciones de Paper operable reasignadas de IMPL-6 a WP-9a. v1.46.0 (DEC-055, 2026-12-09): plan WP-9a aprobado; FEAT-037..042 registradas con status PENDING; red pública de solo lectura autorizada para FEAT-040..042.",
     "last_updated": "2026-12-09",
     "note": "Solo se registran funcionalidades derivadas del contrato aprobado. Las fases IMPL-3..IMPL-6 se registran al iniciarlas. READY_FOR_REVIEW = criterios con implementación, prueba y evidencia; pasa a DONE tras revisión independiente (QA o propietario), porque ningún agente aprueba su propio trabajo (AGENTS.md). DONE-PARTIAL = criterios de IMPL-1 cumplidos con dependencias explícitas de fases posteriores (criterio del propietario, 2026-11-19); no bloquea la salida de IMPL-1. v1.26.0 (CR-026, DEC-027, contrato v1.14, 2026-11-28): FEAT-015 reabierta (DONE → IN_PROGRESS); AC-015-4 enmendado y AC-015-10 nuevo; TC-ML-031 nuevo; FEAT-016 conserva DONE; solo contractual. v1.27.0 (D4-CLOSE, 2026-11-29): FEAT-015 IN_PROGRESS → DONE (condiciones de restauración de CR-026 §J cumplidas; SNAP-0001 creada y verificada); D4 CERRADA; FEAT-016 conserva DONE; D5/D6 BLOQUEADAS. v1.27.1 (parche solo documental, 2026-11-30, autorizado por el propietario): corrige el texto obsoleto «BLOCKED» de FEAT-018/020/021/022 en metadata.description (sus campos status ya eran IN_PROGRESS); ningún status cambia. v1.27.2 (DEC-032, 2026-12-03): conciliación documental; se vacían blocked_by de FEAT-017 (AC-017-10) y FEAT-020 (AC-020-8, aceptado en DEC-031); evidencia de AC-020-8 registrada; ningún status cambia. v1.27.3 (DEC-033/034, 2026-12-03): evidencia de AC-017-10 (EXP-0002 congelado) y AC-017-11 (piloto ejecutado en Train, REJECTED); ningún status cambia. v1.27.4 (DEC-035, 2026-12-03): criterios de FEAT-017..022 aprobados como definitivos; conciliación de estados obsoletos de CR-023/024/025 con git (closure_reconciliation); recorte de FEAT-018 (UNCLASSIFIED); WF real no exigido; ningún status cambia. v1.27.5 (DEC-035 anexo, 2026-12-03): conciliaciones QAC-02..06 de la QA consolidada de cierre; ningún status cambia. v1.27.6 (DEC-036, 2026-12-03): evidencia de AC-022-6 (libro, QA, corrida real FEAT022-R1 USD 0.033); ningún status cambia. v1.28.0 (DEC-037, 2026-12-03): IMPL-3 CERRADA; FEAT-017..022 IN_PROGRESS → DONE; G4 PASS con alcance IMPL-1..3; correcciones O-G4-1/2/4. v1.29.0 (DEC-038, 2026-12-03): IMPL-4 (FEAT-023..028) registrada con status PENDING; plan aprobado e inicio autorizado; FEAT-002 y FEAT-010 DONE por conciliación (cubiertos por FEAT-020/FEAT022-R1). v1.30.0 (2026-12-03): FEAT-023 y FEAT-025 DONE tras QA independiente y corrección de G1/O1/O2/O3. v1.31.0 (2026-12-03): FEAT-024 DONE tras QA independiente y correcciones; DEC-039 (liberación de DATA_UNAVAILABLE y EXCHANGE_DESYNC). v1.32.0 (2026-12-03): FEAT-026 DONE tras QA independiente en dos rondas; DEC-040; CONF-013 OPEN. v1.33.0 (2026-12-03): FEAT-027 DONE tras QA independiente; DEC-041. v1.34.0 (2026-12-08): FEAT-028 DONE tras QA independiente y re-verificación focalizada; FEAT-023..028 DONE; pendientes QA de cierre de IMPL-4, G4 y aprobación del propietario. v1.34.1 (2026-12-08): QA de cierre de IMPL-4 CONFORME CON OBSERVACIONES; GAP-CODE-1 cerrado; G4 IMPL-1..4 PASS CON OBSERVACIONES según el revisor; aprobación del propietario PENDIENTE; ningún status cambia. v1.35.0 (DEC-042, 2026-12-08): IMPL-4 CERRADA; FEAT-006/011/012 DONE-PARTIAL → DONE; FEAT-007 sigue DONE-PARTIAL; G4 PASS CON OBSERVACIONES con alcance IMPL-1..4."
   },
@@ -3789,6 +3789,227 @@
         "WP-9a (previo a G5): CLI real, transporte real de Telegram con intake, supervisión externa y Laptop B, origen de configuración del EvidenceProvider, medición de USDTMXN, corrida de humo con fuentes públicas reales y re-ejecución de SINTÉTICO que dependan de ellas",
         "IMPL-6 (Binance privado/Live): _rejected persistente y visibilidad del exchange real"
       ]
+    },
+    {
+      "id": "FEAT-037",
+      "title": "CLI Paper y configuración del EvidenceProvider",
+      "implementation_phase": "WP-9a Paper operable (DEC-052)",
+      "requirement_ids": [
+        "REQ-G-035",
+        "REQ-G-076",
+        "REQ-G-132",
+        "REQ-G-P18"
+      ],
+      "contract_sections": [
+        "DEC-044 Q58/Q64",
+        "DEC-051",
+        "DEC-052",
+        "DEC-055"
+      ],
+      "acceptance_criteria": [
+        "AC-037-1 CLI Paper (`python -m swingpilot paper run`) con run_mode PAPER fijo, `audit_store` obligatorio y reutilizando `build_paper_runtime` y `supervise`; ninguna opción selecciona Live, RESEARCH ni fixtures; `paper_runner.main()` ya no es un stub",
+        "AC-037-2 `--evidence-config` (JSON, rutas absolutas validadas por la dataclass existente); archivo ausente, ilegible o inválido → sin proveedor → ET-10 INDETERMINABLE (Fail-Closed); sin variables de entorno ni valores por defecto",
+        "AC-037-3 Argumentos inválidos o configuración insuficiente → salida no cero sin arrancar el runtime; el token nunca aparece en salida, logs, repr ni trazas; Paper no alcanza endpoints privados (la prueba de AC-036-5 sigue verde)",
+        "AC-037-4 `recovery._finish`: si falla la activación de EXCHANGE_DESYNC por arranque no limpio, queda causa de bloqueo explícita (Fail-Closed), con prueba (sin `contextlib.suppress` silencioso)",
+        "AC-037-5 Pruebas sin red; suite completa verde"
+      ],
+      "test_cases": [],
+      "implementation_paths": [
+        "src/swingpilot/engines/paper_runner.py",
+        "src/swingpilot/__main__.py",
+        "src/swingpilot/paper/",
+        "src/swingpilot/execution/recovery.py"
+      ],
+      "test_paths": [
+        "tests/unit/test_paper_cli.py",
+        "tests/unit/test_execution_recovery.py"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-055 (2026-12-09): plan WP-9a aprobado. sin red, LLM real, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
+      "notes": "",
+      "qa_reviews": [],
+      "obligations": []
+    },
+    {
+      "id": "FEAT-038",
+      "title": "Intake de Telegram por long polling",
+      "implementation_phase": "WP-9a Paper operable (DEC-052)",
+      "requirement_ids": [
+        "REQ-G-035",
+        "REQ-G-076",
+        "REQ-G-132",
+        "REQ-G-P18"
+      ],
+      "contract_sections": [
+        "DEC-044 Q58/Q64",
+        "DEC-051",
+        "DEC-052",
+        "DEC-055"
+      ],
+      "acceptance_criteria": [
+        "AC-038-1 `HttpTelegramTransport.get_updates` con `getUpdates` por long polling, offset persistido tras procesar y sin puerto entrante",
+        "AC-038-2 El backend sigue verificando propietario, estado y vigencia; token nunca en logs, eventos, repr ni trazas",
+        "AC-038-3 Errores de transporte o respuesta inválida → sin actualizaciones y sin acción (Fail-Closed); probado con servidor HTTP local falso",
+        "AC-038-4 Suite completa verde"
+      ],
+      "test_cases": [],
+      "implementation_paths": [
+        "src/swingpilot/telegram/transport.py"
+      ],
+      "test_paths": [
+        "tests/unit/test_telegram_intake.py"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-055 (2026-12-09): plan WP-9a aprobado. sin red, LLM real, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
+      "notes": "",
+      "qa_reviews": [],
+      "obligations": []
+    },
+    {
+      "id": "FEAT-039",
+      "title": "Supervisión externa compatible con Laptop B",
+      "implementation_phase": "WP-9a Paper operable (DEC-052)",
+      "requirement_ids": [
+        "REQ-G-035",
+        "REQ-G-076",
+        "REQ-G-132",
+        "REQ-G-P18"
+      ],
+      "contract_sections": [
+        "DEC-044 Q58/Q64",
+        "DEC-051",
+        "DEC-052",
+        "DEC-055"
+      ],
+      "acceptance_criteria": [
+        "AC-039-1 Unidad de servicio de usuario y script de vigilancia del latido (`heartbeat.json`) sin dependencias del entorno gráfico; compatible con Linux Mint XFCE",
+        "AC-039-2 Requisitos del sistema, versiones y permisos documentados",
+        "AC-039-3 Probado en Laptop A con proceso simulado; sin acceso a Laptop B; despliegue y validación en Laptop B diferidos a antes de G7 (DEC-044 Q64=B)",
+        "AC-039-4 Suite completa verde"
+      ],
+      "test_cases": [],
+      "implementation_paths": [
+        "scripts/",
+        "docs/"
+      ],
+      "test_paths": [
+        "tests/unit/test_supervision.py"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-055 (2026-12-09): plan WP-9a aprobado. sin red, LLM real, bot real de Telegram, Binance privado, órdenes reales, Live, dependencias nuevas ni push",
+      "notes": "",
+      "qa_reviews": [],
+      "obligations": []
+    },
+    {
+      "id": "FEAT-040",
+      "title": "Medición de frecuencia de USDTMXN",
+      "implementation_phase": "WP-9a Paper operable (DEC-052)",
+      "requirement_ids": [
+        "REQ-G-035",
+        "REQ-G-076",
+        "REQ-G-132",
+        "REQ-G-P18"
+      ],
+      "contract_sections": [
+        "DEC-044 Q58/Q64",
+        "DEC-051",
+        "DEC-052",
+        "DEC-055"
+      ],
+      "acceptance_criteria": [
+        "AC-040-1 Herramienta de solo lectura con informe versionado de la frecuencia real de la fuente de USDTMXN",
+        "AC-040-2 Implementación y pruebas sin red; ejecución real solo con fuentes públicas (DEC-055) tras revisión; resultado registrado como dato",
+        "AC-040-3 Si la frecuencia incumple los 5 min: CONTRATO SILENTE → decisión del propietario (D3); no se cambia el máximo"
+      ],
+      "test_cases": [],
+      "implementation_paths": [
+        "src/swingpilot/market_data/",
+        "scripts/"
+      ],
+      "test_paths": [
+        "tests/unit/test_fx_frequency.py"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-055 (2026-12-09): plan WP-9a aprobado. red pública de solo lectura (RED-PÚBLICA-SOLO-LECTURA) solo tras implementar y revisar; sin credenciales, LLM real, bot real, Binance privado, órdenes reales ni push",
+      "notes": "",
+      "qa_reviews": [],
+      "obligations": []
+    },
+    {
+      "id": "FEAT-041",
+      "title": "Corrida de humo con fuentes públicas reales",
+      "implementation_phase": "WP-9a Paper operable (DEC-052)",
+      "requirement_ids": [
+        "REQ-G-035",
+        "REQ-G-076",
+        "REQ-G-132",
+        "REQ-G-P18"
+      ],
+      "contract_sections": [
+        "DEC-044 Q58/Q64",
+        "DEC-051",
+        "DEC-052",
+        "DEC-055"
+      ],
+      "acceptance_criteria": [
+        "AC-041-1 Corrida Paper de humo (precio, FX y filtros reales públicos) con informe; sin credenciales ni órdenes reales",
+        "AC-041-2 Las pruebas de red son opt-in y se saltan por defecto"
+      ],
+      "test_cases": [],
+      "implementation_paths": [
+        "scripts/",
+        "tests/integration/"
+      ],
+      "test_paths": [
+        "tests/integration/"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-055 (2026-12-09): plan WP-9a aprobado. red pública de solo lectura; sin credenciales, LLM real, bot real, Binance privado, órdenes reales ni push",
+      "notes": "",
+      "qa_reviews": [],
+      "obligations": []
+    },
+    {
+      "id": "FEAT-042",
+      "title": "Re-ejecución de pruebas SINTÉTICO y matriz TC-RM",
+      "implementation_phase": "WP-9a Paper operable (DEC-052)",
+      "requirement_ids": [
+        "REQ-G-035",
+        "REQ-G-076",
+        "REQ-G-132",
+        "REQ-G-P18"
+      ],
+      "contract_sections": [
+        "DEC-044 Q58/Q64",
+        "DEC-051",
+        "DEC-052",
+        "DEC-055"
+      ],
+      "acceptance_criteria": [
+        "AC-042-1 Re-ejecución de test_risk_audit (TC-RM-01/08/10), test_execution_stops (TC-STOP-001..012), test_execution_exits (TC-STOP-010), test_execution_recovery, test_feat036_paper_cycle, test_feat036_real_account y test_feat028_cycle con fuentes públicas reales sin cambiar aserciones",
+        "AC-042-2 Clasificación honesta: COMPLETO solo sin sustituir ninguna fuente; Telegram con servidor HTTP local simulado (SINTÉTICO); sin LLM ni bot real",
+        "AC-042-3 Matriz TC-RM actualizada"
+      ],
+      "test_cases": [],
+      "implementation_paths": [
+        "tests/"
+      ],
+      "test_paths": [
+        "tests/integration/",
+        "tests/unit/"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-055 (2026-12-09): plan WP-9a aprobado. red pública de solo lectura; Telegram solo con servidor HTTP local simulado; sin credenciales, LLM real, bot real, Binance privado, órdenes reales ni push",
+      "notes": "",
+      "qa_reviews": [],
+      "obligations": []
     }
   ],
   "live_api_evidence": {
