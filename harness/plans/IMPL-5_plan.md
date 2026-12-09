@@ -87,3 +87,7 @@ SQLite (biblioteca estándar) para el exchange simulado y el Fiscal Ledger; audi
 - TC-STOP-009..011 (OCO / take-profit) son SINTÉTICO hasta IMPL-6.
 - Sin estrategia aprobada (Q58), la operación continua no genera órdenes: G7 liberaría infraestructura, no una estrategia validada.
 - Las pruebas con transporte falso y respuestas LLM fijas no demuestran el flujo con servicios reales.
+
+## Decisión adicional (2026-12-09)
+
+DEC-049: `EarlyCloseCandle` se trata como `DataUnavailable` (fail-closed, reintento, sin precios estimados). DEC-048: parámetros técnicos de FEAT-034.
