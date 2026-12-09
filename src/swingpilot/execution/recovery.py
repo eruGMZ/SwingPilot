@@ -16,7 +16,7 @@ from decimal import Decimal
 from typing import Callable
 
 from swingpilot.execution.exchange import OPEN_STATUSES
-from swingpilot.execution.protection import LIVE_STATES, PROTECTED
+from swingpilot.execution.protection import EXITED, LIVE_STATES, PROTECTED
 from swingpilot.risk.account import DataUnavailable
 
 _log = logging.getLogger(__name__)
@@ -60,7 +60,7 @@ class RecoveryEngine:
     def _protect(self, op_id: str) -> str:
         result = self._prot.ensure_protected(op_id)
         op = self._store.get(op_id)
-        if op is not None and op["state"] == "EXIT_PENDING":       # salida pendiente: reintentar el cierre
+        if result == EXITED and op is not None and op["state"] == "EXIT_PENDING":   # reintentar el cierre
             self._exits.on_exit_filled(op_id)
         return result
 
@@ -96,9 +96,9 @@ class RecoveryEngine:
             for c in candles:
                 self._exchange.process_candle(c)
             for op_id in ops:
-                self._safely(op_id, lambda o=op_id: self._prot.check_stop_not_executed(o, candles))
+                result = self._safely(op_id, lambda o=op_id: self._prot.check_stop_not_executed(o, candles))
                 op = self._store.get(op_id)
-                if op is not None and op["state"] == "EXIT_PENDING":
+                if result == EXITED and op is not None and op["state"] == "EXIT_PENDING":
                     self._exits.on_exit_filled(op_id)
             return candles
 
@@ -214,7 +214,12 @@ class RecoveryEngine:
                     f"{len(report['stops_verified'])}; fallos {len(report['failures'])}.")
 
     def _unprotected(self) -> bool:
-        return any(not self._has_covering_stop(o) for o in self._store.in_states(("ENTRY_FILLED", "POSITION_OPEN")))
+        """Cualquier fallo al verificar cuenta como desprotegido (Fail-Closed; DEC-050)."""
+        try:
+            return any(not self._has_covering_stop(o)
+                       for o in self._store.in_states(("ENTRY_FILLED", "POSITION_OPEN")))
+        except Exception:
+            return True
 
     def _record_success(self, phase: str) -> None:
         if "EXCHANGE_DESYNC" in self._states.states():

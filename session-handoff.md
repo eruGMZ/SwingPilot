@@ -1,5 +1,12 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — IMPL-5 EN CURSO; FEAT-029..035 DONE; FEAT-036 Parte A en código (commit), Parte B pendiente
+
+**Hecho:** FEAT-036 Parte A (AC-036-1, AC-036-5 y cableado: `execution/lock.py`, `engines/paper_runner.py`) con QA sin GAP-CODE; 2700 passed, 5 skipped. FEAT-036 NO está DONE.
+**Decisiones técnicas del Lead (registrar en la DEC de FEAT-036):** punto de entrada programático (`build_paper_runtime` + `supervise`), CLI real diferido a IMPL-6 (DEC-045 prohíbe el bot real); el runner dispara `execute_entry`; intake de actualizaciones de Telegram inyectable (transporte falso); el reinicio automático es en proceso (supervisor externo en IMPL-6); `startup_invalidate` duplicado inocuo.
+**Siguiente acción:** FEAT-036 Parte B (AC-036-2/3/4: Risk Analyst por authorization_id, EvidenceProvider, regime_state y causalidad, re-ejecución de SINTÉTICO TC-RM y FEAT-028 con cuenta y motor reales, guardia de estrategia fixture por run_mode, NO_APPROVED_STRATEGY en operación). Posible CONTRATO SILENTE (EvidenceProvider/binding no definidos): presentar opciones al propietario. Luego QA, DEC, DONE de FEAT-036, QA de cierre de IMPL-5, G4 (IMPL-1..5), G5-G7.
+
+---
 ## PUNTO DE REANUDACIÓN (2026-12-09) — IMPL-5 EN CURSO; FEAT-029..035 DONE; siguiente: FEAT-036
 
 **Base:** commit de FEAT-035 en `develop` (sin push; comprobar con `git log -1` y `git status -sb`).

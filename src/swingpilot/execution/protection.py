@@ -34,6 +34,7 @@ CLOSE_SUBMITTED = "CLOSE_SUBMITTED"
 EXITED = "EXITED"
 NOTHING = "NOTHING"
 IN_PROGRESS = "IN_PROGRESS"
+MANUAL_EXIT_PREFIX = "salida manual"      # motivo de la venta voluntaria pedida por el propietario
 
 _MINUTE = timedelta(minutes=1)
 
@@ -136,6 +137,10 @@ class ProtectionEngine:
 
     def adjust_stop(self, operation_id: str, requested_stop: Decimal) -> bool:
         """STOP_ADJUSTMENT_REQUESTED (B.6): solo sube. True si el stop nuevo quedó activo."""
+        with self._mutex:                 # DEC-050: serializado con toda acción de protección
+            return self._adjust_stop_locked(operation_id, requested_stop)
+
+    def _adjust_stop_locked(self, operation_id: str, requested_stop: Decimal) -> bool:
         op = self._store.get(operation_id)
         row = self._store.protection(operation_id)
         if operation_id in self._active:
@@ -189,6 +194,9 @@ class ProtectionEngine:
                 self._states.confirm_stop(operation_id, max(active))
             adopted = next(i for i, o in open_orders if o.order_type == "STOP_LOSS"
                            and o.quantity - o.filled_quantity == remaining and o.level_price == max(active))
+            # Defensiva; inalcanzable en el orden actual de operaciones (_close cancela el stop antes
+            # de añadir la intención MARKET). Se conserva: si el orden cambiara, la venta ya enviada
+            # se completa con el MISMO id (DEC-050).
             if op["state"] == "EXIT_PENDING" and self._sale_unresolved(operation_id):
                 return self._close(operation_id, entry_qty)    # venta ya enviada o incierta: se completa con el MISMO id
             self._cancel_extras(operation_id, adopted, open_orders, entry_qty, remaining)
@@ -277,7 +285,7 @@ class ProtectionEngine:
         if state in ("ENTRY_FILLED", "EXIT_PENDING"):
             exit_reason = self._store.last_transition_reason(operation_id, "EXIT_PENDING") or ""
             if self._to(operation_id, "POSITION_OPEN", reason) and state == "EXIT_PENDING" \
-                    and exit_reason.startswith("salida manual"):
+                    and exit_reason.startswith(MANUAL_EXIT_PREFIX):
                 self._warn(operation_id, f"la salida manual no se ejecutó ({exit_reason}); el stop sigue activo: "
                                          "repite la instrucción si aún la quieres")
         return PROTECTED

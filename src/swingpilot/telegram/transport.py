@@ -32,6 +32,11 @@ class TelegramTransport(Protocol):
     def disable_buttons(self, chat_id: str, message_id: str) -> None:
         """Retira los botones de un mensaje (solicitud vencida o ya resuelta)."""
 
+    def get_updates(self) -> list[dict]:
+        """Actualizaciones nuevas de la Bot API (el transporte lleva su propio offset). Opcional: el
+        runner solo hace sondeo si el transporte lo ofrece. `HttpTelegramTransport` aún no lo
+        implementa (red real; fuera de alcance hasta IMPL-6)."""
+
 
 class HttpTelegramTransport:
     """Cliente HTTP real de la Bot API. Sin dependencias nuevas. No se ejercita en pruebas."""

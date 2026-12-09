@@ -9,12 +9,12 @@ defecto. Proceso mutador único: candado exclusivo sobre `<almacén>.lock`.
 """
 from __future__ import annotations
 
-import fcntl
 import logging
 from datetime import datetime
 from decimal import ROUND_FLOOR, Decimal
 from typing import Callable
 
+from swingpilot.execution.lock import ProcessLock
 from swingpilot.execution.exchange import (OPEN_STATUSES, DuplicateClientOrderId, Exchange, Order,
                                            OrderRejected)
 from swingpilot.operations.gate import (PRICE_TOLERANCE, OrderIntent, VerdictInvalid,
@@ -67,7 +67,8 @@ class EntryEngine:
     def __init__(self, *, service, exchange: Exchange, market: MarketPort, account_provider,
                  on_entry_filled: Callable[[str, Decimal], None], notify: Callable[[str], None],
                  zone_tolerance: Decimal = PRICE_TOLERANCE,
-                 on_equity_changed: Callable[[], object] | None = None):
+                 on_equity_changed: Callable[[], object] | None = None,
+                 process_lock: ProcessLock | None = None):
         """`on_entry_filled(operation_id, cantidad_ejecutada)`: protección de la posición.
         `notify(texto)`: aviso al propietario. `zone_tolerance`: 0..0.5 % (DEC-046)."""
         if service.run_mode != "PAPER":
@@ -83,19 +84,19 @@ class EntryEngine:
             raise ValueError(f"tolerancia de zona no admitida: {zone_tolerance!r}")
         self._on_equity = on_equity_changed       # FEAT-034: equity tras cada entrada; opcional
         self._on_filled, self._notify, self._zone_tolerance = on_entry_filled, notify, zone_tolerance
-        self._lock = open(f"{self._store.path}.lock", "a")
-        try:
-            fcntl.flock(self._lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            self._lock.close()
-            raise RuntimeError("otro proceso mutador usa el almacén de operaciones")
+        # FEAT-036: el proceso aporta UN candado para todos sus escritores; sin él, uno propio.
+        self._owns_lock = process_lock is None
+        self._lock = process_lock if process_lock is not None else ProcessLock(f"{self._store.path}.lock")
+        self._closed_flag = self._lock.closed
         self._states.wire_cancel_pending_entries(self.cancel_pending_entries)
 
     def close(self) -> None:
-        if self._lock.closed:
+        if self._closed_flag:
             return
+        self._closed_flag = True
         self._states.wire_cancel_pending_entries(self._closed)
-        self._lock.close()
+        if self._owns_lock:
+            self._lock.close()
 
     @staticmethod
     def _closed() -> None:
@@ -105,7 +106,7 @@ class EntryEngine:
     def execute_entry(self, operation_id: str) -> dict:
         """AUTHORIZED → ENTRY_PENDING → ENTRY_FILLED | ENTRY_FAILED. Devuelve la operación.
         `EntryBlocked` / `GateRejected`: no se envió nada."""
-        if self._lock.closed:
+        if self._closed_flag or self._lock.closed:
             raise EntryBlocked("motor de ejecución cerrado")
         op = self._store.get(operation_id)
         if op is None or op["state"] != "AUTHORIZED":

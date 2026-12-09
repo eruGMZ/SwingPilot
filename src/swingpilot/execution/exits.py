@@ -14,7 +14,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Callable
 
-from swingpilot.execution.protection import CLOSE_SUBMITTED, EXITED
+from swingpilot.execution.protection import CLOSE_SUBMITTED, EXITED, MANUAL_EXIT_PREFIX
 from swingpilot.fiscal.ledger import FiscalLedger, LedgerError, UnsupportedFills, operation_time
 from swingpilot.risk.account import DataUnavailable
 
@@ -75,7 +75,7 @@ class ExitEngine:
         """Instrucción manual; quien llama (PARTE B) ya verificó propietario y confirmación."""
         if not isinstance(source, str) or not source.strip():
             raise ValueError("origen de la instrucción manual obligatorio")
-        return self._exit(operation_id, f"salida manual ({source})")
+        return self._exit(operation_id, f"{MANUAL_EXIT_PREFIX} ({source})")
 
     def evaluate_take_profit(self, operation_id: str) -> bool:
         """Take-profit configurado y alcanzado sin orden que lo ejecute en el exchange."""
