@@ -20,7 +20,8 @@ from swingpilot.risk.audit import make_event
 
 AUTH_VALIDITY = timedelta(minutes=30)        # REQ-G-039
 # Productor/consumidor según el catálogo §2 (api_contracts.md).
-_SOURCES = {"OPERATION_STATE_CHANGED": ("execution_engine", "audit"),
+_SOURCES = {"STARTUP_RECONCILIATION_COMPLETED": ("execution_engine", "audit"),
+            "OPERATION_STATE_CHANGED": ("execution_engine", "audit"),
             "AUTHORIZATION_INVALIDATED": ("execution_engine", "audit"),
             "AUTHORIZATION_EXPIRED": ("authorization_backend", "telegram_bot"),
             "UNAUTHORIZED_APPROVAL_ATTEMPT": ("telegram_bot", "audit"),
@@ -118,6 +119,15 @@ class OperationService:
     def transition(self, op_id: str, to_state: str, reason: str) -> dict:
         """Entrada genérica (p. ej. IMPL-5); valida contra la tabla de REQ-G-037."""
         return self._transition(op_id, to_state, reason)
+
+    def event_exists(self, op_id: str, mtype: str, client_order_id: str) -> bool:
+        """¿Consta ya un evento `mtype` de esa orden? (dedup de eventos faltantes tras una caída)"""
+        op = self.store.get(op_id)
+        cid = op["record"].get("proposal", {}).get("correlation_id") if op else None
+        if not cid:
+            return False
+        return any(m["message_type"] == mtype and m["payload"].get("client_order_id") == client_order_id
+                   for m in self._messages.get_chain(cid).messages)
 
     def _emit(self, mtype: str, rec: dict, payload: dict) -> None:
         p = rec.get("proposal", {})

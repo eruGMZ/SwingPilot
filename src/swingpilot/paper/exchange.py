@@ -351,6 +351,11 @@ class SimulatedExchange:
         return self.get_order(client_order_id)
 
     # ---------------------------------------------------------------- ejecución
+    def last_candle_open(self) -> datetime | None:
+        """Apertura de la última vela de 1 min procesada (marca durable), o None."""
+        row = self._db.execute("SELECT candle_open_utc FROM watermark WHERE id=1").fetchone()
+        return None if row is None else datetime.fromisoformat(row[0])
+
     def process_candle(self, candle: Candle) -> list[Fill]:
         """Evalúa stops y take-profits abiertos contra una vela de 1 min (propio del simulador).
 

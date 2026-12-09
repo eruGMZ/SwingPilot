@@ -11,6 +11,7 @@ ser idempotente. `ensure_protected` es la entrada idempotente para FEAT-035.
 from __future__ import annotations
 
 import logging
+import threading
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Callable, Sequence
@@ -59,6 +60,8 @@ class ProtectionEngine:
         self._svc, self._store, self._states = service, service.store, service.risk_states
         self._exchange, self._market = exchange, market
         self._notify, self._on_exit = notify, on_exit_filled
+        self._mutex = threading.RLock()       # serializa toda acción de protección entre hilos
+        self._rejected: set[str] = set()      # ids rechazados de forma definitiva (en este proceso)
         self._active: set[str] = set()
         self._dirty: set[str] = set()
 
@@ -86,6 +89,10 @@ class ProtectionEngine:
         return self._guarded(operation_id, lambda oid: self._second_layer(oid, candles))
 
     def _guarded(self, operation_id: str, first: Callable[[str], str]) -> str:
+        with self._mutex:
+            return self._guarded_locked(operation_id, first)
+
+    def _guarded_locked(self, operation_id: str, first: Callable[[str], str]) -> str:
         if operation_id in self._active:
             self._dirty.add(operation_id)
             return IN_PROGRESS
@@ -182,9 +189,11 @@ class ProtectionEngine:
                 self._states.confirm_stop(operation_id, max(active))
             adopted = next(i for i, o in open_orders if o.order_type == "STOP_LOSS"
                            and o.quantity - o.filled_quantity == remaining and o.level_price == max(active))
+            if op["state"] == "EXIT_PENDING" and self._sale_unresolved(operation_id):
+                return self._close(operation_id, entry_qty)    # venta ya enviada o incierta: se completa con el MISMO id
             self._cancel_extras(operation_id, adopted, open_orders, entry_qty, remaining)
-            if op["state"] == "ENTRY_FILLED":
-                self._to(operation_id, "POSITION_OPEN", "stop activo verificado")
+            self._recovered_stop_event(operation_id, adopted, remaining)
+            self._protected(operation_id, "stop activo verificado")
             return PROTECTED
         price = self._price()
         if price is None:
@@ -263,10 +272,28 @@ class ProtectionEngine:
         if self._position(operation_id, entry_qty)[0] != remaining:   # el sobrante llegó a ejecutar
             self._dirty.add(operation_id)
 
-    def _protected(self, operation_id: str) -> str:
-        if self._store.get(operation_id)["state"] in ("ENTRY_FILLED", "EXIT_PENDING"):
-            self._to(operation_id, "POSITION_OPEN", "stop activo")
+    def _protected(self, operation_id: str, reason: str = "stop activo") -> str:
+        state = self._store.get(operation_id)["state"]
+        if state in ("ENTRY_FILLED", "EXIT_PENDING"):
+            exit_reason = self._store.last_transition_reason(operation_id, "EXIT_PENDING") or ""
+            if self._to(operation_id, "POSITION_OPEN", reason) and state == "EXIT_PENDING" \
+                    and exit_reason.startswith("salida manual"):
+                self._warn(operation_id, f"la salida manual no se ejecutó ({exit_reason}); el stop sigue activo: "
+                                         "repite la instrucción si aún la quieres")
         return PROTECTED
+
+    def _sale_unresolved(self, operation_id: str) -> bool:
+        """Última intención = venta a mercado que no consta en el exchange (enviada o incierta)."""
+        intents = self._store.exit_intents(operation_id)
+        return bool(intents) and intents[-1]["order_type"] == "MARKET" and self._get(intents[-1]["client_order_id"]) is None
+
+    def _recovered_stop_event(self, operation_id: str, intent: dict, quantity: Decimal) -> None:
+        """Tras una caída el stop pudo quedar aceptado sin su evento: se registra una sola vez."""
+        cid = intent["client_order_id"]
+        if any(self._svc.event_exists(operation_id, m, cid) for m in ("STOP_ORDER_PLACED", "STOP_ORDER_REPLACED")):
+            return
+        self._event("STOP_ORDER_PLACED", operation_id, client_order_id=cid, order_type=intent["order_type"],
+                    quantity=str(quantity), stop_price=str(intent["level_price"]), recovered=True)
 
     def _authorized_stop(self, operation_id: str) -> Decimal:
         record = self._store.get(operation_id)["record"]
@@ -357,6 +384,22 @@ class ProtectionEngine:
         return EXITED
 
     # ------------------------------------------------------------------ colocación y cierre
+    def _intent_ids(self, operation_id: str, shape: list) -> list[str]:
+        """FEAT-035 (obligación FEAT-033): un envío de resultado incierto (la última intención no
+        consta en el exchange) se reutiliza con el MISMO identificador; nunca un id nuevo hasta
+        resolverlo. La consulta no verificable lanza _Unverifiable y no se envía nada."""
+        recent = self._store.exit_intents(operation_id)[-len(shape):]
+        if len(recent) == len(shape) and all(
+                i["order_type"] == s[0] and Decimal(i["quantity"]) == s[1]
+                and (i["level_price"] is None) == (s[2] is None)
+                and (s[2] is None or Decimal(i["level_price"]) == s[2]) for i, s in zip(recent, shape)) \
+                and (len(shape) == 1 or (recent[0]["pair_id"] == recent[1]["client_order_id"]
+                                         and recent[1]["pair_id"] == recent[0]["client_order_id"])) \
+                and all(i["client_order_id"] not in self._rejected and self._get(i["client_order_id"]) is None
+                       for i in recent):
+            return [i["client_order_id"] for i in recent]
+        return self._store.add_exit_intents(operation_id, shape, self._now())
+
     def _place(self, operation_id: str, quantity: Decimal, level: Decimal, price: Decimal | None,
                *, replaced: bool) -> bool:
         proposal = self._store.get(operation_id)["record"]["proposal"]
@@ -366,7 +409,7 @@ class ProtectionEngine:
             shapes.insert(0, [("STOP_LOSS", quantity, level), ("TAKE_PROFIT", quantity, Decimal(str(target)))])
         tp_failed = False
         for shape in shapes:
-            ids = self._store.add_exit_intents(operation_id, shape, self._now())
+            ids = self._intent_ids(operation_id, shape)
             kind = "OCO" if len(shape) == 2 else "STOP_LOSS"
             try:
                 self._send(operation_id, kind, ids[0])
@@ -375,6 +418,7 @@ class ProtectionEngine:
                 self._failed(operation_id, ids[0], exc)
                 return False
             except (OrderRejected, DataUnavailable) as exc:
+                self._rejected.update(ids)            # rechazo definitivo: el id no se reutiliza
                 if kind != "OCO" or (price is not None and price <= level):
                     self._failed(operation_id, ids[0], exc)
                     return False
@@ -440,7 +484,7 @@ class ProtectionEngine:
             remaining, open_orders = self._position(operation_id, entry_qty)
         if remaining <= 0:
             return self._exited(operation_id, open_orders, remaining)
-        cid = self._store.add_exit_intents(operation_id, [("MARKET", remaining, None)], self._now())[0]
+        cid = self._intent_ids(operation_id, [("MARKET", remaining, None)])[0]
         try:
             self._send(operation_id, "MARKET", cid)
         except DuplicateClientOrderId:
@@ -448,6 +492,7 @@ class ProtectionEngine:
             self._review(operation_id, "cierre protector no enviado: identificador duplicado")
             return UNPROTECTED
         except (OrderRejected, DataUnavailable) as exc:
+            self._rejected.add(cid)
             self._event("ORDER_REJECTED", operation_id, client_order_id=cid, reason=str(exc))
             self._review(operation_id, f"cierre protector rechazado: {exc}")
             return UNPROTECTED

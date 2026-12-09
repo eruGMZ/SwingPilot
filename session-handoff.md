@@ -1,5 +1,13 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — IMPL-5 EN CURSO; FEAT-029..035 DONE; siguiente: FEAT-036
+
+**Base:** commit de FEAT-035 en `develop` (sin push; comprobar con `git log -1` y `git status -sb`).
+**Hecho:** FEAT-035 DONE (2684 passed, 5 skipped); DEC-049/050; obligaciones en `feature_list.json` v1.43.0.
+**Siguiente acción:** FEAT-036 (cableado en la raíz de composición) con las obligaciones obligatorias de FEAT-033/034/035 y las notas menores de DEC-050 → QA → suite → commit. Luego QA de cierre de IMPL-5, reevaluación de G4 (IMPL-1..5), G5, G6, G7.
+**Ciclo:** briefs terminan con «responde por SendMessage a Lead»; suite con `.venv/bin/python -m pytest`.
+
+---
 ## PUNTO DE REANUDACIÓN (2026-12-09) — IMPL-5 EN CURSO; FEAT-029..034 DONE; siguiente: FEAT-035
 
 **Base:** commit de FEAT-034 en `develop` (sin push; comprobar con `git log -1` y `git status -sb`).

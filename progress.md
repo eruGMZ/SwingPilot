@@ -2521,3 +2521,13 @@ Condiciones del propietario:
 **Resultado:** 2661 passed, 5 skipped. SINTÉTICO. Sin push.
 
 **Archivos:** `src/swingpilot/execution/{exits,protection,engine}.py`, `src/swingpilot/telegram/bot.py`, `tests/unit/test_execution_exits.py`, `docs/decisions/DEC-048_salidas-y-resultado-de-la-operacion.md`, `feature_list.json` v1.42.0.
+
+---
+
+## 2026-12-09 | IMPL-5 | FEAT-035 reconciliación y recuperación | DONE
+
+**Actividad:** implementación («Sonnet implementer»), QA independiente NO CONFORME (3 GAP-CODE), una corrección, re-verificación focalizada CONFORME («Opus decision manager») y verificación del Lead (DEC-050; DEC-049 antes).
+
+**Resultado:** 2684 passed, 5 skipped. SINTÉTICO. Sin push.
+
+**Archivos:** `src/swingpilot/execution/{recovery,protection,engine}.py`, `src/swingpilot/operations/{store,service}.py`, `src/swingpilot/paper/exchange.py`, `tests/unit/test_execution_recovery.py`, `docs/decisions/DEC-049_*.md`, `DEC-050_*.md`, `feature_list.json` v1.43.0.

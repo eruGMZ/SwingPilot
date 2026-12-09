@@ -247,9 +247,12 @@ class EntryEngine:
             done = Decimal("0")
             for f in self._exchange.fills(cid):
                 done += f.quantity
+                if self._store.fill_reported(f.fill_id):
+                    continue                       # ya registrada antes de la caída: sin duplicado
                 self._event("ORDER_FILLED" if done == order.quantity else "ORDER_PARTIALLY_FILLED",
                             operation_id, client_order_id=cid, fill_id=f.fill_id, quantity=str(f.quantity),
                             price=str(f.price), fee_usdt=str(f.fee_usdt))
+                self._store.mark_fill_reported(f.fill_id)
         except Exception as exc:
             _log.error("operación %s: ejecuciones no consultables (%s)", operation_id, type(exc).__name__)
         if order.status in OPEN_STATUSES:
@@ -376,6 +379,36 @@ class EntryEngine:
                               operation_id, mtype, type(failure).__name__)
 
     # ------------------------------------------------------------------ REQ-G-022 (2)
+    def recover_pending(self, operation_id: str) -> str:
+        """FEAT-035 (REQ-G-038): ENTRY_PENDING tras caída o con el exchange mudo. Consulta por id de
+        cliente y NUNCA envía: ejecutada (total o parcial) se adopta, remanente abierto se cancela,
+        sin ejecución → ENTRY_FAILED, inexistente → INVALIDATED, sin respuesta → se conserva con
+        EXCHANGE_DESYNC. Devuelve ADOPTED | NONE | UNVERIFIED | FOREIGN | SKIPPED."""
+        op = self._store.get(operation_id)
+        if op is None or op["state"] != "ENTRY_PENDING":
+            return "SKIPPED"
+        intents = self._store.order_intents(operation_id)
+        if not intents:
+            self._svc.transition(operation_id, "INVALIDATED", "reinicio: sin intención de orden (REQ-G-038)")
+            return "NONE"
+        intent = intents[-1]
+        try:
+            order = self._exchange.get_order(intent["client_order_id"])
+        except Exception as exc:                   # sin respuesta: se conserva ENTRY_PENDING
+            self._unknown(operation_id, exc)
+            return "UNVERIFIED"
+        if order is None:
+            self._svc.transition(operation_id, "INVALIDATED", "reinicio: orden inexistente, sin reenvío (REQ-G-038)")
+            return "NONE"
+        if not self._is_ours(intent, order):
+            self._unknown(operation_id, LookupError("orden ajena con el identificador de cliente"))
+            return "FOREIGN"
+        if not self._svc.event_exists(operation_id, "ORDER_SUBMITTED", order.client_order_id):
+            self._event("ORDER_SUBMITTED", operation_id, client_order_id=order.client_order_id,
+                        quantity=str(order.quantity), recovered=True)
+        self._settle(operation_id, order)
+        return "ADOPTED"
+
     def cancel_pending_entries(self) -> None:
         """AUTHORIZED → INVALIDATED; ENTRY_PENDING con orden en el exchange → cancelar y adoptar."""
         for operation_id in self._store.in_states(("AUTHORIZED", "ENTRY_PENDING")):

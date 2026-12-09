@@ -250,6 +250,11 @@ class OperationStore:
             self._db.execute("INSERT OR REPLACE INTO protection VALUES (?,?,?)",
                              (operation_id, entry_quantity, stop_price))
 
+    def last_transition_reason(self, operation_id: str, to_state: str) -> str | None:
+        row = self._db.execute("SELECT reason FROM operation_transitions WHERE operation_id=? AND to_state=? "
+                               "AND accepted=1 ORDER BY seq DESC LIMIT 1", (operation_id, to_state)).fetchone()
+        return None if row is None else row[0]
+
     def fill_reported(self, fill_id: int) -> bool:
         return self._db.execute("SELECT 1 FROM reported_fills WHERE fill_id=?", (fill_id,)).fetchone() is not None
 
