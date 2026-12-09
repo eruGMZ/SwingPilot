@@ -342,7 +342,7 @@ class _Clock:
     def __call__(self): return self.now
 
 
-def _full(tmp, strategies):
+def _full(tmp, strategies, regime=None):
     """Runtime Paper real + DecisionCycle E1..E9 (LLM falso). La estrategia de fixtures NO pasa por
     build_paper_runtime (la guarda la rechaza): se inyecta en la prueba, que es SINTÉTICA."""
     from swingpilot.ai import AIOrchestrator
@@ -380,7 +380,7 @@ def _full(tmp, strategies):
         transport=tr, audit_store=rt_audit, message_store=messages,
         orchestrator=ra_orch, analysis_lookup=analysis_from_store(messages))
     cyc_orch = AIOrchestrator(AIProviderAdapter(SynthClient(decision_synthesis=synth), sleep=lambda s: None), messages)
-    rt.production._cycle = DecisionCycle(RegimeEngine(), MLEngine(ModelRegistry(tmp / "ml.db", _NoExp())),
+    rt.production._cycle = DecisionCycle(regime or RegimeEngine(), MLEngine(ModelRegistry(tmp / "ml.db", _NoExp())),
                                          StrategyEngine(list(strategies)), cyc_orch, messages,
                                          bars_per_timeframe=30, risk_states=rt.states)
     rt.cycle_input = _market
@@ -445,3 +445,87 @@ def test_ac_036_4_operation_without_approved_strategy_yields_no_approved_strateg
         assert "NO_APPROVED_STRATEGY" in json.dumps(rep.__dict__, default=str)
     finally:
         rt.close()
+
+
+class _LowSpec:
+    """Clasificador de prueba: siempre LOW, con persistencia de 2 velas (el régimen se confirma en el 2.º ciclo)."""
+    classifier_id, version, timeframe = "test-low", "0.0.1", "D1"
+    labels, min_bars, persistence_bars = ("LOW", "HIGH"), 20, 2
+
+    def measure(self, bars): return {"m": 1.0}
+    def classify(self, m, current): return "LOW"
+    def margins(self, m): return {"m": 0.0}
+
+
+class _LowStrategy(_EntryStrategy):
+    required_regimes = ("LOW",)
+
+
+def _spy_cycle(rt):
+    """Envuelve DecisionCycle.run: registra (regime_state recibido, resultado) de cada ciclo; el real sigue ejecutándose."""
+    cyc = rt.production._cycle
+    real, log = cyc.run, []
+
+    def run(market, **kw):
+        rep = real(market, **kw)
+        log.append({"received": kw.get("regime_state"), "returned": rep.regime_state, "outcome": rep.outcome})
+        return rep
+    cyc.run = run
+    return log
+
+
+def _run_decisions(rt, tr, n):
+    """Confirma el arranque (propietario) y ejecuta `n` ciclos; ET-10 declarado ELIGIBLE (SINTÉTICO)."""
+    import unittest.mock as mock
+    from swingpilot.engines.strategy import StrategyEngine
+    with mock.patch.object(StrategyEngine, "_et10", lambda self, approved: {
+            (s.strategy_id, s.version): {"result": "ELIGIBLE", "nature": None, "causes": {}} for s in approved}):
+        if rt.states.safe_mode:
+            _owner_confirms(rt, tr)                       # este run_once ya ejecuta el ciclo 1
+            n -= 1
+        for _ in range(n):
+            rt.run_once()
+
+
+def test_ac_036_2_regime_state_of_cycle_n_is_exactly_the_input_of_cycle_n_plus_1(tmp_path):
+    from swingpilot.engines.regime import RegimeEngine, RegimeState
+    rt, tr = _full(tmp_path, [_LowStrategy()], regime=RegimeEngine(_LowSpec()))
+    try:
+        rt.start()
+        log = _spy_cycle(rt)
+        _run_decisions(rt, tr, 2)
+        assert len(log) == 2
+        assert log[0]["received"] is None                           # primer ciclo: el motor parte de RegimeState()
+        assert log[0]["returned"] == RegimeState(label=None, bars_in_regime=0, candidate="LOW", candidate_count=1)
+        assert log[1]["received"] == log[0]["returned"]             # exactamente el estado devuelto por el ciclo 1
+        assert log[1]["returned"].label == "LOW"                    # confirmado en el 2.º ciclo
+    finally:
+        rt.close()
+
+
+def test_ac_036_2_restart_resets_regime_and_no_proposal_until_confirmed_again(tmp_path):
+    """supervise() reconstruye el runtime: RegimeState vuelve a RegimeState(); sin régimen confirmado no hay propuesta."""
+    from swingpilot.engines.regime import RegimeEngine, RegimeState
+    rt1, tr = _full(tmp_path, [_LowStrategy()], regime=RegimeEngine(_LowSpec()))
+    try:
+        rt1.start()
+        log1 = _spy_cycle(rt1)
+        _run_decisions(rt1, tr, 2)
+        assert log1[0]["outcome"] != "PROPOSAL_EMITTED" and log1[1]["outcome"] == "PROPOSAL_EMITTED"
+        assert rt1.production.last_regime_state.label == "LOW"
+    finally:
+        rt1.close()
+    (tmp_path / "b").mkdir()
+    rt2, tr2 = _full(tmp_path / "b", [_LowStrategy()], regime=RegimeEngine(_LowSpec()))
+    try:
+        assert rt2.production.last_regime_state is None             # reinicio: nada heredado del proceso anterior
+        rt2.start()
+        log2 = _spy_cycle(rt2)
+        _run_decisions(rt2, tr2, 1)
+        assert log2[0]["received"] is None and log2[0]["outcome"] != "PROPOSAL_EMITTED"
+        assert log2[0]["returned"].label is None and rt2.production.last_regime_state != RegimeState(label="LOW")
+        assert not rt2.service.store.in_states(("RISK_APPROVED", "AWAITING_AUTH"))      # ninguna solicitud
+        _run_decisions(rt2, tr2, 1)
+        assert log2[1]["outcome"] == "PROPOSAL_EMITTED"             # tras confirmar de nuevo, sí
+    finally:
+        rt2.close()

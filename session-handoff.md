@@ -1,5 +1,12 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — IMPL-5: FEAT-029..036 DONE; falta QA de cierre y reevaluación de G4
+
+**Hecho:** FEAT-036 DONE (2785 passed, 5 skipped); DEC-051; `feature_list.json` v1.44.0.
+**Siguiente acción:** QA independiente de cierre de IMPL-5 («Opus decision manager», solo lectura: conformidad de FEAT-029..036 con el plan y DEC-045..051, obligaciones heredadas, clasificación de pruebas), reevaluación de G4 con alcance IMPL-1..5, DEC de cierre; después G5, G6, G7. G7 requiere aprobación explícita del propietario y no habilita Live. Pendiente manual: límite de gasto en la consola de Anthropic; llamadas fallidas facturables (deuda de G6).
+**Ciclo:** briefs terminan con «responde por SendMessage a Lead»; suite con `.venv/bin/python -m pytest`; sin push.
+
+---
 ## PUNTO DE REANUDACIÓN (2026-12-09) — IMPL-5 EN CURSO; FEAT-036 Parte B primera mitad en código; falta AC-036-3 y el enlace por authorization_id
 
 **Hecho:** guardia de estrategia fixture (`select_strategies`), `regime_state` persistido entre ciclos, ciclo completo de extremo a extremo por el runner (SINTÉTICO); 2706 passed, 5 skipped. FEAT-036 NO está DONE.

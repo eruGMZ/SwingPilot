@@ -36,3 +36,20 @@ Las pruebas están en `tests/unit/test_risk_manager.py` (RM), `tests/unit/test_r
 - TC-RM-09/10/13 (FEAT-024): la lógica de estados es real (`RiskStateMachine`, SQLite durable); se clasifican SINTÉTICO porque sus entradas (equity a mercado, PnL neto de cierre, operaciones completadas) solo las produce la ejecución de IMPL-5. Obligación de re-ejecución en IMPL-5 con la cuenta y el almacén reales.
 - Tipos de evento de §6 que IMPL-4 emite hoy desde el Risk Manager: EQUITY_UPDATE, RISK_BUDGET_CALCULATION, POSITION_SIZING, DRAWDOWN_UPDATE, TRADE_VALIDATION y TRADE_REJECTION; desde `RiskStateMachine` (FEAT-024): LOCK_ACTIVATED, LOCK_RELEASED, STOP_LOSS_MODIFICATION, DRAWDOWN_UPDATE y EQUITY_UPDATE (referencia mensual y conversión inicial de Paper). Desde el contrato sintético: ORDER_EXECUTION, POSITION_CLOSE, REALIZED_LOSS y EQUITY_UPDATE. Desde el backend de autorización y la puerta (FEAT-026): HUMAN_AUTHORIZATION y TRADE_VALIDATION (etapa EXECUTION_GATE), con operation_id real. BINANCE_SYNC_ERROR (IMPL-5 / Live) lo admite el almacén, pero aún no lo produce ningún componente.
 - Mensajes §2 del backend (FEAT-026, QA D5): OPERATION_STATE_CHANGED y AUTHORIZATION_INVALIDATED con `source` `execution_engine`, UNAUTHORIZED_APPROVAL_ATTEMPT con `telegram_bot` y AUTHORIZATION_EXPIRED con `authorization_backend`, según el catálogo. **Desviación registrada:** la revocación del propietario, la invalidación por la puerta y la invalidación por INV-003 (DEC-040 D3) usan AUTHORIZATION_INVALIDATED, que §2 describe solo para el reinicio (REQ-G-032).
+
+## Re-ejecución en IMPL-5 (FEAT-036, AC-036-3, DEC-051)
+
+Pruebas: `tests/integration/test_feat036_real_account.py` (`test_tc_rm_NN_real_*`). Reales: exchange simulado, `PaperAccountProvider`, `RiskManager`, motores de entrada/protección/salida, `OperationStore`, `RiskStateMachine`, Fiscal Ledger, rutas reales `/approve` y `/exit`. Dobles (entradas, no el objeto del criterio): precio público y FX (55000/20), reloj, transporte de Telegram y Risk Analyst. Las pruebas originales se conservan sin cambios; el mapeo original → nuevo es 1 a 1 por caso.
+
+| Caso | Clasificación tras IMPL-5 | Nota |
+|---|---|---|
+| TC-RM-01 | COMPLETO | equity de saldos y posición reales |
+| TC-RM-05 | COMPLETO | POSITION_OPEN real; segunda propuesta rechazada (verificación 7, INV-003) |
+| TC-RM-07 | COMPLETO | verificación 7 / INV-003 para promediado y duplicada |
+| TC-RM-08 | COMPLETO | drawdown con pérdida realizada y no realizada |
+| TC-RM-09 | COMPLETO | activación real; con la posición cerrada la propuesta se rechaza (verificación 8, INV-002) |
+| TC-RM-10 | COMPLETO | tres cierres reales con pérdida; LOSS_STREAK_LOCK |
+| TC-RM-12 | COMPLETO | por `ProtectionEngine.adjust_stop`; ampliar no cambia la orden del exchange; «igual» se rechaza (B.6: `requested_stop > current_stop`) |
+| TC-RM-13 | COMPLETO | ocho cierres reales; novena rechazada (verificación 9 / INV-010) |
+
+Casos de FEAT-028: 33 re-ejecutados sin cambiar aserciones con un `PaperAccountProvider` real (envoltorio `test_feat028_case_with_real_paper_account`); 13 permanecen SINTÉTICO por no usar cuenta PAPER_LEDGER o no construir el proveedor; 2 parametrizados excluidos (sin cuenta). LLM, mercado, reloj y Telegram son dobles; el ciclo completo de extremo a extremo (AC-036-4) es SINTÉTICO (estrategia fixture, ET-10 parcheado).

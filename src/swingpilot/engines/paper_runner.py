@@ -37,7 +37,7 @@ from swingpilot.paper.account import PaperAccountProvider, build_paper_risk_mana
 from swingpilot.paper.exchange import SimulatedExchange
 from swingpilot.risk import RiskConfig
 from swingpilot.risk.states import RiskStateMachine
-from swingpilot.telegram.bot import TelegramBot
+from swingpilot.telegram.bot import TelegramBot, _accepts_authorization_id, analysis_from_store
 
 _log = logging.getLogger(__name__)
 PUBLIC_HOSTS = frozenset({"data-api.binance.vision"})
@@ -212,13 +212,23 @@ def build_paper_runtime(*, data_dir: str | Path, owner_id: str, chat_id: str, cl
                         sources, transport, audit_store, message_store, orchestrator, analysis_lookup=None,
                         config: RiskConfig | None = None, decision_cycle=None,
                         cycle_input: Callable[[], dict | None] | None = None, ai_stack=None,
-                        update_source: Callable[[], list] | None = None) -> PaperRuntime:
+                        update_source: Callable[[], list] | None = None,
+                        evidence_provider=None) -> PaperRuntime:
     """`sources`: PublicMarketSources (o doble): MarketPort + `closed_candles` + `fx_usdt_mxn_at`.
     `transport`: transporte de Telegram (falso/inyectable). El candado se toma primero y se libera
     si la construcción falla. Sin decision_cycle el ciclo de decisión no corre (estrategia sin fixture)."""
+    if analysis_lookup is None:                      # por defecto: análisis ligado a la aprobación (AC-036-2)
+        analysis_lookup = analysis_from_store(message_store)
+    elif not _accepts_authorization_id(analysis_lookup):
+        raise ValueError("analysis_lookup debe aceptar authorization_id (posicional, solo-por-nombre o **kwargs): "
+                         "sin él la ligadura análisis↔aprobación se perdería en silencio")
     if decision_cycle is not None:                   # operación: ninguna estrategia de fixtures (AC-036-4)
         from swingpilot.engines.strategy import select_strategies
         select_strategies("PAPER", decision_cycle.strategy.strategies)
+    if evidence_provider is not None:                # AC-036-2: ET-10 del StrategyEngine; sin él, UNDETERMINABLE
+        if decision_cycle is None:
+            raise ValueError("evidence_provider sin decision_cycle: no hay StrategyEngine al que pasarlo")
+        decision_cycle.strategy.evidence_provider = evidence_provider
     data = Path(data_dir)
     lock = ProcessLock(data / "swingpilot.process.lock")      # ProcessLockHeld si hay otro proceso
     opened = []

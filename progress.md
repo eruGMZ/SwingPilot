@@ -2531,3 +2531,13 @@ Condiciones del propietario:
 **Resultado:** 2684 passed, 5 skipped. SINTÉTICO. Sin push.
 
 **Archivos:** `src/swingpilot/execution/{recovery,protection,engine}.py`, `src/swingpilot/operations/{store,service}.py`, `src/swingpilot/paper/exchange.py`, `tests/unit/test_execution_recovery.py`, `docs/decisions/DEC-049_*.md`, `DEC-050_*.md`, `feature_list.json` v1.43.0.
+
+---
+
+## 2026-12-09 | IMPL-5 | FEAT-036 cableado de producción y operación continua | DONE
+
+**Actividad:** implementación en tres partes («Sonnet implementer»), QA independiente de A y de A+B («Opus decision manager»), decisiones del propietario (DEC-051) y verificación del Lead.
+
+**Resultado:** 2785 passed, 5 skipped. TC-RM-01/05/07/08/09/10/12/13 COMPLETO con cuenta Paper real; ciclo completo SINTÉTICO. FEAT-029..036 DONE. Sin push.
+
+**Archivos:** `src/swingpilot/engines/{paper_runner,production,strategy}.py`, `src/swingpilot/execution/lock.py`, `src/swingpilot/telegram/bot.py`, `tests/integration/test_feat036_*.py`, `harness/verification/IMPL-4_TC-RM_matrix.md`, `docs/decisions/DEC-051_cableado-de-produccion-paper.md`, `feature_list.json` v1.44.0.

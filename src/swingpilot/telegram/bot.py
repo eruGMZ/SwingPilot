@@ -91,16 +91,26 @@ class TelegramBot:
         self._db.close()
 
     # ------------------------------------------------------------ solicitud (DEC-041)
-    def _lookup(self, correlation_id: str):
-        return self._analysis(correlation_id) if self._analysis is not None else None
+    def _lookup(self, correlation_id: str, authorization_id: str | None = None):
+        """Consulta el análisis; con authorization_id lo exige ligado a ESA aprobación (AC-036-2)."""
+        if self._analysis is None:
+            return None
+        if authorization_id is not None:
+            how = _authorization_binding(self._analysis)
+            if how == "positional":
+                return self._analysis(correlation_id, authorization_id)
+            if how == "keyword":
+                return self._analysis(correlation_id, authorization_id=authorization_id)
+        return self._analysis(correlation_id)
 
     def request_authorization(self, op_id: str) -> dict:
         """Punto de entrada de la solicitud: exige la evaluación del Risk Analyst ANTES de pasar a
         AWAITING_AUTH. Sin ella: RISK_APPROVED → INVALIDATED, aviso al propietario, sin MANUAL_REVIEW."""
         op = self._svc.store.get(op_id)
         if op is not None and op["state"] == "RISK_APPROVED":
-            cid = op["record"]["risk_approval"]["correlation_id"]
-            if not risk_analysis_ok(self._lookup(cid)):
+            ra = op["record"]["risk_approval"]
+            cid = ra["correlation_id"]
+            if not risk_analysis_ok(self._lookup(cid, ra.get("authorization_id"))):
                 res = self._svc.transition(op_id, "INVALIDATED", RA_UNAVAILABLE)
                 self._send(f"Operación {op_id}: INVALIDATED ({RA_UNAVAILABLE}); no se envió solicitud.")
                 return res
@@ -117,7 +127,7 @@ class TelegramBot:
         del Risk Analyst no envía (una llamada directa al servicio también queda bloqueada)."""
         op_id = request["operation_id"]
         rec = self._svc.store.get(op_id)["record"]
-        analysis = self._lookup(request["correlation_id"])
+        analysis = self._lookup(request["correlation_id"], (rec.get("risk_approval") or {}).get("authorization_id"))
         if not risk_analysis_ok(analysis):
             raise OperationError(RA_UNAVAILABLE)
         text = render.authorization_request(request, rec["proposal"], analysis)
@@ -385,14 +395,35 @@ class TelegramBot:
                 pass                      # sin efecto en la autoridad: el backend ignora el botón
 
 
-def analysis_from_store(event_store) -> Callable[[str], dict | None]:
+def _authorization_binding(fn) -> str | None:
+    """Cómo recibe `fn` el authorization_id: "positional" (2.º posicional o *args), "keyword" (solo-por-nombre
+    `authorization_id` o **kwargs) o None (solo acepta correlation_id, o no se puede inspeccionar)."""
+    import inspect
+    try:
+        params = list(inspect.signature(fn).parameters.values())
+    except (TypeError, ValueError):
+        return None
+    if any(p.kind is p.VAR_POSITIONAL for p in params) or sum(
+            p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD) for p in params) >= 2:
+        return "positional"
+    if any(p.kind is p.VAR_KEYWORD or (p.kind is p.KEYWORD_ONLY and p.name == "authorization_id")
+           for p in params):
+        return "keyword"
+    return None
+
+
+def _accepts_authorization_id(fn) -> bool:
+    return _authorization_binding(fn) is not None
+
+
+def analysis_from_store(event_store) -> Callable[..., dict | None]:
     """Crea el `analysis_lookup(correlation_id)` cableado al EventStore (O3 FEAT-028; DEC-041; F5).
 
     Devuelve {"risk_analysis": payload_de_RISK_ANALYSIS_COMPLETED,
               "synthesis": payload_de_DECISION_SYNTHESIS_COMPLETED_o_None}
     o None si no existe evaluación válida para el ÚLTIMO RISK_APPROVED del correlation_id."""
 
-    def lookup(correlation_id: str) -> dict | None:
+    def lookup(correlation_id: str, authorization_id: str | None = None) -> dict | None:
         msgs = event_store.get_chain(correlation_id).messages
         # F5: usar el ÚLTIMO RISK_APPROVED, nunca el primer RISK_ANALYSIS_COMPLETED del cid.
         ra_approved = next(
@@ -400,6 +431,10 @@ def analysis_from_store(event_store) -> Callable[[str], dict | None]:
             None,
         )
         if ra_approved is None:
+            return None
+        # AC-036-2: con authorization_id, el ÚLTIMO RISK_APPROVED debe ser esa aprobación (falla cerrado).
+        if authorization_id is not None and (
+                ra_approved.get("payload") or {}).get("authorization_id") != authorization_id:
             return None
         # Buscar RISK_ANALYSIS_COMPLETED causalmente enlazado al RISK_APPROVED
         ra_msg = next(
