@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/07/schema",
   "metadata": {
-    "version": "1.58.0",
+    "version": "1.59.0",
     "phase": "FASE 2",
     "status": "WP-9a_CERRADO",
     "description": "Criterios de aceptación de SwingPilot. IMPL-1 (Fundamentos de integración) registrada desde el contrato v1.5 y cerrada; IMPL-2 (Agentes especializados, FEAT-008..014) registrada desde el contrato v1.5 y cerrada (2026-11-20). Los status solo pasan a DONE con implementación + prueba + ejecución + evidencia (AGENTS.md). IMPL-3 (Integración cuantitativa, FEAT-015..022) registrada desde el contrato v1.5 con status PENDING; planificación aprobada (DEC-017); implementación parcial autorizada (DEC-018, 2026-11-20): FEAT-015/016/017/019 IN_PROGRESS, FEAT-018/020/021/022 IN_PROGRESS (los bloqueos restantes son bloqueos de criterios de aceptación listados en blocked_by, no un estado BLOCKED de la funcionalidad). v1.42.0 (DEC-048, 2026-12-09): FEAT-034 DONE tras QA independiente y una ronda de corrección; obligaciones para FEAT-035/036. v1.43.0 (DEC-050, 2026-12-09): FEAT-035 DONE tras QA independiente (NO CONFORME), corrección y re-verificación focalizada CONFORME; obligaciones diferidas a FEAT-036/IMPL-6. v1.44.0 (DEC-051, 2026-12-09): FEAT-036 DONE tras QA independiente y correcciones; IMPL-5 pendiente de QA de cierre y G4. v1.45.0 (DEC-052, 2026-12-09): IMPL-5 CERRADA; G4 IMPL-1..5 PASS CON OBSERVACIONES; obligaciones de Paper operable reasignadas de IMPL-6 a WP-9a. v1.46.0 (DEC-055, 2026-12-09): plan WP-9a aprobado; FEAT-037..042 registradas con status PENDING; red pública de solo lectura autorizada para FEAT-040..042. v1.47.0 (DEC-056, 2026-12-09): FEAT-037 DONE tras QA independiente y una ronda de corrección. v1.48.0 (DEC-057, 2026-12-09): FEAT-038 DONE tras QA independiente (GAP-1), una ronda de corrección y re-verificación focalizada. v1.49.0 (DEC-058, 2026-12-09): FEAT-039 DONE tras QA independiente y una ronda de corrección; despliegue en Laptop B diferido a antes de G7. v1.50.0 (DEC-059, 2026-12-09): FEAT-040 DONE (herramienta, sin red) tras QA independiente, re-verificación y dos rondas de corrección; la corrida real con red pública queda pendiente (AC-040-2/3). v1.51.0 (DEC-062, 2026-12-09): FEAT-039 corregida en Laptop B (PYTHONPATH de la unidad); línea base en B 2961 passed, 8 skipped. v1.52.0 (DEC-063): medición real de USDTMXN ejecutada en B; ningún límite superado. v1.53.0 (2026-12-09): FEAT-039 validada parcialmente en Laptop B. v1.54.0 (DEC-064): corregida la frescura evaluada antes de leer; FEAT-041 implementada, pendiente de corrida real. v1.55.0: FEAT-041 DONE (corrida de humo real en B, 5/5, 12 GET). v1.56.0 (DEC-065, 2026-12-09): AC-042-1 enmendado; FEAT-042 DONE tras QA independiente y una ronda de corrección; pendiente la QA de cierre de WP-9a. v1.57.0 (DEC-066, 2026-12-10): WP-9a CERRADO; G4 PASS CON OBSERVACIONES; condiciones de entrada de G5 en DEC-066.",
@@ -4179,6 +4179,45 @@
       "obligations": [
         "Al autorizar el LLM: el cliente del SDK de Anthropic (httpx, follow_redirects=True) rechaza redirecciones o se justifica lo contrario (DEC-067)"
       ]
+    },
+    {
+      "id": "FEAT-044",
+      "title": "Lanzador E2E de Paper e inicialización de la cuenta simulada",
+      "implementation_phase": "Entrada de G5 (DEC-066, DEC-068, DEC-069)",
+      "requirement_ids": [
+        "REQ-G-035",
+        "REQ-G-076",
+        "REQ-G-132",
+        "REQ-G-P18"
+      ],
+      "contract_sections": [
+        "DEC-066",
+        "DEC-068",
+        "DEC-069"
+      ],
+      "acceptance_criteria": [
+        "AC-044-1 scripts/paper_e2e.py compone build_paper_runtime con fuentes públicas reales tras la guarda GET de solo lectura y HttpTelegramTransport con token ficticio contra un servidor en 127.0.0.1. Exige --allow-network, no lee .env y falla si el destino de Telegram no es local.",
+        "AC-044-2 Inicializa la cuenta simulada de forma idempotente. Escribe solo dentro de sus directorios de datos y salida.",
+        "AC-044-3 Informe JSON: inicio, fin, iteraciones, latidos, velas cerradas observadas, errores, número de GET, reinicios y clasificación por elemento.",
+        "AC-044-4 Detención y relanzamiento sobre el mismo directorio: reconciliación de arranque y modo seguro hasta /confirm_startup por el Telegram local.",
+        "AC-044-5 Posición de prueba (P3 aprobada en DEC-069): TRADE_PROPOSAL inyectado en production.process_proposal; aprobación simulada por el Telegram local; sin alterar límites ni stops",
+        "AC-044-6 Pruebas sin red externa; tests/security y suite completa.",
+        "AC-044-7 paper run inicializa la cuenta simulada de forma idempotente sin sobrescribir una existente (P4, DEC-069)"
+      ],
+      "test_cases": [],
+      "implementation_paths": [
+        "scripts/paper_e2e.py",
+        "src/"
+      ],
+      "test_paths": [
+        "tests/"
+      ],
+      "status": "PENDING",
+      "evidence": null,
+      "authorization": "DEC-069 (2026-12-10): red pública de solo lectura; Telegram local; sin credenciales, LLM real, bot real, Binance privado, órdenes reales, Live ni push",
+      "notes": "requirement_ids heredados de FEAT-042 (WP-9a).",
+      "qa_reviews": [],
+      "obligations": []
     }
   ],
   "live_api_evidence": {

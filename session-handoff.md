@@ -1,5 +1,9 @@
 # session-handoff.md — SwingPilot Harness
 
+## 2026-12-10 — Plan de entrada a G5 aprobado (DEC-069)
+
+P1-P4 y condición 4 decididos. FEAT-044 registrado (PENDING); en implementación. Siguiente: revisión Opus, corrección, suite completa en B, commit sin push y corrida de 6 h. HEAD base `cfeb1c8`; `fcb6c08` está en `origin/develop`. Sin push.
+
 ## PUNTO DE REANUDACIÓN (2026-12-10) — PLAN DE ENTRADA A G5 PENDIENTE DE APROBACIÓN (DEC-068)
 
 **Hecho:** FEAT-043 DONE; plan de las condiciones 3 y 4 en `harness/plans/G5_entrada_plan.md`; CONF-017 resuelto.

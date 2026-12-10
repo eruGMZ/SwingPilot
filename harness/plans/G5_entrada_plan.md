@@ -1,7 +1,7 @@
 # Entrada de G5: condiciones 3 y 4 de DEC-066 — Plan
 
-**Estado:** PROPUESTA, pendiente de aprobación del propietario (DEC-068: «solo plan»). Nada implementado ni ejecutado.
-**No autoriza:** implementación, red, LLM, bot real, credenciales, Binance privado, órdenes reales ni Live.
+**Estado:** APROBADO (DEC-069, 2026-12-10). Pendiente de implementar y ejecutar.
+**Autoriza (DEC-069):** FEAT-044 y su corrida con GET públicos de solo lectura. **No autoriza:** LLM, bot real, credenciales, Binance privado, órdenes reales ni Live.
 
 ## 1. Hechos del código (leídos, no reproducidos)
 
@@ -41,3 +41,7 @@ La corrida completa se clasifica SINTÉTICO (Telegram local y propuesta inyectad
 - **P2 Red:** autorizar GET públicos de solo lectura para FEAT-044 y su corrida (DEC-055 cubría FEAT-040..042).
 - **P3 Posición de prueba:** inyectar un mensaje `TRADE_PROPOSAL` en `production.process_proposal`, de modo que pasen intactos el Risk Manager, la aprobación del propietario por Telegram local y la puerta de ejecución; solo el origen de la propuesta es sintético. Stop según las reglas normales, sin ajustarlo para forzar el disparo y sin cambiar límites. Recomendación: aprobar. Si se rechaza, los stops se declaran no obtenibles.
 - **P4 Cuenta sin inicializar en `paper run`:** corregirlo en FEAT-044 (recomendado: es necesario para operar antes de G7) o dejarlo solo en el lanzador y registrarlo como pendiente.
+
+## 6. Respuestas del propietario (DEC-069)
+
+P1: 6 h. P2: autorizada. P3: aprobada; la aprobación de la propuesta la simula el lanzador. P4: corregir en FEAT-044. Condición 4: según la sección 4.

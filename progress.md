@@ -1,5 +1,9 @@
 # progress.md — SwingPilot Engineering Harness
 
+## 2026-12-10 — Plan de entrada a G5 aprobado (DEC-069)
+
+P1-P4 y condición 4 decididos. FEAT-044 registrado (PENDING); en implementación. Siguiente: revisión Opus, corrección, suite completa en B, commit sin push y corrida de 6 h. HEAD base `cfeb1c8`; `fcb6c08` está en `origin/develop`. Sin push.
+
 > **REGLA:** Este archivo es append-only. No se borran entradas anteriores.
 > Formato de entrada: fecha | fase | actividad | resultado | archivos afectados
 
