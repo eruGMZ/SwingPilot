@@ -1,5 +1,12 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — TEMPORIZADOR DE FEAT-039 VALIDADO EN B
+
+**Hecho:** en B (Mint 22.3, systemd 255.4) `systemd-analyze --user verify` limpio en las 3 unidades; temporizador del vigilante con 5 disparos (64–70 s) tras fallos; unidades retiradas; Paper no instalado ni arrancado. Detalle: `docs/operacion/supervision-externa.md`.
+**Pendiente:** suite completa tras la corrección de PYTHONPATH (≈42 min); FEAT-041; FEAT-042; resto de la validación de FEAT-039 (antes de G7). Decisión del propietario sobre las claves de `.env`.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-09) — MEDICIÓN REAL DE USDTMXN HECHA (DEC-063)
 
 **Hecho:** corrida real de 30 min en B; ningún límite superado, no se activa D3.

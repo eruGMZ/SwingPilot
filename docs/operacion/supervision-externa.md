@@ -1,7 +1,13 @@
 # Supervisión externa de Paper (FEAT-039, WP-9a)
 
-Estado: **implementado y probado solo en Laptop A (simulado)**. El despliegue y la validación en Laptop B
-(Linux Mint XFCE) quedan **diferidos a antes de G7** (DEC-044 Q64=B, DEC-054 D2). No se ha accedido a Laptop B.
+Estado: **implementado; validado parcialmente en Laptop B** (Linux Mint 22.3, systemd 255.4, 2026-12-09; DEC-060).
+- `systemd-analyze --user verify` limpio (exit 0) sobre las 3 unidades con rutas ajustadas.
+- Temporizador del vigilante: 5 disparos (intervalos 64–70 s) tras fallos con latido ausente.
+- La unidad de Paper **solo se verificó**; no se instaló ni arrancó.
+
+**Pendiente antes de G7** (DEC-044 Q64=B): arranque/reinicio y límites del servicio de Paper; comportamiento tras
+reinicio o cierre de sesión (linger: `loginctl enable-linger`); estados de latido obsoleto y `STOPPED` en systemd;
+versión mínima 245 (solo probado 255).
 
 ## Requisitos
 - Linux con systemd ≥ 245 (probado el análisis en 259 / Ubuntu 26.04; Mint 21/22 trae ≥ 249) y sesión de usuario
@@ -39,7 +45,8 @@ systemctl --user enable --now swingpilot-paper.service swingpilot-heartbeat-watc
 ```
 Deshabilitar: `systemctl --user disable --now swingpilot-paper.service swingpilot-heartbeat-watch.timer`.
 Estado: `systemctl --user status swingpilot-paper`, `journalctl --user -u swingpilot-paper`.
-(Estos comandos NO se ejecutaron en Laptop A; se ejecutarán en el despliegue previo a G7.)
+(Estos comandos no se han ejecutado tal cual. En B solo se instalaron temporalmente las dos unidades del vigilante, se
+arrancó el temporizador sin habilitarlo y se retiraron; el despliegue completo queda para antes de G7.)
 
 ## Política de reinicio
 - `Restart=on-failure`, `RestartSec=30`, `StartLimitBurst=5` en 600 s: tras 5 arranques fallidos la unidad queda *failed*.
@@ -62,8 +69,8 @@ Lo ejecuta `swingpilot-heartbeat-watch.timer` cada 60 s; un código 1 deja el se
 - **Solo vivacidad (D2, decidido):** DEGRADED y SAFE_MODE cuentan como vivo; el estado lo informa Telegram. Cualquier
   parada, incluido un SIGTERM limpio sin latido STOPPED, alerta tras el umbral salvo que también se pare el timer.
   Candidato antes de G7: «DEGRADED durante N chequeos → alerta».
-- **A verificar en Laptop B (antes de G7):** `systemd ≥ 245` y el comportamiento de unidad y timer
-  (`OnUnitInactiveSec` tras un oneshot fallido, límite de arranques); no verificado con `systemd-analyze`.
+- **Verificado en Laptop B (2026-12-09, systemd 255.4):** el temporizador sigue disparando tras un oneshot fallido.
+  **Pendiente (antes de G7):** límite de arranques del servicio de Paper y comportamiento con systemd 245.
 - **Fail-Closed:** ausente, ilegible, demasiado grande, JSON inválido, campos faltantes o de tipo erróneo, `NaN`/`Infinity`,
   fecha futura (> 5 s), estado `STOPPED` o edad > umbral cuentan como VENCIDO.
 - No imprime el contenido del archivo ni secretos: solo ruta, edad, estado e iteración ya validados.

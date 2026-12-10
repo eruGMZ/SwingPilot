@@ -2660,3 +2660,12 @@ Condiciones del propietario:
 **Pendiente:** suite completa tras PYTHONPATH (≈42 min), temporizador de FEAT-039, FEAT-041, FEAT-042.
 **`.env` en B:** cuatro claves (0600); decisión del propietario pendiente sobre quitar las tres innecesarias.
 **Archivos:** informe en `harness/verification/`, DEC-063, `feature_list.json`, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | WP-9a | Validación parcial de FEAT-039 en Laptop B | COMPLETADO
+
+**Resultado:** verify exit 0 (3 unidades); temporizador: 5 disparos (64–70 s) tras fallos; Paper no instalado ni arrancado.
+**Pendiente:** suite completa tras PYTHONPATH, FEAT-041, FEAT-042, resto de FEAT-039 antes de G7.
+**`.env`:** decisión del propietario pendiente sobre sus claves.
+**Archivos:** `docs/operacion/supervision-externa.md`, `feature_list.json`, `session-handoff.md`, `progress.md`.
