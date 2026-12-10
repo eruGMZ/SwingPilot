@@ -20,6 +20,11 @@ Estado: **implementado y probado solo en Laptop A (simulado)**. El despliegue y 
 El archivo `telegram_offset` lo escribe el transporte dentro del directorio de datos; no se edita a mano.
 La unidad solo lleva la **ruta** del env-file (`--env-file`), nunca el token.
 
+Si el repositorio está en otra ruta, en la copia instalada de `swingpilot-paper.service` hay que cambiar las tres
+referencias: `WorkingDirectory`, `ExecStart` y `Environment=PYTHONPATH=` (el paquete vive en `src/`; sin esa variable
+el arranque falla con `ModuleNotFoundError`). En `swingpilot-heartbeat-watch.service` cambia la ruta del script en
+`ExecStart`; no necesita `PYTHONPATH` (el vigilante usa solo la biblioteca estándar).
+
 ## Instalación
 ```
 install -d -m 0700 ~/.local/share/swingpilot/paper ~/.config/swingpilot

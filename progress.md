@@ -2641,3 +2641,13 @@ Condiciones del propietario:
 **Resultado:** sesión operadora en B; B canónica y A congelada tras este commit; los secretos nunca por mensaje.
 
 **Archivos:** `docs/decisions/DEC-061_lead-unico-y-control-de-laptop-b-por-buzon.md`, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | WP-9a | Entorno en Laptop B y corrección de FEAT-039 | COMPLETADO
+
+**Actividad:** entorno recreado en B (uv, Python 3.14.4, lock con hashes), línea base de la suite, `systemd-analyze verify`, corrección del PYTHONPATH de la unidad y prueba que ejecuta el comando (DEC-062).
+
+**Resultado:** línea base 2961 passed, 8 skipped; tras la corrección, 172 passed (supervisión, CLI, seguridad); suite completa pendiente.
+
+**Archivos:** `deploy/systemd/user/swingpilot-paper.service`, `docs/operacion/supervision-externa.md`, `tests/unit/test_supervision.py`, `docs/decisions/DEC-062_commits-en-laptop-b-y-entorno-de-produccion.md`, `feature_list.json`, `session-handoff.md`, `progress.md`.

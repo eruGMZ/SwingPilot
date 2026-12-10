@@ -1,6 +1,7 @@
 """FEAT-039: supervisión externa. Solo texto de unidades y latidos falsos; sin systemd, red ni bot."""
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -44,9 +45,27 @@ def test_service_unit_contract():
     assert int(re.search(r"^RestartSec=(\d+)", t, re.M).group(1)) >= 30
     assert int(re.search(r"^StartLimitBurst=(\d+)", t, re.M).group(1)) <= 5
     assert "WantedBy=default.target" in t
-    for forbidden in ("graphical", "DISPLAY", "TELEGRAM", "TOKEN", "Environment=", "confirm_startup", "ExecStartPre"):
+    for forbidden in ("graphical", "DISPLAY", "TELEGRAM", "TOKEN", "confirm_startup", "ExecStartPre"):
         assert forbidden not in t
     assert t.count("ExecStart=") == 1
+    # única variable permitida: la ruta del paquete (src/ no está instalado en .venv)
+    assert re.findall(r"^Environment.*$", t, re.M) == ["Environment=PYTHONPATH=%h/SwingPilot/src"]
+
+
+def test_service_unit_command_starts_with_unit_environment(tmp_path):
+    t = _unit("swingpilot-paper.service").replace("\\\n", " ")
+
+    def to_repo(value):
+        return value.replace("%h/SwingPilot", str(ROOT))
+
+    env = {"PATH": os.defpath, "HOME": str(tmp_path)}
+    env.update(to_repo(v).split("=", 1) for v in re.findall(r"^Environment=(.+)$", t, re.M))
+    cwd = to_repo(re.search(r"^WorkingDirectory=(.+)$", t, re.M).group(1))
+    cmd = re.search(r"^ExecStart=(.+)$", t, re.M).group(1).split()
+    args = cmd[1:cmd.index("run") + 1]
+    r = subprocess.run([sys.executable, *args, "--help"], cwd=cwd, env=env,
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
 
 
 def test_units_have_no_secret_like_values():

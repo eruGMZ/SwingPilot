@@ -11,6 +11,8 @@ StartLimitBurst=5
 [Service]
 Type=simple
 WorkingDirectory=%h/SwingPilot
+# El paquete vive en src/ y no se instala en .venv.
+Environment=PYTHONPATH=%h/SwingPilot/src
 ExecStart=%h/SwingPilot/.venv/bin/python -m swingpilot paper run \
   --data-dir %h/.local/share/swingpilot/paper \
   --owner-id CAMBIAR_OWNER_ID --chat-id CAMBIAR_CHAT_ID \

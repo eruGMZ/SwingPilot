@@ -1,5 +1,12 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — ENTORNO EN LAPTOP B CREADO; defecto de FEAT-039 corregido (DEC-062)
+
+**Hecho:** `.venv` con Python 3.14.4 desde el lock; `./init.sh` OK; línea base en B 2961 passed, 8 skipped (2519 s) sobre `e3e72d3`; las 2 omisiones propias de B son las pruebas de SNAP-0001 (`var/snapshots` no migrado). Unidad systemd corregida (PYTHONPATH).
+**Pendiente:** suite completa tras la corrección (≈42 min en B); datos de SNAP-0001 en B (decisión del propietario, necesarios para G5); `.env` mínimo; instalación y validación del temporizador (FEAT-039); medición real de USDTMXN (directorio de salida por confirmar).
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-09) — LEAD ÚNICO (A) CON CONTROL DE LAPTOP B POR BUZÓN (DEC-061)
 
 **Hecho:** DEC-061: un único Lead (Laptop A) dirige también Laptop B mediante el buzón de Remote Control; en B hay una sesión operadora más Haiku, Sonnet y Opus; B es el repositorio canónico y A queda congelada tras este commit. Resto igual que el punto de reanudación de DEC-060.
