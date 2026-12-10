@@ -1,5 +1,12 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — MEDICIÓN REAL DE USDTMXN HECHA (DEC-063)
+
+**Hecho:** corrida real de 30 min en B; ningún límite superado, no se activa D3.
+**Pendiente:** suite completa tras la corrección de PYTHONPATH (≈42 min); instalación y validación del temporizador (FEAT-039); FEAT-041; FEAT-042. El `.env` de B tiene cuatro claves (0600): pendiente decisión del propietario sobre quitar las tres innecesarias.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-09) — ENTORNO EN LAPTOP B CREADO; defecto de FEAT-039 corregido (DEC-062)
 
 **Hecho:** `.venv` con Python 3.14.4 desde el lock; `./init.sh` OK; línea base en B 2961 passed, 8 skipped (2519 s) sobre `e3e72d3`; las 2 omisiones propias de B son las pruebas de SNAP-0001 (`var/snapshots` no migrado). Unidad systemd corregida (PYTHONPATH).

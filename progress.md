@@ -2651,3 +2651,12 @@ Condiciones del propietario:
 **Resultado:** línea base 2961 passed, 8 skipped; tras la corrección, 172 passed (supervisión, CLI, seguridad); suite completa pendiente.
 
 **Archivos:** `deploy/systemd/user/swingpilot-paper.service`, `docs/operacion/supervision-externa.md`, `tests/unit/test_supervision.py`, `docs/decisions/DEC-062_commits-en-laptop-b-y-entorno-de-produccion.md`, `feature_list.json`, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | WP-9a | Medición real de USDTMXN (DEC-063) | COMPLETADO
+
+**Resultado:** 98 muestras por ruta, 0 fallos, máx. 60 s (velas) y 35 s (/trades) frente a 300 s; no se activa D3.
+**Pendiente:** suite completa tras PYTHONPATH (≈42 min), temporizador de FEAT-039, FEAT-041, FEAT-042.
+**`.env` en B:** cuatro claves (0600); decisión del propietario pendiente sobre quitar las tres innecesarias.
+**Archivos:** informe en `harness/verification/`, DEC-063, `feature_list.json`, `session-handoff.md`, `progress.md`.
