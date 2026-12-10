@@ -588,7 +588,7 @@ class ProtectionEngine:
     # ------------------------------------------------------------------ apoyo
     def _price(self) -> Decimal | None:
         try:
-            return read_price(self._market, self._svc._clock()).value
+            return read_price(self._market, self._svc._clock).value
         except DataUnavailable:
             return None
 

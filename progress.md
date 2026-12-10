@@ -2669,3 +2669,11 @@ Condiciones del propietario:
 **Pendiente:** suite completa tras PYTHONPATH, FEAT-041, FEAT-042, resto de FEAT-039 antes de G7.
 **`.env`:** decisión del propietario pendiente sobre sus claves.
 **Archivos:** `docs/operacion/supervision-externa.md`, `feature_list.json`, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | FASE 2 / WP-9a | Frescura evaluada después de leer y corrida de humo (FEAT-041, DEC-064) | IMPLEMENTADA, PENDIENTE DE CORRIDA REAL
+
+**Actividad:** corrección del orden reloj/lectura (compuerta de riesgo, entrada, filtros, protecciones) y herramienta de humo sin órdenes ni credenciales.
+**Resultado:** suite completa en Laptop B 3008 passed, 7 skipped, 0 failed; QA Opus sin GAP-CODE; sin umbrales modificados.
+**Archivos afectados:** `paper/`, `execution/`, `risk/manager.py`, `engines/production.py`, `market_data/`, `scripts/paper_smoke.py`, pruebas, `feature_list.json` v1.54.0, DEC-064.

@@ -86,7 +86,7 @@ def _f(d: Decimal) -> float:
     return float(d)
 
 
-def _check_account(account_provider, now: datetime, run_mode: str | None,
+def _check_account(account_provider, now: datetime | Callable[[], datetime], run_mode: str | None,
                    config: "RiskConfig") -> AccountState:
     """Carga y valida el AccountState. Lanza _Reject en cualquier problema (reutilizable en producción)."""
     if account_provider is None:
@@ -114,6 +114,8 @@ def _check_account(account_provider, now: datetime, run_mode: str | None,
     if a.fee_rate is not None and (not isinstance(a.fee_rate, Decimal) or not a.fee_rate.is_finite()
                                    or a.fee_rate < 0):
         raise _Reject(1, "INV-012", "FAIL_CLOSED: comisión de la cuenta no verificable", fail_closed=True)
+    if callable(now):   # la frescura se mide contra un reloj leído DESPUÉS de leer la cuenta
+        now = now()
     for name, ts, max_age in (("saldos", a.timestamp_utc, config.account_max_age),
                                ("tipo de cambio", a.fx_timestamp_utc, config.fx_max_age)):
         if not isinstance(ts, datetime) or ts.tzinfo is None:
@@ -188,7 +190,7 @@ class RiskManager:
 
         # 1. Capital disponible (cuenta reconciliada, fresca y verificable)
         ctx.current_check = 1
-        acct = self._load_account(now)
+        acct = self._load_account()
         ctx.account_source = acct.account_source
         if acct.cash_usdt <= 0:
             raise _Reject(1, "INV-012", "sin capital disponible", {"limit": 0, "actual": _f(acct.cash_usdt)})
@@ -373,8 +375,8 @@ class RiskManager:
         return approved
 
     # ------------------------------------------------------------- helpers
-    def _load_account(self, now: datetime) -> AccountState:
-        return _check_account(self._account, now, self._mode, self._cfg)
+    def _load_account(self) -> AccountState:
+        return _check_account(self._account, self._clock, self._mode, self._cfg)
 
     def _state_snapshot(self) -> list[str]:
         try:

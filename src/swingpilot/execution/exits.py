@@ -85,7 +85,7 @@ class ExitEngine:
             return False
         try:
             from swingpilot.paper.market import read_price
-            price = read_price(self._market, self._svc._clock()).value
+            price = read_price(self._market, self._svc._clock).value
         except Exception as exc:
             self._alert(operation_id, f"take-profit no evaluable: {type(exc).__name__}")
             return False

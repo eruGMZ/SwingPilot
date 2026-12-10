@@ -179,8 +179,7 @@ class ProductionCycle:
         Dato no verificable → None (el llamador continúa a submit; RM rechaza Fail-Closed)."""
         from swingpilot.risk.manager import _check_account, RiskConfig
         try:
-            now = self._clock()
-            acct = _check_account(self._account, now, self._run_mode, RiskConfig())
+            acct = _check_account(self._account, self._clock, self._run_mode, RiskConfig())
             market_value = acct.btc_total * acct.price_btc_usdt
             equity = acct.cash_usdt + market_value
             if equity <= 0:

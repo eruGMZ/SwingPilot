@@ -117,9 +117,8 @@ class EntryEngine:
             self._svc._gate_invalidate(operation_id, str(exc), integrity=False)
             raise
         try:
-            now = self._svc._clock()
-            price = read_price(self._market, now).value
-            filters = read_filters(self._market, now)
+            price = read_price(self._market, self._svc._clock).value
+            filters = read_filters(self._market, self._svc._clock)
             step = filters.step_size
             ha = op["record"]["human_authorization"]
             entry = Decimal(ha["price_limits"]["entry_max"])
@@ -184,7 +183,7 @@ class EntryEngine:
         else:
             cfg = RiskConfig()
             try:
-                a = _check_account(self._account, now, self._svc.run_mode, cfg)
+                a = _check_account(self._account, self._svc._clock, self._svc.run_mode, cfg)
             except Exception as exc:      # transitorio: sin cambio de estado
                 raise EntryBlocked(f"cuenta no verificable: {exc}") from exc
             q, p, stop = verdict.quantity, verdict.price, verdict.stop_loss_min
@@ -309,7 +308,7 @@ class EntryEngine:
             fees = sum(f.fee_usdt for f in fills)
             average = notional / quantity
             loss = notional - quantity * stop + fees + quantity * stop * (fee + slip)
-            step = read_filters(self._market, self._svc._clock()).step_size
+            step = read_filters(self._market, self._svc._clock).step_size
             maximum = _floor(Decimal(ha["max_quantity"]), step)
             # `fee*slip*entry`: la comisión se cobra sobre el nocional ya deslizado
             allowed = maximum * ((entry - stop) + (fee + slip) * (entry + stop) + fee * slip * entry)

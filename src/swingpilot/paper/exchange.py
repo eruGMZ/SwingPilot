@@ -200,11 +200,11 @@ class SimulatedExchange:
             raise DuplicateClientOrderId(f"{cid}: ya existe con otros parámetros")
         return o
 
-    def _remember_filters(self, now: datetime) -> None:
+    def _remember_filters(self) -> None:
         """Persiste los filtros que el puerto entregue, si son más recientes. Fuera de la
         transacción de la orden: un rechazo no los descarta."""
         try:
-            f = read_filters(self._market, now, any_age=True)
+            f = read_filters(self._market, self._clock, any_age=True)
         except DataUnavailable:
             return
         with self._tx():
@@ -221,8 +221,8 @@ class SimulatedExchange:
             return None
         return Filters(*(Decimal(v) for v in row[:3]), datetime.fromisoformat(row[3]))
 
-    def _check_filters(self, side: str, quantity: Decimal, price: Decimal, now: datetime) -> None:
-        f = read_filters(self._market, now) if side == "BUY" else self._known_filters()
+    def _check_filters(self, side: str, quantity: Decimal, price: Decimal) -> None:
+        f = read_filters(self._market, self._clock) if side == "BUY" else self._known_filters()
         if f is None:
             raise OrderRejected("filtros del instrumento nunca conocidos")
         if quantity % f.step_size != 0:
@@ -238,10 +238,10 @@ class SimulatedExchange:
                           None if level is None else str(level), "NEW", oco_id, now.isoformat()))
         return Order(cid, side, order_type, quantity, ZERO, level, "NEW", oco_id, now)
 
-    def _reject_if_triggered(self, now: datetime, stop_price: Decimal,
+    def _reject_if_triggered(self, stop_price: Decimal,
                              take_profit_price: Decimal | None = None) -> None:
         try:
-            price = read_price(self._market, now).value
+            price = read_price(self._market, self._clock).value
         except DataUnavailable:
             return  # la protección debe poder colocarse sin precio
         if stop_price >= price:
@@ -255,14 +255,14 @@ class SimulatedExchange:
         if side not in SIDES:
             raise OrderRejected(f"lado desconocido: {side!r}")
         self._check_decimal(quantity, "cantidad")
-        self._remember_filters(self._clock())
+        self._remember_filters()
         with self._tx():
             existing = self._existing(client_order_id, side, "MARKET", quantity, None, False)
             if existing is not None:
                 return existing
             now = self._clock()
-            price = read_price(self._market, now).value
-            self._check_filters(side, quantity, price, now)
+            price = read_price(self._market, self._clock).value
+            self._check_filters(side, quantity, price)
             slip = self._cfg.slippage_rate
             fill_price = price * (1 + slip if side == "BUY" else 1 - slip)
             w = self._wallet()
@@ -285,14 +285,14 @@ class SimulatedExchange:
         self._check_id(client_order_id)
         self._check_decimal(quantity, "cantidad")
         self._check_decimal(stop_price, "precio de stop")
-        self._remember_filters(self._clock())
+        self._remember_filters()
         with self._tx():
             existing = self._existing(client_order_id, "SELL", "STOP_LOSS", quantity, stop_price, False)
             if existing is not None:
                 return existing
             now = self._clock()
-            self._reject_if_triggered(now, stop_price)
-            self._check_filters("SELL", quantity, stop_price, now)
+            self._reject_if_triggered(stop_price)
+            self._check_filters("SELL", quantity, stop_price)
             self._lock_btc(quantity)
             return self._insert(client_order_id, "SELL", "STOP_LOSS", quantity, stop_price, None, now)
 
@@ -309,7 +309,7 @@ class SimulatedExchange:
         self._check_decimal(take_profit_price, "precio de take-profit")
         if stop_price >= take_profit_price:
             raise OrderRejected("OCO: el stop debe estar por debajo del take-profit")
-        self._remember_filters(self._clock())
+        self._remember_filters()
         with self._tx():
             stop = self._existing(sid, "SELL", "STOP_LOSS", quantity, stop_price, True)
             tp = self._existing(tid, "SELL", "TAKE_PROFIT", quantity, take_profit_price, True)
@@ -318,9 +318,9 @@ class SimulatedExchange:
                     raise DuplicateClientOrderId("OCO: identificador ya usado por otra orden")
                 return stop, tp
             now = self._clock()
-            self._reject_if_triggered(now, stop_price, take_profit_price)
-            self._check_filters("SELL", quantity, stop_price, now)
-            self._check_filters("SELL", quantity, take_profit_price, now)
+            self._reject_if_triggered(stop_price, take_profit_price)
+            self._check_filters("SELL", quantity, stop_price)
+            self._check_filters("SELL", quantity, take_profit_price)
             self._lock_btc(quantity)  # una sola vez para las dos piernas
             return (self._insert(sid, "SELL", "STOP_LOSS", quantity, stop_price, sid, now),
                     self._insert(tid, "SELL", "TAKE_PROFIT", quantity, take_profit_price, sid, now))

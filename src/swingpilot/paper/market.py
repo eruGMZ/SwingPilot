@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Protocol
+from typing import Callable, Protocol
 
 from swingpilot.risk.account import DataUnavailable
 
@@ -69,26 +69,34 @@ def _fetch(getter, expected: type, name: str):
     return data
 
 
-def read_price(market: MarketPort, now: datetime) -> Quote:
+def _after_read(now: datetime | Callable[[], datetime]) -> datetime:
+    """Hora contra la que se mide la frescura. Se llama DESPUÉS de leer el dato: un reloj tomado
+    antes da antigüedad negativa a lo fechado durante la lectura. En producción se pasa el reloj;
+    un `datetime` fijo vale solo si el llamador ya lo tomó después de leer."""
+    return now() if callable(now) else now
+
+
+def read_price(market: MarketPort, now: datetime | Callable[[], datetime]) -> Quote:
     q = _fetch(lambda: market.price_btc_usdt(), Quote, "precio")
     positive(q.value, "precio")
-    _fresh(q.timestamp_utc, now, "precio")
+    _fresh(q.timestamp_utc, _after_read(now), "precio")
     return q
 
 
-def read_fx(market: MarketPort, now: datetime) -> Quote:
+def read_fx(market: MarketPort, now: datetime | Callable[[], datetime]) -> Quote:
     q = _fetch(lambda: market.fx_usdt_mxn(), Quote, "tipo de cambio")
     positive(q.value, "tipo de cambio")
-    _fresh(q.timestamp_utc, now, "tipo de cambio")
+    _fresh(q.timestamp_utc, _after_read(now), "tipo de cambio")
     return q
 
 
-def read_filters(market: MarketPort, now: datetime, *, any_age: bool = False) -> Filters:
+def read_filters(market: MarketPort, now: datetime | Callable[[], datetime], *,
+                 any_age: bool = False) -> Filters:
     """`any_age` solo para las ventas de protección; una marca futura sigue siendo inválida."""
     f = _fetch(lambda: market.instrument_filters(), Filters, "filtros")
     for name in ("step_size", "min_qty", "min_notional"):
         positive(getattr(f, name), name)
-    _fresh(f.timestamp_utc, now, "filtros", timedelta.max if any_age else MAX_AGE)
+    _fresh(f.timestamp_utc, _after_read(now), "filtros", timedelta.max if any_age else MAX_AGE)
     return f
 
 

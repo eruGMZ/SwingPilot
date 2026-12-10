@@ -27,7 +27,7 @@ from swingpilot.paper.market import MAX_AGE
 from swingpilot.risk.account import DataUnavailable
 from swingpilot.risk.manager import RiskConfig
 
-from .binance_public import DEFAULT_BASE_URL, PublicApiError
+from .binance_public import _ALLOWED_PATHS, DEFAULT_BASE_URL, PublicApiError
 from .public_sources import FX_SYMBOL, EarlyCloseCandle
 
 TOOL_VERSION = "2.1.0"
@@ -86,7 +86,12 @@ class GuardedTransport:
     """Cuenta cada GET (reintentos incluidos), impone el tope duro, se bloquea ante 429/418/403 y
     conserva la última respuesta por ruta (para leer la hora exacta de la operación)."""
 
-    def __init__(self, inner: Callable[[str], object], max_requests: int, base_url: str = DEFAULT_BASE_URL):
+    def __init__(self, inner: Callable[[str], object], max_requests: int, base_url: str = DEFAULT_BASE_URL,
+                 *, endpoints: tuple[str, ...] = ENDPOINTS):
+        """`endpoints`: lista permitida de ESTA instancia; solo rutas del cliente público."""
+        if not isinstance(endpoints, tuple) or not endpoints or not set(endpoints) <= set(_ALLOWED_PATHS):
+            raise ValueError("endpoints fuera de las rutas públicas permitidas")
+        self.endpoints = endpoints
         parsed = urllib.parse.urlparse(base_url)
         if parsed.scheme != "https" or not parsed.netloc:
             raise ValueError("base_url debe ser https con host")
@@ -102,7 +107,7 @@ class GuardedTransport:
 
     def __call__(self, url: str, *args, **kwargs) -> object:
         u = urllib.parse.urlparse(url)
-        if (u.scheme, u.netloc) != (self._scheme, self._netloc) or u.path not in ENDPOINTS:
+        if (u.scheme, u.netloc) != (self._scheme, self._netloc) or u.path not in self.endpoints:
             raise DisallowedRequest(f"petición no permitida: {u.scheme}://{u.netloc}{u.path}")  # sin enviar ni contar
         if self.limited_code is not None:
             raise RateLimited(f"bloqueado tras HTTP {self.limited_code}")

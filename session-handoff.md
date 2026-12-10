@@ -1,5 +1,12 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — FRESCURA CORREGIDA Y FEAT-041 IMPLEMENTADA (DEC-064)
+
+**Hecho:** la frescura se evalúa después de leer; herramienta `scripts/paper_smoke.py`; suite completa en B 3008 passed, 7 skipped, 0 failed; QA Opus sin GAP-CODE.
+**Pendiente:** corrida real de humo de FEAT-041 (DEC-055); FEAT-042; resto de la validación de FEAT-039 (antes de G7); obligaciones de DEC-064. Decisión del propietario sobre las claves de `.env`.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-09) — TEMPORIZADOR DE FEAT-039 VALIDADO EN B
 
 **Hecho:** en B (Mint 22.3, systemd 255.4) `systemd-analyze --user verify` limpio en las 3 unidades; temporizador del vigilante con 5 disparos (64–70 s) tras fallos; unidades retiradas; Paper no instalado ni arrancado. Detalle: `docs/operacion/supervision-externa.md`.

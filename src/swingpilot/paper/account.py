@@ -30,8 +30,9 @@ def initialize_paper_account(exchange: SimulatedExchange, market: MarketPort,
     """Idempotente. Devuelve el evento de auditoría de la conversión (única)."""
     event = exchange.initial_record()
     if event is None:
-        now = (clock or (lambda: datetime.now(timezone.utc)))()
-        fx = read_fx(market, now)
+        clock = clock or (lambda: datetime.now(timezone.utc))
+        fx = read_fx(market, clock)
+        now = clock()
         usdt = (INITIAL_CAPITAL_MXN / fx.value).quantize(USDT_PRECISION, rounding=ROUND_FLOOR)
         new = make_event(
             event_type="EQUITY_UPDATE", correlation_id=INIT_CORRELATION_ID, causation_id=None,
@@ -76,10 +77,9 @@ class PaperAccountProvider:
             raise
         except Exception as exc:
             raise DataUnavailable(f"saldos no disponibles: {exc}") from exc
-        now = self._clock()
-        price = read_price(self._market, now)
-        fx = read_fx(self._market, now)
-        f = read_filters(self._market, now)
+        price = read_price(self._market, self._clock)
+        fx = read_fx(self._market, self._clock)
+        f = read_filters(self._market, self._clock)
         return AccountState(
             cash_usdt=balances.usdt_free, btc_total=balances.btc_total,
             price_btc_usdt=price.value, fx_usdt_mxn=fx.value, fee_rate=None,
