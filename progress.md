@@ -2621,3 +2621,13 @@ Condiciones del propietario:
 **Resultado:** 2963 passed, 6 skipped. Dos rutas medidas por separado, huecos no atribuidos a la fuente, lista de endpoints impuesta en el transporte. Sin red hasta ahora; la corrida real queda pendiente (DEC-055). DEC-059.
 
 **Archivos:** `docs/decisions/DEC-059_feat-040-medicion-de-frecuencia-usdtmxn.md`, `feature_list.json` v1.50.0, `src/swingpilot/market_data/fx_frequency.py`, `scripts/fx_frequency.py`, `tests/unit/test_fx_frequency.py`, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | WP-9a | Traslado del trabajo a Laptop B | REGISTRADO
+
+**Actividad:** el propietario decide continuar directamente en Laptop B y recrear allí el entorno (DEC-060). La medición de USDTMXN no se ejecutó en Laptop A.
+
+**Resultado:** punto de reanudación para Laptop B en `session-handoff.md`; `.env` mínimo, `var/` no migrado, bot real reservado a G7.
+
+**Archivos:** `docs/decisions/DEC-060_traslado-del-trabajo-a-laptop-b.md`, `session-handoff.md`, `progress.md`.

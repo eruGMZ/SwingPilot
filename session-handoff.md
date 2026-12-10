@@ -1,5 +1,13 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — TRASLADO A LAPTOP B (DEC-060): recrear el entorno y continuar WP-9a
+
+**Hecho:** FEAT-037..040 DONE (2963 passed, 6 skipped en Laptop A); `feature_list.json` v1.50.0; DEC-060 (el trabajo continúa en Laptop B; la medición no se hizo en A).
+**Siguiente acción (sesión nueva en Laptop B):** (1) obtener el repositorio (clon desde A o `git bundle`; sin push), comprobar `git log` en `develop`; (2) comprobar `python3 --version` frente a 3.14.4, recrear `.venv` desde `requirements-dev.lock`/`requirements-dev.constraints.txt` y ejecutar `./init.sh` y la suite completa (esperar 2963 passed, 6 skipped); (3) crear `.env` (0600, fuera de git) con solo `TELEGRAM_BOT_TOKEN`; no usar el bot real; (4) abrir las sesiones «Haiku explorer», «Sonnet implementer» y «Opus decision manager» en B; (5) validar FEAT-039 en B (sin arrancar el servicio de Paper con el token real); (6) corrida real de la medición de USDTMXN (DEC-055; comando en FEAT-040/DEC-059; confirmar con el propietario el directorio de salida antes de la primera petición); D3 si algún límite se incumple; (7) FEAT-041, FEAT-042, QA de cierre de WP-9a, G4, G5, G6, G7.
+**Límites:** sin push; sin Binance privado, órdenes reales, Live, LLM real ni bot real (G7).
+**Ciclo:** briefs terminan con «responde por SendMessage a Lead»; suite con `.venv/bin/python -m pytest`.
+
+---
 ## PUNTO DE REANUDACIÓN (2026-12-09) — WP-9a: FEAT-037..040 DONE; siguiente la corrida real de la medición de USDTMXN
 
 **Hecho:** FEAT-037..040 DONE (2963 passed, 6 skipped); DEC-056..059; `feature_list.json` v1.50.0. FEAT-040 es solo la herramienta: ninguna petición de red real hasta ahora.
