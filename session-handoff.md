@@ -1,5 +1,12 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — FEAT-042 DONE (DEC-065)
+
+**Hecho:** FEAT-037..042 DONE; pruebas opt-in con fuentes reales 5/5; suite completa en B: 3008 passed, 12 skipped, 0 failed (2542 s).
+**Pendiente:** QA de cierre de WP-9a (obligaciones de DEC-064) y reevaluación de G4; CONF-016 (SOW); validación restante de FEAT-039 antes de G7; G5, G6, G7.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-09) — FEAT-041 DONE (CORRIDA DE HUMO REAL)
 
 **Hecho:** FEAT-037..041 DONE; corrida de humo real en B: EXIT 0, 5/5, 12 GET sin credenciales (`harness/verification/WP-9a_paper_smoke_20261210T050443688Z.json`).

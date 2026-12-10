@@ -1,11 +1,12 @@
 # WP-9a «Paper operable» — Plan
 
 **Estado:** APROBADO rev. 2 e inicio autorizado (DEC-055, 2026-12-09). Redacción autorizada por DEC-053; respuestas D1/D2/D4 en DEC-054 (2026-12-09).
-**No autoriza:** implementación, red, bot real de Telegram, Binance privado, órdenes reales ni Live.
+**Autorizado (DEC-055):** implementación y red pública de solo lectura para FEAT-040..042.
+**No autoriza:** bot real de Telegram, Binance privado, órdenes reales ni Live.
 **Fuente:** DEC-038 Q51/Q54, DEC-044 Q64=B, DEC-045, DEC-051, DEC-052; obligaciones «WP-9a» de `feature_list.json`; mapa de costuras del explorador (2026-12-09).
 **Criterio de salida:** Paper operable de extremo a extremo con un proceso continuo, entrada real de Telegram, configuración del EvidenceProvider, frecuencia de USDTMXN medida y corrida de humo con fuentes públicas reales; pruebas SINTÉTICO dependientes re-ejecutadas o re-clasificadas honestamente. Después: G5, G6, G7.
 
-## 1. Estado actual (hechos del código)
+## 1. Estado al redactar el plan (histórico; superado por FEAT-037..042)
 
 | Elemento | Estado | Referencia |
 |---|---|---|
@@ -37,7 +38,7 @@
 | FEAT-041 | Corrida de humo con fuentes públicas reales (precio, FX, filtros) sobre Paper. | Sí, pública (D1) |
 | FEAT-042 | Re-ejecución de pruebas SINTÉTICO: `test_risk_audit` (TC-RM-01/08/10), `test_execution_stops` (TC-STOP-001..012), `test_execution_exits` (TC-STOP-010), `test_execution_recovery`, `test_feat036_paper_cycle`, `test_feat036_real_account`, `test_feat028_cycle`; matriz TC-RM actualizada. Telegram solo con servidor HTTP local simulado (D4). | Pública (D1); sin bot real |
 
-FEAT-037..039 no necesitan red ni bot; pueden ejecutarse tras aprobar el plan. FEAT-040..042 quedan bloqueadas hasta la aprobación del plan (DEC de red, D1). LLM real sigue prohibido (DEC-045, Q54).
+FEAT-037..039 no necesitan red ni bot; pueden ejecutarse tras aprobar el plan. FEAT-040..042 requerían la aprobación del plan, dada en DEC-055. AC-042-1 fue enmendado por DEC-065. LLM real sigue prohibido (DEC-045, Q54).
 
 ## 4. Decisiones del propietario (DEC-054)
 

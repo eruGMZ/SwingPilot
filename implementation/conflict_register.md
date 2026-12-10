@@ -233,3 +233,20 @@
 - **Naturaleza del conflicto:** en spot, la orden vigente bloquea el activo y no existe reemplazo atómico de una OCO: cancelar y colocar implica un instante sin stop.
 - **Severidad:** LOW en Paper; revisar antes de Live.
 - **Estado:** OPEN — regla provisional DEC-047 punto 1 (ventana mínima; restauración o cierre protector si falla); enmienda de TC-STOP-012(b) en un lote posterior de CR. Para Live, evaluar el reemplazo atómico de un `STOP_LOSS` individual.
+
+
+### CONF-015
+
+- **Fecha de detección:** 2026-12-09 (revisión del Lead)
+- **Documentos en conflicto:** `harness/plans/WP-9a_plan.md` (cabecera «No autoriza: implementación»; §3 bloqueo de FEAT-040..042) vs. DEC-055.
+- **Naturaleza del conflicto:** texto anterior a la aprobación que no se actualizó.
+- **Severidad:** LOW (documental).
+- **Estado:** RESOLVED — prevalece DEC-055; plan alineado (2026-12-09) sin cambiar alcance ni autorizaciones.
+
+### CONF-016
+
+- **Fecha de detección:** 2026-12-09 (revisión del Lead)
+- **Documentos en conflicto:** `harness/plans/SOW_v1_operativa.md` vs. DEC-052, DEC-055.
+- **Naturaleza del conflicto:** la secuencia y los estados del SOW no reflejan IMPL-5 cerrada ni WP-9a.
+- **Severidad:** LOW (documental; el SOW se declara propuesta y cede ante las DEC).
+- **Estado:** OPEN — regla provisional: las DEC aprobadas mandan; no usar el SOW como ruta vigente. Actualizarlo requiere decisión del propietario.

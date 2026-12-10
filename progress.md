@@ -2685,3 +2685,11 @@ Condiciones del propietario:
 **Actividad:** una ejecución en Laptop B de `scripts/paper_smoke.py`, solo GET públicos.
 **Resultado:** EXIT 0, 5/5 comprobaciones, 12 GET sin credenciales ni órdenes; QA Opus CONFORME.
 **Archivos afectados:** `harness/verification/WP-9a_paper_smoke_20261210T050443688Z.json`, `feature_list.json` v1.55.0, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | FASE 2 / WP-9a | Pruebas con fuentes públicas reales (FEAT-042) | DONE
+
+**Actividad:** enmienda de AC-042-1 (DEC-065), pruebas opt-in con precio, FX, filtros y reloj reales, QA y una ronda de corrección.
+**Resultado:** suite completa en Laptop B 3008 passed, 12 skipped, 0 failed (2542 s); corrida con red 5 passed (195 s); las cinco pruebas clasificadas SINTÉTICO; `src/` sin cambios.
+**Archivos afectados:** `tests/integration/test_feat042_public_sources.py`, `feature_list.json` v1.56.0, matriz TC-RM, plan WP-9a, registro de conflictos, `session-handoff.md`, DEC-065.

@@ -53,3 +53,15 @@ Pruebas: `tests/integration/test_feat036_real_account.py` (`test_tc_rm_NN_real_*
 | TC-RM-13 | COMPLETO (frontera Paper) | ocho cierres reales; novena rechazada (verificación 9 / INV-010) |
 
 Casos de FEAT-028: 33 re-ejecutados sin cambiar aserciones con un `PaperAccountProvider` real (envoltorio `test_feat028_case_with_real_paper_account`); 13 permanecen SINTÉTICO por no usar cuenta PAPER_LEDGER o no construir el proveedor; 2 parametrizados excluidos (sin cuenta). LLM, mercado, reloj y Telegram son dobles; el ciclo completo de extremo a extremo (AC-036-4) es SINTÉTICO (estrategia fixture, ET-10 parcheado).
+
+## WP-9a: fuentes públicas reales (FEAT-042, DEC-065)
+
+Pruebas opt-in en `tests/integration/test_feat042_public_sources.py`. Son adicionales: no cambian la clasificación de las filas anteriores. Todas son **SINTÉTICO** (Telegram local y análisis fijo). Reales: precio, USDT/MXN, filtros, reloj (salvo la prueba de datos vencidos), `PaperAccountProvider` y motores Paper.
+
+| Caso | Prueba | Alcance cubierto | No cubierto con fuente real |
+|---|---|---|---|
+| TC-RM-01 | `test_tc_rm_01_flat_*`, `test_tc_rm_01_open_position_*` | equity sin y con posición | — |
+| TC-RM-08 | `test_tc_rm_08_drawdown_calculation_*` | cálculo del drawdown realizado y no realizado | activación del bloqueo del 5 % |
+| TC-RM-10 | — | — | todo el caso |
+| Entrada | `test_entry_relative_to_observed_price_*` | slippage de Q59 y colocación del stop | disparo del stop |
+| Datos vencidos | `test_stale_real_data_blocks_without_default` | bloqueo sin valor por defecto | — |
