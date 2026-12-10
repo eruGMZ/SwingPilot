@@ -1,6 +1,6 @@
 # Entrada de G5: condiciones 3 y 4 de DEC-066 — Plan
 
-**Estado:** APROBADO (DEC-069, 2026-12-10). Pendiente de implementar y ejecutar.
+**Estado:** APROBADO (DEC-069, 2026-12-10). FEAT-044 DONE (DEC-071); corrida pendiente.
 **Autoriza (DEC-069):** FEAT-044 y su corrida con GET públicos de solo lectura. **No autoriza:** LLM, bot real, credenciales, Binance privado, órdenes reales ni Live.
 
 ## 1. Hechos del código (leídos, no reproducidos)

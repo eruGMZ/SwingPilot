@@ -50,6 +50,16 @@ def initialize_paper_account(exchange: SimulatedExchange, market: MarketPort,
     return event
 
 
+def ensure_paper_account(exchange: SimulatedExchange, market: MarketPort,
+                         audit_store: RiskAuditStore,
+                         clock: Callable[[], datetime] | None = None) -> dict:
+    """Inicialización de arranque (FEAT-044 AC-044-7). Nunca recrea una cuenta: si la auditoría ya tiene
+    la inicialización y el simulador no tiene registro, se rechaza (Fail-Closed)."""
+    if exchange.initial_record() is None and audit_store.by_correlation(INIT_CORRELATION_ID):
+        raise DataUnavailable("cuenta de Paper auditada pero ausente en el simulador: no se recrea")
+    return initialize_paper_account(exchange, market, audit_store, clock)
+
+
 def _published(audit_store: RiskAuditStore, event: dict) -> bool:
     return any(e["audit_event_id"] == event["audit_event_id"]
                for e in audit_store.by_correlation(INIT_CORRELATION_ID))

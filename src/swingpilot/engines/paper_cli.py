@@ -111,6 +111,7 @@ def main(argv: list[str] | None = None, *, transport_builder: Callable[[Path, Pa
     from swingpilot.audit import EventStore
     from swingpilot.audit.event_store import RiskAuditStore
     from swingpilot.engines.paper_runner import build_paper_runtime, supervise
+    from swingpilot.paper import account
     clk = clock or (lambda: datetime.now(timezone.utc))
     try:
         sources = sources_builder()
@@ -121,11 +122,18 @@ def main(argv: list[str] | None = None, *, transport_builder: Callable[[Path, Pa
     def factory():
         # PAPER fijo: build_paper_runtime no recibe run_mode. Sin decision_cycle (sin LLM ni fixtures) el proveedor
         # no tiene StrategyEngine al que pasarse (ver informe: pregunta abierta); se pasa solo si hay ciclo.
-        return build_paper_runtime(
+        audit = RiskAuditStore(data_dir / "audit.db")
+        runtime = build_paper_runtime(
             data_dir=data_dir, owner_id=args.owner_id, chat_id=args.chat_id, clock=clk, sources=sources,
-            transport=transport, audit_store=RiskAuditStore(data_dir / "audit.db"),
+            transport=transport, audit_store=audit,
             message_store=EventStore(data_dir / "messages.db"), orchestrator=None,
             decision_cycle=decision_cycle, evidence_provider=provider if decision_cycle is not None else None)
+        try:            # AC-044-7: antes de start(), o la reconciliación de arranque quedaría en EXCHANGE_DESYNC
+            account.ensure_paper_account(runtime.exchange, sources, audit, clk)
+        except BaseException:
+            runtime.close()
+            raise
+        return runtime
 
     try:
         (supervisor or supervise)(factory, stop or threading.Event(), interval=args.interval)

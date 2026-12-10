@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from swingpilot.engines import paper_cli as C  # noqa: E402
 from swingpilot.engines import paper_runner as R  # noqa: E402
+from swingpilot.paper import account as A  # noqa: E402
 
 TOKEN = "123456:SECRET-TOKEN-VALUE"
 
@@ -27,7 +28,7 @@ def env(tmp_path, monkeypatch):
 
     def fake_build(**kw):
         calls["runtime"].append(kw)
-        return "RUNTIME"
+        return Runtime("RUNTIME")
 
     def sup(factory, stop, **kw):
         calls["supervise"] += 1
@@ -35,6 +36,14 @@ def env(tmp_path, monkeypatch):
         return 0
 
     monkeypatch.setattr(R, "build_paper_runtime", fake_build)
+
+    class Runtime(str):                       # runtime falso: igual a "RUNTIME", con exchange y close()
+        exchange = "EXCHANGE"
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(A, "ensure_paper_account", lambda *a: calls.setdefault("init", a))
     monkeypatch.setattr(R, "supervise", lambda *a, **k: pytest.fail("supervise real no debe usarse"))
 
     def sources():

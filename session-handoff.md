@@ -1,5 +1,9 @@
 # session-handoff.md — SwingPilot Harness
 
+## 2026-12-10 — FEAT-044 DONE (DEC-071)
+
+Suite en B: 3055 passed, 12 skipped. Sin push. Siguiente: corrida de 6 h (dos tramos de 3 h) con datos en /home/erick-pc/.local/share/swingpilot-g5/. Después: evidencia, condición 3 de DEC-066 y G5.
+
 ## 2026-12-10 — AC-044-5 definido (DEC-070, CONF-018)
 
 Risk Analyst falso, excepción única a Q58, stop 2 % / objetivo 4 %. FEAT-044 en implementación; sin revisar.

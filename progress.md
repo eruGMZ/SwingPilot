@@ -1,9 +1,5 @@
 # progress.md — SwingPilot Engineering Harness
 
-## 2026-12-10 — Plan de entrada a G5 aprobado (DEC-069)
-
-P1-P4 y condición 4 decididos. FEAT-044 registrado (PENDING); en implementación. Siguiente: revisión Opus, corrección, suite completa en B, commit sin push y corrida de 6 h. HEAD base `cfeb1c8`; `fcb6c08` está en `origin/develop`. Sin push.
-
 > **REGLA:** Este archivo es append-only. No se borran entradas anteriores.
 > Formato de entrada: fecha | fase | actividad | resultado | archivos afectados
 
@@ -2721,3 +2717,11 @@ Condiciones del propietario:
 **Actividad:** respuestas del propietario (DEC-068) y redacción del plan.
 **Resultado:** pendiente de aprobación; nada implementado ni ejecutado.
 **Archivos afectados:** `harness/plans/G5_entrada_plan.md`, DEC-068, CONF-017, `session-handoff.md`, `progress.md`, `harness/plans/IMPL-5_plan.md`.
+
+## 2026-12-10 — Plan de entrada a G5 aprobado (DEC-069)
+
+P1-P4 y condición 4 decididos. FEAT-044 registrado (PENDING); en implementación. Siguiente: revisión Opus, corrección, suite completa en B, commit sin push y corrida de 6 h. HEAD base `cfeb1c8`; `fcb6c08` está en `origin/develop`. Sin push.
+
+## 2026-12-10 — FEAT-044 DONE (DEC-070, DEC-071)
+
+Lanzador E2E de Paper e inicialización de la cuenta. Suite en B: 3055 passed, 12 skipped. QA Opus. Archivos: scripts/paper_e2e.py, paper_cli.py, paper/account.py y sus pruebas. Corrida de 6 h pendiente.
