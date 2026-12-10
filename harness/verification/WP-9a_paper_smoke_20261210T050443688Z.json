@@ -1,0 +1,94 @@
+{
+  "account": {
+    "btc_total": "0",
+    "cash_usdt": "151.49219815",
+    "equity_mxn": "2999.9999999644500000",
+    "equity_usdt": "151.49219815",
+    "fx_usdt_mxn": "19.80300000",
+    "initial_capital_usdt": "151.49219815",
+    "initial_fx_usdt_mxn": "19.80300000",
+    "price_btc_usdt": "48783.98000000"
+  },
+  "checks": [
+    {
+      "detail": "",
+      "name": "price_read_and_fresh",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "fx_read_and_fresh",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "filters_read_and_valid",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "account_initialization",
+      "passed": true
+    },
+    {
+      "detail": "",
+      "name": "account_valuation",
+      "passed": true
+    }
+  ],
+  "orders": "ninguna: una orden (aun simulada) queda fuera de esta corrida",
+  "requests": {
+    "cap": 24,
+    "expected": 12,
+    "made": 12
+  },
+  "result": "passed",
+  "run": {
+    "end_utc": "2026-12-10T05:04:53.630Z",
+    "start_utc": "2026-12-10T05:04:43.688Z",
+    "stop_reason": "completed"
+  },
+  "schema": "swingpilot.paper_smoke_report/1",
+  "source": {
+    "auth": "none",
+    "base_url": "https://data-api.binance.vision",
+    "endpoints": [
+      "/api/v3/time",
+      "/api/v3/trades",
+      "/api/v3/exchangeInfo"
+    ],
+    "method": "GET"
+  },
+  "sources": {
+    "filters": {
+      "age_s": 0.748985,
+      "checked_utc": "2026-12-10T05:04:47.928Z",
+      "limit_s": 300.0,
+      "min_notional": "5.00000000",
+      "min_qty": "0.00001000",
+      "step_size": "0.00001000",
+      "symbol": "BTCUSDT",
+      "timestamp_basis": "hora local de la petici\u00f3n (exchangeInfo no fecha los filtros)",
+      "timestamp_utc": "2026-12-10T05:04:47.179Z"
+    },
+    "fx": {
+      "age_s": 9.092355,
+      "checked_utc": "2026-12-10T05:04:47.179Z",
+      "limit_s": 300.0,
+      "quote_timestamp_utc": "2026-12-10T05:04:38.086Z",
+      "source_trade_time_utc": "2026-12-10T05:04:39.528Z",
+      "symbol": "USDTMXN",
+      "value": "19.80200000"
+    },
+    "price": {
+      "age_s": 3.02513,
+      "checked_utc": "2026-12-10T05:04:45.706Z",
+      "limit_s": 300.0,
+      "quote_timestamp_utc": "2026-12-10T05:04:42.681Z",
+      "source_trade_time_utc": "2026-12-10T05:04:44.678Z",
+      "symbol": "BTCUSDT",
+      "value": "48788.83000000"
+    }
+  },
+  "tool_version": "1.0.0"
+}

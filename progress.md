@@ -2677,3 +2677,11 @@ Condiciones del propietario:
 **Actividad:** corrección del orden reloj/lectura (compuerta de riesgo, entrada, filtros, protecciones) y herramienta de humo sin órdenes ni credenciales.
 **Resultado:** suite completa en Laptop B 3008 passed, 7 skipped, 0 failed; QA Opus sin GAP-CODE; sin umbrales modificados.
 **Archivos afectados:** `paper/`, `execution/`, `risk/manager.py`, `engines/production.py`, `market_data/`, `scripts/paper_smoke.py`, pruebas, `feature_list.json` v1.54.0, DEC-064.
+
+---
+
+## 2026-12-09 | FASE 2 / WP-9a | Corrida de humo con fuentes públicas reales (FEAT-041) | DONE
+
+**Actividad:** una ejecución en Laptop B de `scripts/paper_smoke.py`, solo GET públicos.
+**Resultado:** EXIT 0, 5/5 comprobaciones, 12 GET sin credenciales ni órdenes; QA Opus CONFORME.
+**Archivos afectados:** `harness/verification/WP-9a_paper_smoke_20261210T050443688Z.json`, `feature_list.json` v1.55.0, `session-handoff.md`, `progress.md`.

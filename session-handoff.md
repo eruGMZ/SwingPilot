@@ -1,5 +1,12 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — FEAT-041 DONE (CORRIDA DE HUMO REAL)
+
+**Hecho:** FEAT-037..041 DONE; corrida de humo real en B: EXIT 0, 5/5, 12 GET sin credenciales (`harness/verification/WP-9a_paper_smoke_20261210T050443688Z.json`).
+**Pendiente:** FEAT-042; QA de cierre de WP-9a; revisión de G4 (las evidencias de IMPL-5 usaban reloj fijo, DEC-064); G5, G6, G7.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-09) — FRESCURA CORREGIDA Y FEAT-041 IMPLEMENTADA (DEC-064)
 
 **Hecho:** la frescura se evalúa después de leer; herramienta `scripts/paper_smoke.py`; suite completa en B 3008 passed, 7 skipped, 0 failed; QA Opus sin GAP-CODE.
