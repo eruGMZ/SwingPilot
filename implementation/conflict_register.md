@@ -259,3 +259,12 @@
 - **Sección doc2:** DEC-066 condición 3: Telegram local; bot real en G7.
 - **Severidad:** LOW.
 - **Estado:** RESOLVED — DEC-068 punto 3: en G5 el transporte es HTTP contra un servidor local; el bot real se prueba en G7.
+
+### CONF-018
+
+- **Fecha de detección:** 2026-12-10 (dictamen de AC-044-5)
+- **Documentos en conflicto:** DEC-069 punto 3 (propuesta de prueba) vs. DEC-044 Q58 (Paper solo admite estrategias APPROVED).
+- **Sección doc1:** inyectar un TRADE_PROPOSAL sin estrategia aprobada.
+- **Sección doc2:** Q58: Paper solo admite estrategias APPROVED.
+- **Severidad:** MEDIUM.
+- **Estado:** RESOLVED — DEC-070 punto 2: excepción única para la corrida de FEAT-044.

@@ -1,5 +1,9 @@
 # session-handoff.md — SwingPilot Harness
 
+## 2026-12-10 — AC-044-5 definido (DEC-070, CONF-018)
+
+Risk Analyst falso, excepción única a Q58, stop 2 % / objetivo 4 %. FEAT-044 en implementación; sin revisar.
+
 ## 2026-12-10 — Plan de entrada a G5 aprobado (DEC-069)
 
 P1-P4 y condición 4 decididos. FEAT-044 registrado (PENDING); en implementación. Siguiente: revisión Opus, corrección, suite completa en B, commit sin push y corrida de 6 h. HEAD base `cfeb1c8`; `fcb6c08` está en `origin/develop`. Sin push.

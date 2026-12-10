@@ -45,3 +45,4 @@ La corrida completa se clasifica SINTÉTICO (Telegram local y propuesta inyectad
 ## 6. Respuestas del propietario (DEC-069)
 
 P1: 6 h. P2: autorizada. P3: aprobada; la aprobación de la propuesta la simula el lanzador. P4: corregir en FEAT-044. Condición 4: según la sección 4.
+DEC-070: Risk Analyst falso SINTÉTICO, excepción única a Q58 (SINTETICO-G5-P3), stop 2 % y objetivo 4 %.
