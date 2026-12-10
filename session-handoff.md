@@ -1,5 +1,13 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-10) — FEAT-043 DONE (DEC-067)
+
+**Hecho:** condiciones 1 y 2 de G5 cumplidas; QA Opus CONFORME; suite completa en B: 3044 passed, 12 skipped, 0 failed (41:37).
+**Corrección:** la entrada anterior decía «commits en B sin push»; el propietario hizo push de `fcb6c08` a `origin/develop`. El commit de FEAT-043 queda sin push.
+**Pendiente:** condiciones 3 (corrida continua de Paper con fuentes públicas reales y Telegram local) y 4 (evidencia real de TC-RM-10, bloqueo del 5 %, stops y recuperación) de G5, con plan aprobado por el propietario; confirmar el uso de red de DEC-055 en ese trabajo; G5, G6, G7.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-10) — WP-9a CERRADO (DEC-066)
 
 **Hecho:** WP-9a cerrado; G4 PASS CON OBSERVACIONES; commits en B sin push.

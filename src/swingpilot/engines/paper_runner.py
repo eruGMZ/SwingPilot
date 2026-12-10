@@ -251,6 +251,8 @@ def build_paper_runtime(*, data_dir: str | Path, owner_id: str, chat_id: str, cl
     """`sources`: PublicMarketSources (o doble): MarketPort + `closed_candles` + `fx_usdt_mxn_at`.
     `transport`: transporte de Telegram (falso/inyectable). El candado se toma primero y se libera
     si la construcción falla. Sin decision_cycle el ciclo de decisión no corre (estrategia sin fixture)."""
+    if not callable(clock):                          # antes del candado y de cualquier archivo (FEAT-043)
+        raise TypeError("clock debe ser un invocable que devuelva la hora")
     if analysis_lookup is None:                      # por defecto: análisis ligado a la aprobación (AC-036-2)
         analysis_lookup = analysis_from_store(message_store)
     elif not _accepts_authorization_id(analysis_lookup):

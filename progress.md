@@ -2701,3 +2701,11 @@ Condiciones del propietario:
 **Actividad:** QA independiente de cierre, decisiones del propietario y registro (DEC-066).
 **Resultado:** WP-9a CERRADO; G4 PASS CON OBSERVACIONES; E2E diferido a la entrada de G5; sin cambios de código.
 **Archivos afectados:** DEC-066, `WP-9a_QA_cierre.md`, `gate_status.json` v0.5.0, `feature_list.json` v1.57.0, plan WP-9a, SOW, registro de conflictos, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-10 | Entrada de G5 | FEAT-043: redirecciones HTTP y reloj invocable | DONE
+
+**Actividad:** autorización del propietario (DEC-067), implementación, QA de solo lectura, una ronda de corrección y suite completa en Laptop B.
+**Resultado:** 3044 passed, 12 skipped, 0 failed (41:37); QA Opus CONFORME. Sin push.
+**Archivos afectados:** `src/swingpilot/`, `tests/`, `feature_list.json` v1.58.0, DEC-067, `session-handoff.md`, `harness/plans/IMPL-5_plan.md`.

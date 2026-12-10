@@ -10,6 +10,7 @@ import urllib.parse
 import urllib.request
 from typing import Callable
 
+from ..http_no_redirect import open_no_redirect
 from .candles import SYMBOL, Candle, CandleError, candle_from_rest_row, interval_ms
 
 DEFAULT_BASE_URL = "https://data-api.binance.vision"
@@ -25,7 +26,7 @@ class PublicApiError(RuntimeError):
 
 def _urllib_transport(url: str, timeout: float = 30.0) -> object:
     req = urllib.request.Request(url, headers={"User-Agent": "swingpilot-public-data"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (URL fija https)
+    with open_no_redirect(req, timeout=timeout) as resp:  # 3xx → HTTPError (FEAT-043)
         return json.loads(resp.read().decode("utf-8"))
 
 

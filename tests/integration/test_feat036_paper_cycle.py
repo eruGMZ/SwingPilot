@@ -576,3 +576,18 @@ def test_obs1_failed_prereconcile_skips_decision_and_entry_but_keeps_protection(
     rt.recovery.reconcile = lambda phase="PERIODIC": calls.append(phase) or True
     rt.run_once()
     assert "decide" in calls and "entry" in calls
+
+
+# FEAT-043: un clock no invocable falla antes de tomar el candado o crear archivos
+@pytest.mark.parametrize("bad", [None, NOW, "2026-12-10"])
+def test_ac_043_3_non_callable_clock_rejected_before_any_side_effect(tmp_path, monkeypatch, bad):
+    def no_lock(*a, **k):
+        raise AssertionError("no debe tomarse el candado")
+
+    stores = dict(audit_store=RiskAuditStore(tmp_path / "audit.db"), message_store=EventStore(tmp_path / "messages.db"))
+    before = sorted(tmp_path.rglob("*"))
+    monkeypatch.setattr(R, "ProcessLock", no_lock)
+    with pytest.raises(TypeError, match="clock"):
+        R.build_paper_runtime(data_dir=tmp_path / "data", owner_id=OWNER, chat_id="c1", clock=bad, sources=Sources(),
+                              transport=Transport(), orchestrator=None, **stores)
+    assert sorted(tmp_path.rglob("*")) == before and not (tmp_path / "data").exists()

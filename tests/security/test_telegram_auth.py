@@ -1,12 +1,14 @@
 """FEAT-027 AC-027-2/5 — TC-SEC-007 (remitente no autorizado), TC-SEC-006 completo (token de Telegram),
 identidad del propietario en el RiskStateMachine (obligación FEAT-024) y transporte real fuera de
 toda ruta predeterminada (DEC-038 Q51). Sin red: el cliente HTTP solo se inspecciona; su ruta de
-error se ejercita con `urlopen` sustituido, nunca contra la Bot API."""
+error se ejercita con `open_no_redirect` sustituido o contra servidores locales, nunca contra la Bot API."""
 import ast
 import json
+import logging
 import pickle
 import re
 import sys
+import traceback
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -21,6 +23,8 @@ from swingpilot.audit import EventStore  # noqa: E402
 from swingpilot.risk.states import LOSS_STREAK_STEPS, RiskOwnerMismatch  # noqa: E402
 from swingpilot.security.credentials import CredentialVault, Secret  # noqa: E402
 from swingpilot.telegram import HttpTelegramTransport, TelegramBot, TransportError  # noqa: E402
+from swingpilot.telegram import transport as TT  # noqa: E402
+from local_http import REDIRECT_CODES, no_proxy_env, redirect_to, serve  # noqa: E402, F401
 from test_operations import OWNER  # noqa: E402
 from test_telegram_bot import CHAT, BotEnv, button, text  # noqa: E402
 
@@ -122,10 +126,10 @@ def test_tc_sec_006_token_only_as_secret_and_never_in_repr():
                                                         "Unauthorized " + FAKE_TOKEN, {}, None),
                                  ValueError(FAKE_TOKEN)])
 def test_tc_sec_006_transport_errors_never_carry_token(monkeypatch, exc):
-    """`urlopen` sustituido: no hay red. La excepción no lleva el token en texto, causa ni contexto."""
+    """`open_no_redirect` sustituido: no hay red. La excepción no lleva el token en texto, causa ni contexto."""
     def boom(*a, **k):
         raise exc
-    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    monkeypatch.setattr(TT, "open_no_redirect", boom)
     t = HttpTelegramTransport(Secret(FAKE_TOKEN))
     with pytest.raises(TransportError) as e:
         t.send_message(CHAT, "x")
@@ -248,7 +252,7 @@ def _token_in_traceback(tb) -> bool:
 def test_tc_sec_006_type_error_in_urlopen(monkeypatch):
     def boom(req, timeout):
         raise TypeError(req.full_url)
-    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    monkeypatch.setattr(TT, "open_no_redirect", boom)
     with pytest.raises(TransportError) as e:
         HttpTelegramTransport(Secret(FAKE_TOKEN)).send_message(CHAT, "x")
     assert FAKE_TOKEN not in repr(e.value) and not _token_in_traceback(e.value.__traceback__)
@@ -256,7 +260,7 @@ def test_tc_sec_006_type_error_in_urlopen(monkeypatch):
 
 
 def test_tc_sec_006_unserializable_body_before_url(monkeypatch):
-    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: pytest.fail("no debe llamarse"))
+    monkeypatch.setattr(TT, "open_no_redirect", lambda *a, **k: pytest.fail("no debe llamarse"))
     with pytest.raises(TypeError) as e:
         HttpTelegramTransport(Secret(FAKE_TOKEN))._call("sendMessage", {"x": object()})
     assert not _token_in_traceback(e.value.__traceback__)
@@ -270,7 +274,7 @@ class _Escape(BaseException):
 def test_tc_sec_006_base_exception_in_urlopen(monkeypatch, exc):
     def boom(req, timeout):
         raise exc
-    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    monkeypatch.setattr(TT, "open_no_redirect", boom)
     with pytest.raises(type(exc)) as e:
         HttpTelegramTransport(Secret(FAKE_TOKEN)).send_message(CHAT, "x")
     err = e.value
@@ -279,3 +283,67 @@ def test_tc_sec_006_base_exception_in_urlopen(monkeypatch, exc):
     assert not _token_in_traceback(err.__traceback__.tb_next)       # sin el marco de la prueba (contiene `exc`)
     if isinstance(exc, SystemExit):
         assert err.code == 3
+
+
+# ------------------------------------------------------------- FEAT-043: ninguna redirección se sigue
+_CALLS = {"sendMessage": lambda t: t.send_message(CHAT, "x"),
+          "editMessageReplyMarkup": lambda t: t.disable_buttons(CHAT, "1"),
+          "getUpdates": lambda t: t._call("getUpdates", {})}
+
+
+# Solo 301/302/303 discriminan el rechazo: la stdlib no redirige un POST con 307/308, así que esos
+# casos pasan aunque no exista el rechazo (se conservan como cobertura del contrato).
+@pytest.mark.parametrize("code", REDIRECT_CODES)
+@pytest.mark.parametrize("method", _CALLS)
+def test_ac_043_2_redirect_is_rejected_without_leaking_token(monkeypatch, caplog, method, code):
+    caplog.set_level(logging.DEBUG)
+    ok = (200, {}, b'{"ok": true, "result": {"message_id": 1}}')
+    with serve(ok) as target, serve(redirect_to(code, target.url + "/bot" + FAKE_TOKEN)) as origin:
+        monkeypatch.setattr(TT, "API_BASE", origin.url)
+        t = HttpTelegramTransport(Secret(FAKE_TOKEN))
+        with pytest.raises(TransportError) as e:
+            _CALLS[method](t)
+    assert len(origin.requests) == 1 and target.requests == []
+    err = e.value
+    assert str(err) == f"Telegram {method}: HTTP {code}"
+    assert err.__cause__ is None and err.__context__ is None
+    assert not _token_in_traceback(err.__traceback__.tb_next)
+    rendered = "".join(traceback.format_exception(err)) + repr(err) + repr(t) + caplog.text
+    assert FAKE_TOKEN not in rendered
+
+
+@pytest.mark.parametrize("code", REDIRECT_CODES)  # 307/308 no discriminan (POST), ver arriba
+def test_ac_043_2_intake_redirect_yields_nothing_and_keeps_offset(monkeypatch, caplog, tmp_path, code):
+    caplog.set_level(logging.DEBUG)
+    offset = tmp_path / "offset"
+    offset.write_text("7")
+    ok = (200, {}, b'{"ok": true, "result": [{"update_id": 9}]}')
+    with serve(ok) as target, serve(redirect_to(code, target.url + "/bot" + FAKE_TOKEN)) as origin:
+        monkeypatch.setattr(TT, "API_BASE", origin.url)
+        t = HttpTelegramTransport(Secret(FAKE_TOKEN), offset_path=offset)
+        assert list(t.get_updates()) == []
+    assert len(origin.requests) == 1 and target.requests == [] and offset.read_text() == "7"
+    assert "TransportError" in caplog.text and FAKE_TOKEN not in caplog.text
+
+
+@pytest.mark.parametrize("response,message", [
+    ((200, {}, b'{"ok": true, "result": {"message_id": 5}}'), None),
+    ((401, {}, b"{}"), "HTTP 401"),
+    ((502, {}, b"{}"), "HTTP 502")])
+def test_ac_043_4_other_statuses_unchanged(monkeypatch, response, message):
+    with serve(response) as origin:
+        monkeypatch.setattr(TT, "API_BASE", origin.url)
+        t = HttpTelegramTransport(Secret(FAKE_TOKEN))
+        if message is None:
+            assert t.send_message(CHAT, "x") == "5"
+        else:
+            with pytest.raises(TransportError, match=message):
+                t.send_message(CHAT, "x")
+    assert len(origin.requests) == 1
+
+
+def test_ac_043_4_timeout_unchanged(monkeypatch):
+    with serve((200, {}, b"{}"), delay=1.0) as origin:
+        monkeypatch.setattr(TT, "API_BASE", origin.url)
+        with pytest.raises(TransportError, match="TimeoutError"):
+            HttpTelegramTransport(Secret(FAKE_TOKEN), timeout=0.2).send_message(CHAT, "x")

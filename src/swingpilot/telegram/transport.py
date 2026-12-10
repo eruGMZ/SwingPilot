@@ -20,6 +20,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Protocol
 
+from swingpilot.http_no_redirect import open_no_redirect
 from swingpilot.security.credentials import CredentialVault, Secret
 
 API_BASE = "https://api.telegram.org"
@@ -88,7 +89,7 @@ class HttpTelegramTransport:
             url = f"{API_BASE}/bot{self._token.reveal()}/{method}"
             req = urllib.request.Request(url, data=payload, method="POST",
                                          headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=self._timeout if timeout is None else timeout) as resp:   # noqa: S310 (URL fija https)
+            with open_no_redirect(req, timeout=self._timeout if timeout is None else timeout) as resp:   # 3xx → HTTPError
                 data = json.loads(resp.read().decode())
         except urllib.error.HTTPError as exc:
             failure = f"HTTP {exc.code}"

@@ -11,7 +11,9 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from local_http import REDIRECT_CODES, no_proxy_env, redirect_to, serve  # noqa: F401
 from swingpilot.market_data import BinancePublicClient, SyntheticTransport
 from swingpilot.market_data import binance_public as BP
 from swingpilot.market_data.public_sources import EarlyCloseCandle, PublicMarketSources
@@ -325,7 +327,8 @@ def test_only_public_paths_symbols_and_no_credentials():
                                       "/api/v3/exchangeInfo"}
     src = (Path(BP.__file__).parent / "public_sources.py").read_text().lower()
     for banned in ("apikey", "api_key", "x-mbx", "signature", "hmac", "secret", "environ",
-                   "getenv", "/account", "/order", "/sapi", "urlopen"):
+                   "getenv", "/account", "/order", "/sapi", "urlopen", "urllib.request", "open_no_redirect",
+                   "build_opener"):
         assert banned not in src
 
 
@@ -379,3 +382,39 @@ def test_fx_at_requires_the_operation_candle_closed():
     assert fx_at(fx_page(), now=closes).value == D("18.5")
     with pytest.raises(DataUnavailable, match="zona horaria"):
         fx_at(fx_page(), when=OP_TIME.replace(tzinfo=None))
+
+
+# ------------------------------------------------------------- FEAT-043: ninguna redirección se sigue
+def _client_to(origin) -> BinancePublicClient:
+    """Cliente con el transporte real; solo se reescribe el destino al servidor local (el cliente exige https)."""
+    return BinancePublicClient(transport=lambda url: BP._urllib_transport(
+        origin.url + url.removeprefix(BP.DEFAULT_BASE_URL), timeout=0.5))
+
+
+@pytest.mark.parametrize("code", REDIRECT_CODES)
+def test_ac_043_1_redirect_is_rejected_without_following(code):
+    with serve((200, {}, b'{"serverTime": 1}')) as target, serve(redirect_to(code, target.url + "/x")) as origin:
+        with pytest.raises(BP.PublicApiError) as e:
+            _client_to(origin).server_time_ms()
+    assert len(origin.requests) == 1 and target.requests == []
+    assert isinstance(e.value.__cause__, urllib.error.HTTPError) and e.value.__cause__.code == code
+
+
+def test_ac_043_4_success_unchanged():
+    with serve((200, {}, b'{"serverTime": 42}')) as origin:
+        assert _client_to(origin).server_time_ms() == 42
+
+
+@pytest.mark.parametrize("code", [404, 503])
+def test_ac_043_4_error_statuses_unchanged(code):
+    with serve((code, {}, b"{}")) as origin:
+        with pytest.raises(BP.PublicApiError) as e:
+            _client_to(origin).server_time_ms()
+    assert e.value.__cause__.code == code
+
+
+def test_ac_043_4_timeout_unchanged():
+    with serve((200, {}, b"{}"), delay=1.5) as origin:
+        with pytest.raises(BP.PublicApiError) as e:
+            _client_to(origin).server_time_ms()
+    assert isinstance(e.value.__cause__, TimeoutError)

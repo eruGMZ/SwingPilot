@@ -95,3 +95,7 @@ DEC-049: `EarlyCloseCandle` se trata como `DataUnavailable` (fail-closed, reinte
 ## Cierre (2026-12-09)
 
 DEC-052: IMPL-5 CERRADA (G4 IMPL-1..5 PASS CON OBSERVACIONES); se crea WP-9a «Paper operable» previo a G5.
+
+## Entrada de G5 (2026-12-10)
+
+DEC-067: FEAT-043 DONE (condiciones 1 y 2 de DEC-066). Quedan las condiciones 3 y 4.
