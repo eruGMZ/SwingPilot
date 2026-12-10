@@ -1,5 +1,7 @@
 # SOW — Primera versión operativa de SwingPilot (Paper Trading)
 
+> **Nota de estado (2026-12-10, DEC-066):** la secuencia y los estados de este documento están desactualizados. Mandan las DEC. IMPL-4 e IMPL-5 están cerradas (DEC-042, DEC-052) y WP-9a también (DEC-066). Ruta vigente: G5 → G6 → G7. Live sigue fuera de v1. El texto original se conserva sin cambios.
+
 **Fecha:** 2026-11-30  
 **Estado:** PROPUESTA — no es autorización, no es DEC, no modifica el contrato  
 **Contrato vigente:** v1.14  

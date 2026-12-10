@@ -249,4 +249,4 @@
 - **Documentos en conflicto:** `harness/plans/SOW_v1_operativa.md` vs. DEC-052, DEC-055.
 - **Naturaleza del conflicto:** la secuencia y los estados del SOW no reflejan IMPL-5 cerrada ni WP-9a.
 - **Severidad:** LOW (documental; el SOW se declara propuesta y cede ante las DEC).
-- **Estado:** OPEN — regla provisional: las DEC aprobadas mandan; no usar el SOW como ruta vigente. Actualizarlo requiere decisión del propietario.
+- **Estado:** RESOLVED — DEC-066 (2026-12-10): nota de estado en el SOW; las DEC siguen mandando.

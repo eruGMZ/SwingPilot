@@ -1,6 +1,6 @@
 # WP-9a «Paper operable» — Plan
 
-**Estado:** APROBADO rev. 2 e inicio autorizado (DEC-055, 2026-12-09). Redacción autorizada por DEC-053; respuestas D1/D2/D4 en DEC-054 (2026-12-09).
+**Estado:** CERRADO (DEC-066, 2026-12-10). Antes: APROBADO rev. 2 e inicio autorizado (DEC-055, 2026-12-09). Redacción autorizada por DEC-053; respuestas D1/D2/D4 en DEC-054 (2026-12-09).
 **Autorizado (DEC-055):** implementación y red pública de solo lectura para FEAT-040..042.
 **No autoriza:** bot real de Telegram, Binance privado, órdenes reales ni Live.
 **Fuente:** DEC-038 Q51/Q54, DEC-044 Q64=B, DEC-045, DEC-051, DEC-052; obligaciones «WP-9a» de `feature_list.json`; mapa de costuras del explorador (2026-12-09).

@@ -2693,3 +2693,11 @@ Condiciones del propietario:
 **Actividad:** enmienda de AC-042-1 (DEC-065), pruebas opt-in con precio, FX, filtros y reloj reales, QA y una ronda de corrección.
 **Resultado:** suite completa en Laptop B 3008 passed, 12 skipped, 0 failed (2542 s); corrida con red 5 passed (195 s); las cinco pruebas clasificadas SINTÉTICO; `src/` sin cambios.
 **Archivos afectados:** `tests/integration/test_feat042_public_sources.py`, `feature_list.json` v1.56.0, matriz TC-RM, plan WP-9a, registro de conflictos, `session-handoff.md`, DEC-065.
+
+---
+
+## 2026-12-10 | FASE 2 / WP-9a | Cierre del paquete y reevaluación de G4 | CERRADO
+
+**Actividad:** QA independiente de cierre, decisiones del propietario y registro (DEC-066).
+**Resultado:** WP-9a CERRADO; G4 PASS CON OBSERVACIONES; E2E diferido a la entrada de G5; sin cambios de código.
+**Archivos afectados:** DEC-066, `WP-9a_QA_cierre.md`, `gate_status.json` v0.5.0, `feature_list.json` v1.57.0, plan WP-9a, SOW, registro de conflictos, `session-handoff.md`, `progress.md`.

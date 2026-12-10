@@ -1,5 +1,16 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-10) — WP-9a CERRADO (DEC-066)
+
+**Hecho:** WP-9a cerrado; G4 PASS CON OBSERVACIONES; commits en B sin push.
+**Siguiente:** condiciones de entrada de G5 (primero redirecciones y reloj invocable):
+1. Rechazar toda redirección HTTP (3xx) en los dos transportes (Binance público y Telegram), con prueba.
+2. `build_paper_runtime` rechaza un reloj no invocable.
+3. Corrida continua del proceso Paper con fuentes públicas reales y Telegram local (E2E no demostrado en WP-9a).
+4. Evidencia con fuente real, o decisión expresa sobre su imposibilidad, para TC-RM-10, el bloqueo del 5 %, el disparo de stops y la recuperación.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-09) — FEAT-042 DONE (DEC-065)
 
 **Hecho:** FEAT-037..042 DONE; pruebas opt-in con fuentes reales 5/5; suite completa en B: 3008 passed, 12 skipped, 0 failed (2542 s).
