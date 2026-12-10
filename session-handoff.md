@@ -1,5 +1,11 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-09) — LEAD ÚNICO (A) CON CONTROL DE LAPTOP B POR BUZÓN (DEC-061)
+
+**Hecho:** DEC-061: un único Lead (Laptop A) dirige también Laptop B mediante el buzón de Remote Control; en B hay una sesión operadora más Haiku, Sonnet y Opus; B es el repositorio canónico y A queda congelada tras este commit. Resto igual que el punto de reanudación de DEC-060.
+**Siguiente acción:** el propietario traslada el repositorio a B (`git bundle`/clon, sin push) y el `.env` mínimo (0600) por `scp` o USB; el Lead verifica con `ListAgents` las sesiones de B y envía a la sesión operadora el brief de los pasos 1–6 de DEC-060 (repositorio, Python y `.venv`, suite, `.env`, validación de FEAT-039 sin arrancar Paper con el token real, medición de USDTMXN con el directorio confirmado por el propietario). Las DEC nuevas se redactan por el Lead y las escribe B (DEC-062 en adelante).
+
+---
 ## PUNTO DE REANUDACIÓN (2026-12-09) — TRASLADO A LAPTOP B (DEC-060): recrear el entorno y continuar WP-9a
 
 **Hecho:** FEAT-037..040 DONE (2963 passed, 6 skipped en Laptop A); `feature_list.json` v1.50.0; DEC-060 (el trabajo continúa en Laptop B; la medición no se hizo en A).

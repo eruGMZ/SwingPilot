@@ -2631,3 +2631,13 @@ Condiciones del propietario:
 **Resultado:** punto de reanudación para Laptop B en `session-handoff.md`; `.env` mínimo, `var/` no migrado, bot real reservado a G7.
 
 **Archivos:** `docs/decisions/DEC-060_traslado-del-trabajo-a-laptop-b.md`, `session-handoff.md`, `progress.md`.
+
+---
+
+## 2026-12-09 | WP-9a | Lead único con control de Laptop B por buzón | REGISTRADO
+
+**Actividad:** el propietario decide que el Lead de Laptop A dirija también Laptop B mediante Remote Control (DEC-061), sin SSH.
+
+**Resultado:** sesión operadora en B; B canónica y A congelada tras este commit; los secretos nunca por mensaje.
+
+**Archivos:** `docs/decisions/DEC-061_lead-unico-y-control-de-laptop-b-por-buzon.md`, `session-handoff.md`, `progress.md`.
