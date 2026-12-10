@@ -99,3 +99,5 @@ DEC-052: IMPL-5 CERRADA (G4 IMPL-1..5 PASS CON OBSERVACIONES); se crea WP-9a «P
 ## Entrada de G5 (2026-12-10)
 
 DEC-067: FEAT-043 DONE (condiciones 1 y 2 de DEC-066). Quedan las condiciones 3 y 4.
+
+DEC-068: plan de las condiciones 3 y 4 en `G5_entrada_plan.md` (pendiente de aprobación).

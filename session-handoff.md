@@ -1,5 +1,12 @@
 # session-handoff.md — SwingPilot Harness
 
+## PUNTO DE REANUDACIÓN (2026-12-10) — PLAN DE ENTRADA A G5 PENDIENTE DE APROBACIÓN (DEC-068)
+
+**Hecho:** FEAT-043 DONE; plan de las condiciones 3 y 4 en `harness/plans/G5_entrada_plan.md`; CONF-017 resuelto.
+**Pendiente:** aprobación del propietario (P1 a P4 del plan). Hasta entonces no se registra ni implementa FEAT-044 ni se usa la red.
+
+---
+
 ## PUNTO DE REANUDACIÓN (2026-12-10) — FEAT-043 DONE (DEC-067)
 
 **Hecho:** condiciones 1 y 2 de G5 cumplidas; QA Opus CONFORME; suite completa en B: 3044 passed, 12 skipped, 0 failed (41:37).

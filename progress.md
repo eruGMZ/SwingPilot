@@ -2709,3 +2709,11 @@ Condiciones del propietario:
 **Actividad:** autorización del propietario (DEC-067), implementación, QA de solo lectura, una ronda de corrección y suite completa en Laptop B.
 **Resultado:** 3044 passed, 12 skipped, 0 failed (41:37); QA Opus CONFORME. Sin push.
 **Archivos afectados:** `src/swingpilot/`, `tests/`, `feature_list.json` v1.58.0, DEC-067, `session-handoff.md`, `harness/plans/IMPL-5_plan.md`.
+
+---
+
+## 2026-12-10 | Entrada de G5 | Plan de las condiciones 3 y 4 | PROPUESTA
+
+**Actividad:** respuestas del propietario (DEC-068) y redacción del plan.
+**Resultado:** pendiente de aprobación; nada implementado ni ejecutado.
+**Archivos afectados:** `harness/plans/G5_entrada_plan.md`, DEC-068, CONF-017, `session-handoff.md`, `progress.md`, `harness/plans/IMPL-5_plan.md`.

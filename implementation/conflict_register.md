@@ -250,3 +250,12 @@
 - **Naturaleza del conflicto:** la secuencia y los estados del SOW no reflejan IMPL-5 cerrada ni WP-9a.
 - **Severidad:** LOW (documental; el SOW se declara propuesta y cede ante las DEC).
 - **Estado:** RESOLVED — DEC-066 (2026-12-10): nota de estado en el SOW; las DEC siguen mandando.
+
+### CONF-017
+
+- **Fecha de detección:** 2026-12-10 (revisión de la definición de G5 antes de su entrada)
+- **Documentos en conflicto:** `harness/verification/IMPL-5_QA_cierre.md` vs. DEC-066.
+- **Sección doc1:** G5 = E2E Paper con fuentes públicas y transporte reales.
+- **Sección doc2:** DEC-066 condición 3: Telegram local; bot real en G7.
+- **Severidad:** LOW.
+- **Estado:** RESOLVED — DEC-068 punto 3: en G5 el transporte es HTTP contra un servidor local; el bot real se prueba en G7.
