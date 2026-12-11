@@ -2725,3 +2725,7 @@ P1-P4 y condición 4 decididos. FEAT-044 registrado (PENDING); en implementació
 ## 2026-12-10 — FEAT-044 DONE (DEC-070, DEC-071)
 
 Lanzador E2E de Paper e inicialización de la cuenta. Suite en B: 3055 passed, 12 skipped. QA Opus. Archivos: scripts/paper_e2e.py, paper_cli.py, paper/account.py y sus pruebas. Corrida de 6 h pendiente.
+
+## 2026-12-11 — Corrida de entrada a G5 (6 h)
+
+Dos tramos de 3 h, 600 iteraciones, 0 errores, reconciliación correcta tras reinicio. Condiciones 3 y 4 de DEC-066 cumplidas. QA Opus sin GAP-CODE. Archivos: harness/verification/G5_*.

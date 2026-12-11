@@ -1,0 +1,100 @@
+{
+  "classification": "SINT\u00c9TICO",
+  "closed_candles": {
+    "count": 182,
+    "first_open_utc": "2026-12-10T23:18:00.000Z",
+    "last_open_utc": "2026-12-11T02:19:00.000Z",
+    "read_failures": 0
+  },
+  "end_utc": "2026-12-11T02:20:48.215Z",
+  "errors": {
+    "by_message": {},
+    "total": 0
+  },
+  "finished": true,
+  "heartbeats": {
+    "by_state": {
+      "RUNNING": 300,
+      "SAFE_MODE": 1,
+      "STOPPED": 1
+    },
+    "count": 302,
+    "last_utc": "2026-12-11T02:20:48.191Z"
+  },
+  "items": {
+    "aprobacion": "SIMULADA: propietario ficticio",
+    "cuenta_y_exchange": "SINT\u00c9TICO: simulados",
+    "llm": "AUSENTE: sin ciclo de decisi\u00f3n",
+    "mercado": "REAL: GET p\u00fablicos de solo lectura",
+    "propietario": "SINT\u00c9TICO: propietario ficticio",
+    "propuesta": "SINT\u00c9TICO: inyectada por el lanzador",
+    "risk_analyst": "SINT\u00c9TICO: cliente falso (stub-sintetico)",
+    "telegram": "SINT\u00c9TICO: servidor local en 127.0.0.1, token ficticio"
+  },
+  "iterations": 300,
+  "launch": 2,
+  "outcome": "stopped:duration",
+  "parameters": {
+    "duration_s": 10800.0,
+    "interval_s": 30.0,
+    "telegram_url": "http://127.0.0.1:42413"
+  },
+  "proposal": {
+    "approval": "SIMULADA 2026-12-10T20:20:34.416Z",
+    "classification": "SINT\u00c9TICO",
+    "injected_utc": "2026-12-10T20:20:27.686Z",
+    "operation_id": "6fffd860-cf67-4d22-be60-0ad252c90803",
+    "price_btc_usdt": "47553.22000000",
+    "proposal": {
+      "asset": "BTC/USDT",
+      "correlation_id": "58814228-70f2-4843-ba56-52eaf305dd40",
+      "direction": "LONG",
+      "entry_price_target": 47553.22,
+      "entry_zone": {
+        "max": 47790.99,
+        "min": 47315.45
+      },
+      "exit_mechanism": {
+        "execution_method": "STOP_LOSS simulado",
+        "failure_procedure": "STOP_ORDER_FAILED + Fail-Closed",
+        "trigger_condition": "precio <= 46602.16",
+        "type": "STOP_LOSS"
+      },
+      "proposal_id": "7250c3a1-d66e-4ec3-858c-dd8254c4d2a4",
+      "schema_version": "1.1.0",
+      "source_candidate_id": "99718285-552e-49ff-bc75-9c65c87d64cd",
+      "source_candidate_message_id": "f11b7248-48fb-468b-82b9-355eeb182c1d",
+      "stop_loss_price": 46602.16,
+      "strategy_id": "SINTETICO-G5-P3",
+      "strategy_version": "0.0.0-sintetico",
+      "synthesis_analysis_id": "e5eb92a5-81dd-4d07-b0da-1485a86b279c",
+      "take_profit_price": 49455.35,
+      "timestamp_utc": "2026-12-10T20:20:27.684Z"
+    },
+    "reason": null,
+    "state": "POSITION_OPEN",
+    "states_seen": [
+      "POSITION_OPEN"
+    ]
+  },
+  "requests": {
+    "blocked_http_code": null,
+    "cap": 4520,
+    "cap_hit": false,
+    "gets": 2702
+  },
+  "restarts": {
+    "internal": 0,
+    "relaunches": 1
+  },
+  "safe_mode_released_utc": "2026-12-10T23:20:55.587Z",
+  "schema": "swingpilot.paper_e2e_report/1",
+  "start_utc": "2026-12-10T23:20:48.188Z",
+  "startups": [
+    {
+      "reconciliation_failures": [],
+      "safe_mode": true,
+      "utc": "2026-12-10T23:20:49.621Z"
+    }
+  ]
+}

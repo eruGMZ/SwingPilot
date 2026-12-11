@@ -1,5 +1,9 @@
 # session-handoff.md — SwingPilot Harness
 
+## 2026-12-11 — Corrida de entrada a G5 completada
+
+Condiciones 3 y 4 de DEC-066 cumplidas (harness/verification/G5_entrada_corrida.md), SINTÉTICO. G5 sigue PENDING: siguiente, su evaluación. Sin push.
+
 ## 2026-12-10 — FEAT-044 DONE (DEC-071)
 
 Suite en B: 3055 passed, 12 skipped. Sin push. Siguiente: corrida de 6 h (dos tramos de 3 h) con datos en /home/erick-pc/.local/share/swingpilot-g5/. Después: evidencia, condición 3 de DEC-066 y G5.
