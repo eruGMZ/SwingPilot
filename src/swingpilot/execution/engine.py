@@ -349,7 +349,10 @@ class EntryEngine:
         states = self._states.states()
         self._svc._audit.append(make_event(
             event_type=event_type, correlation_id=self._store.get(operation_id)["record"]["proposal"]["correlation_id"],
-            causation_id=None, timestamp_utc=_iso(self._svc._clock()),
+            # la reducción al enviar sigue a la autorización; la verificación POST_FILL, a la ejecución
+            causation_id=(self._svc.entry_fill_message_id(operation_id) if stage == "POST_FILL"
+                          else self._svc.authorization_event_id(operation_id)),
+            timestamp_utc=_iso(self._svc._clock()),
             inputs=dict(inputs, stage=stage), formula="DEC-046: precio y cantidad de la entrada",
             result=dict(result, stage=stage), state_before=states, state_after=states, account_source=None,
             operation_id=operation_id, decision=decision, reason=reason))

@@ -7,6 +7,7 @@ OPERATION_STATE_CHANGED; una transición no listada se rechaza, se registra y ac
 """
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -17,6 +18,8 @@ from swingpilot.operations.gate import authorization_hash
 from swingpilot.operations.store import (ALLOWED, POSITION_STATES, PRE_EXECUTION, SINGLE_ACTIVE, EvaluationView,
                                          OperationStore)
 from swingpilot.risk.audit import make_event
+
+_log = logging.getLogger(__name__)
 
 AUTH_VALIDITY = timedelta(minutes=30)        # REQ-G-039
 # Productor/consumidor según el catálogo §2 (api_contracts.md).
@@ -34,6 +37,10 @@ _SOURCES = {"STARTUP_RECONCILIATION_COMPLETED": ("execution_engine", "audit"),
             "STOP_ORDER_REPLACED": ("execution_engine", "audit"),
             "STOP_ORDER_FAILED": ("execution_engine", "telegram_bot"),
             "PROTECTIVE_CLOSE_SUBMITTED": ("execution_engine", "audit")}
+
+
+_FILLS = ("ORDER_FILLED", "ORDER_PARTIALLY_FILLED")
+_SUBMISSIONS = ("ORDER_SUBMITTED", "STOP_ORDER_PLACED", "STOP_ORDER_REPLACED", "PROTECTIVE_CLOSE_SUBMITTED")
 
 
 class OperationError(RuntimeError):
@@ -142,19 +149,91 @@ class OperationService:
         p = rec.get("proposal", {})
         source, destination = _SOURCES[mtype]
         cid = p.get("correlation_id")
-        # REQ-G-061/062: los eventos de la operación cuelgan de su TRADE_PROPOSAL, si está registrado
+        # REQ-G-061/062, data_flow.md §5: causa propia del evento; sin una determinada o registrada,
+        # los eventos de la operación cuelgan de su TRADE_PROPOSAL
         chain = self._messages.get_chain(cid).messages if cid else []
-        cause = next((m["message_id"] for m in chain if m["message_type"] == "TRADE_PROPOSAL"
-                      and m["payload"].get("proposal_id") == p.get("proposal_id")), None)
+        cause = self._flow_cause(mtype, payload, chain) or self._proposal_message_id(p, chain)
         msg = new_message(source=source, destination=destination, message_type=mtype,
                           data_timestamp_utc=_iso(self._clock()), payload=payload, status="COMPLETED",
                           correlation_id=cid, causation_id=cause)
         self._messages.append(msg)
 
+    # ------------------------------------------------------------ causalidad (solo trazabilidad)
+    # Ninguna de estas consultas lanza: sin padre registrado devuelven None y la operación no cambia.
+    @staticmethod
+    def _last_message_id(chain: list, types: tuple, key: str, values) -> str | None:
+        return next((m["message_id"] for m in reversed(chain)
+                     if m["message_type"] in types and m["payload"].get(key) in values), None)
+
+    def _proposal_message_id(self, proposal: dict, chain: list | None = None) -> str | None:
+        """E9: el TRADE_PROPOSAL registrado de la propuesta."""
+        try:
+            if chain is None:
+                chain = self._messages.get_chain(proposal["correlation_id"]).messages
+            return self._last_message_id(chain, ("TRADE_PROPOSAL",), "proposal_id", (proposal.get("proposal_id"),))
+        except Exception as exc:
+            _log.error("causa no consultable (%s)", type(exc).__name__)
+            return None
+
+    def authorization_event_id(self, op_id: str) -> str | None:
+        """E12: el registro §6 de la autorización humana aprobada de la operación (único)."""
+        try:
+            found = [e["audit_event_id"] for e in self._audit.by_operation(op_id)
+                     if e["event_type"] == "HUMAN_AUTHORIZATION" and e["decision"] == "APPROVED"]
+        except Exception as exc:
+            _log.error("operación %s: autorización no consultable (%s)", op_id, type(exc).__name__)
+            return None
+        return found[0] if len(found) == 1 else None
+
+    def entry_fill_message_id(self, op_id: str, chain: list | None = None) -> str | None:
+        """E14: el último evento de ejecución de la compra de entrada."""
+        try:
+            if chain is None:
+                cid = self.store.get(op_id)["record"]["proposal"]["correlation_id"]
+                chain = self._messages.get_chain(cid).messages
+            entry = {i["client_order_id"] for i in self.store.order_intents(op_id)}
+            return self._last_message_id(chain, _FILLS, "client_order_id", entry)
+        except Exception as exc:
+            _log.error("operación %s: causa no consultable (%s)", op_id, type(exc).__name__)
+            return None
+
+    def _flow_cause(self, mtype: str, payload: dict, chain: list) -> str | None:
+        """data_flow.md §5: E13←E12, E14←E13, E15←E14."""
+        op_id, order_id = payload.get("operation_id"), payload.get("client_order_id")
+        if not op_id:
+            return None
+        try:
+            if mtype == "ORDER_SUBMITTED":          # solo la compra de entrada sigue a la autorización
+                entry = {i["client_order_id"] for i in self.store.order_intents(op_id)}
+                return self.authorization_event_id(op_id) if order_id in entry else None
+            if mtype in _FILLS:                     # el evento que envió esa orden (o su pareja OCO)
+                sent = self._last_message_id(chain, _SUBMISSIONS, "client_order_id", (order_id,))
+                if sent:
+                    return sent
+                pairs = {i["pair_id"] for i in self.store.exit_intents(op_id)
+                         if i["client_order_id"] == order_id and i["pair_id"]}
+                return self._last_message_id(chain, _SUBMISSIONS, "client_order_id", pairs)
+            if mtype == "STOP_ORDER_PLACED":
+                return self.entry_fill_message_id(op_id, chain)
+        except Exception as exc:
+            _log.error("operación %s: causa de %s no consultable (%s)", op_id, mtype, type(exc).__name__)
+        return None
+
+    def _risk_approved_message_id(self, rec: dict) -> str | None:
+        """E10: el RISK_APPROVED registrado de la operación."""
+        try:
+            chain = self._messages.get_chain(rec["proposal"]["correlation_id"]).messages
+            return self._last_message_id(chain, ("RISK_APPROVED",), "authorization_id",
+                                         (rec["risk_approval"]["authorization_id"],))
+        except Exception as exc:
+            _log.error("causa no consultable (%s)", type(exc).__name__)
+            return None
+
     def _audit_human(self, op_id, rec, decision, reason, inputs, result):
         self._audit.append(make_event(
             event_type="HUMAN_AUTHORIZATION", correlation_id=rec["proposal"]["correlation_id"],
-            causation_id=rec.get("risk_approval", {}).get("authorization_id"), timestamp_utc=_iso(self._clock()),
+            causation_id=self._risk_approved_message_id(rec) or self._proposal_message_id(rec["proposal"]),
+            timestamp_utc=_iso(self._clock()),
             inputs=inputs, formula="autorización humana §5 (REQ-G-039, INV-008)", result=result,
             state_before=self.risk_states.states(), state_after=self.risk_states.states(),
             account_source=None, operation_id=op_id, decision=decision, reason=reason, actor="AUTHORIZATION_BACKEND"))
@@ -181,7 +260,8 @@ class OperationService:
         rm = self._rm_factory(EvaluationView(self.store, op_id))
         if getattr(rm, "_mode", None) is None:
             raise OperationError("RiskManager sin run_mode (cableado de producción)")
-        out = rm.evaluate(proposal, operation_id=op_id)
+        cause = self._proposal_message_id(proposal)
+        out = rm.evaluate(proposal, operation_id=op_id, **({"cause_event_id": cause} if cause else {}))
         if out["result"] == "RISK_APPROVED":
             return self._transition(op_id, "RISK_APPROVED", "RISK_APPROVED", {"risk_approval": out})
         return self._transition(op_id, "RISK_REJECTED", out["reasons"][0]["description"], {"risk_rejection": out})

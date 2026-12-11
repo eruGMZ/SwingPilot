@@ -233,7 +233,8 @@ def _audit(service, intent, op, ts, checks, decision, reason, verdict_id=None):
     oid = getattr(intent, "operation_id", None)
     cid = op["record"]["proposal"]["correlation_id"] if op else f"gate-{oid}"
     service._audit.append(make_event(
-        event_type="TRADE_VALIDATION", correlation_id=cid, causation_id=None, timestamp_utc=ts,
+        event_type="TRADE_VALIDATION", correlation_id=cid,
+        causation_id=service.authorization_event_id(oid) if op else None, timestamp_utc=ts,
         inputs={"stage": "EXECUTION_GATE", "intent": {k: str(x) for k, x in vars(intent).items()}
                 if type(intent) is OrderIntent else repr(intent)},
         formula="puerta de ejecución: autorización, integridad (registro y auditoría), identidad, vigencia, "

@@ -151,12 +151,15 @@ class RiskManager:
         self._cfg = config
 
     # ------------------------------------------------------------------ API
-    def evaluate(self, proposal: dict, *, operation_id: str | None = None) -> dict:
+    def evaluate(self, proposal: dict, *, operation_id: str | None = None,
+                 cause_event_id: str | None = None) -> dict:
         """`operation_id`: operación de REQ-G-037 a la que pertenece la evaluación (FEAT-026);
-        se registra en todos los eventos §6 de esta decisión."""
+        se registra en todos los eventos §6 de esta decisión.
+        `cause_event_id`: `message_id` del TRADE_PROPOSAL, causa del primer registro §6; sin él, `proposal_id`."""
         now = self._clock()
         ctx = _Ctx(proposal, _iso(now))
         ctx.operation_id = operation_id
+        ctx.cause_event_id = cause_event_id
         try:
             out = self._run(proposal, now, ctx)
         except _Reject as r:
@@ -421,11 +424,12 @@ class _Ctx:
         self.locks: list[str] = []
         self.current_check = 0
         self.operation_id: str | None = None
+        self.cause_event_id: str | None = None
 
     def add(self, event_type: str, inputs: dict, formula: str, result: dict, *, decision=None,
             reason: str = "", position_size=None, effective_risk=None) -> None:
         pid = self.proposal.get("proposal_id") if isinstance(self.proposal, dict) else None
-        causation = self.events[-1]["audit_event_id"] if self.events else pid
+        causation = self.events[-1]["audit_event_id"] if self.events else (self.cause_event_id or pid)
         self.events.append(make_event(
             event_type=event_type, correlation_id=self.correlation_id, causation_id=causation,
             timestamp_utc=self.ts, inputs=inputs, formula=formula, result=result,
