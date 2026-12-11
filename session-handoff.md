@@ -1,5 +1,9 @@
 # session-handoff.md — SwingPilot Harness
 
+## 2026-12-11 — G5 PASS CON OBSERVACIONES (DEC-072, FEAT-045)
+
+Suite en B: 3065 passed, 12 skipped. G6 y G7 PENDING. Siguiente: preparar G6 (matriz de trazabilidad de pruebas, reconstrucción entre almacenes) y las validaciones previas a G7. Sin push.
+
 ## 2026-12-11 — Corrida de entrada a G5 completada
 
 Condiciones 3 y 4 de DEC-066 cumplidas (harness/verification/G5_entrada_corrida.md), SINTÉTICO. G5 sigue PENDING: siguiente, su evaluación. Sin push.

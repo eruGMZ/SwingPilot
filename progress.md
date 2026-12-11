@@ -2729,3 +2729,7 @@ Lanzador E2E de Paper e inicialización de la cuenta. Suite en B: 3055 passed, 1
 ## 2026-12-11 — Corrida de entrada a G5 (6 h)
 
 Dos tramos de 3 h, 600 iteraciones, 0 errores, reconciliación correcta tras reinicio. Condiciones 3 y 4 de DEC-066 cumplidas. QA Opus sin GAP-CODE. Archivos: harness/verification/G5_*.
+
+## 2026-12-11 — FEAT-045 DONE y G5 PASS CON OBSERVACIONES (DEC-072)
+
+Cadena causal según data_flow §5 y prueba TC-AC-03/04/15 hasta ORDER_FILLED. Suite 3065 passed, 12 skipped. QA Opus.
