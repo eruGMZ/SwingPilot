@@ -19,3 +19,6 @@ Cablear un LLM falso en la CLI; exigir LLM real; repetir las 5 pruebas con red; 
 
 ## Aplicación
 Prueba `tests/integration/test_tc_ac_03_04_15_order_filled.py`, FEAT-045 y `harness/verification/G5_QA_cierre.md`.
+
+## Aprobación del propietario
+El propietario aprobó el registro de G5 como PASS CON OBSERVACIONES directamente en la sesión de operadora en Laptop B, después de que el modo automático de esa sesión bloqueara el primer intento de registro.
